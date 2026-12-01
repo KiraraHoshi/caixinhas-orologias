@@ -47,7 +47,7 @@ A **2.0 "Noite Orologia"** reúne o visual novo, a tela de Gráficos, o uso no c
 
 Nada disto existe no app, e nada aparece nele até existir de verdade. É o registro do que foi combinado para um dia:
 
-- **Compra única e vitalícia**, sem assinatura. Quem não comprar continua com o app inteiro.
+- **Mensal ou vitalício** (decidido em 01/12/2026): apoio mensal para quem quer ajudar sempre, ou uma compra única vitalícia para quem não assina nada. Quem não apoiar continua com o app inteiro.
 - **Só cosméticos:** temas extras, pacotes de ícones para as caixinhas, ícones alternativos para o app e estilos de widget.
 - **Nunca função.** Nenhuma conta, gráfico, calculadora, backup ou lembrete fica atrás da compra.
 - **Nunca tirar o que já é livre.** Os 14 temas da 2.0 e tudo o que existe hoje continuam livres.
@@ -56,7 +56,7 @@ Nada disto existe no app, e nada aparece nele até existir de verdade. É o regi
 
 ## O que não fazer
 
-- Anúncios, assinatura ou conta.
+- Anúncios, conta, ou cobrar por qualquer função (o apoio mensal só libera cosmético).
 - Ligar o app ao banco ou a qualquer servidor: os dados ficam no aparelho.
 - Pedir número, validade ou código de cartão.
 - Travar função atrás de pagamento.
