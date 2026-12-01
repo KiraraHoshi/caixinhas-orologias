@@ -21,9 +21,20 @@ A **2.0 "Noite Orologia"** reúne o visual novo, a tela de Gráficos, o uso no c
    - pasta do backup no PC que não responde (rede fora do ar) deixa a escolha da subpasta pendurada: nada é gravado e a tela não avisa; trocar de pasta ou parar resolve;
    - no Android, se a pasta "Orolon Caixinhas" for recriada com outro nome, a tela mostra o nome antigo até a pasta ser escolhida de novo.
 
+5. **Conferência de fatura e interface mais clara** (pedido do Jo-ah em 01/12/2026, depois de conferir as faturas do cartão no app). Desenho em [`docs/superpowers/specs/2026-12-01-conferencia-de-fatura-design.md`](docs/superpowers/specs/2026-12-01-conferencia-de-fatura-design.md):
+   - **setas de mês no Início** (a virada para dezembro passou despercebida: fez falta);
+   - cadastrar parcelado em andamento como **"parcela atual N de M"**, do jeito que o banco mostra;
+   - desestimular o **"Terceiros" genérico** em "De quem é" (escondeu dois parcelados de uma pessoa);
+   - campo **"valor no banco hoje"** na fatura aberta, mostrando a diferença;
+   - assinatura com **dia da cobrança** e cada item da fatura aberta com **"já apareceu no banco"**, marcado na mão (opção B escolhida).
+
+6. **Limite da caixinha por mês fácil de achar** (pedido do Jo-ah em 01/12/2026: mudar o limite de um mês só foi uma dificuldade). A função já existe em **Mês › Ajustar limites › "Só este mês"**, mas fica numa seção fechada e ninguém acha. Ideias:
+   - tocar numa caixinha (no Início ou no Mês) abre um atalho "mudar o limite deste mês";
+   - no Mês, mostrar de forma visível quando o mês tem limites próprios ("limites ajustados neste mês") e o caminho para voltar ao padrão;
+   - em Ajustes › Caixinhas, uma linha dizendo que lá fica o limite padrão e que cada mês pode ter o seu.
+
 ## Ideias
 
-- **Setas de mês no Início.** Hoje o Início mostra sempre o mês atual (o Mês e os Gráficos navegam entre meses). Se fizer falta, acrescentar.
 - **Mais tamanhos de widget**, como um que mostra as caixinhas.
 - Ideias que surgirem no teste fechado entram aqui.
 
