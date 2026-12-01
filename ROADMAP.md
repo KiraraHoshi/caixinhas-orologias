@@ -33,6 +33,11 @@ A **2.0 "Noite Orologia"** reúne o visual novo, a tela de Gráficos, o uso no c
    - no Mês, mostrar de forma visível quando o mês tem limites próprios ("limites ajustados neste mês") e o caminho para voltar ao padrão;
    - em Ajustes › Caixinhas, uma linha dizendo que lá fica o limite padrão e que cada mês pode ter o seu.
 
+7. **Botões do backup mais claros** (pedido do Jo-ah em 01/12/2026):
+   - **No celular, "Enviar backup" abre o compartilhar do aparelho com o arquivo.** Hoje isso já acontece, mas o botão se chama "Exportar backup (.json)" e o "Enviar backup" fica escondido no app. Juntar num botão só, com o nome "Enviar backup".
+   - **No PC, o Jo-ah queria um .json na área de transferência**, para colar como arquivo. O navegador não deixa um site pôr arquivo na área de transferência, só texto e imagem (**a confirmar** se algo mudou). O que dá hoje: "Copiar backup" copia o texto, "Exportar" baixa o .json, e "Enviar backup" abre o compartilhar do Windows quando o navegador permite. Alternativa a estudar: depois de baixar, mostrar onde o arquivo foi parar.
+8. **Menos idas e vindas entre telas** (01/12/2026): ao conferir as faturas, o Claude do navegador teve de passar por muitas telas. Ideia geral, a detalhar: o que se confere junto (fatura, assinaturas, quem te deve) devia estar a um toque, sem trocar de aba várias vezes.
+
 ## Ideias
 
 - **Mais tamanhos de widget**, como um que mostra as caixinhas.
