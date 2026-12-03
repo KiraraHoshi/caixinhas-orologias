@@ -5407,6 +5407,36 @@ Object.assign(TESTES, {
     igual(canon(s.limitesPadrao) + "|" + canon(s.meses["2027-03"].limites), canon(antes.limitesPadrao) + "|undefined", "nenhum limite em reais gravado");
     igual(p.erros.length, 0, "sem erro na página: " + p.erros.join(" | "));
   },
+  "2.3: voltar ao padrão no modo mantém os limites digitados": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, TELA23({ meses: { "2027-03": { gastos: [], limites: { b: 250 } } } }));
+    const l3 = canon(await limites23(p, "2027-03"));
+    await abrirLimites(p); await p.clicar("#limRenda"); await enviar(p, "#fLim");
+    await p.digitar("#limRendaV", "1800"); await p.clicar("#limS1 + label"); await enviar(p, "#fLim");
+    igual((await guardado(p)).meses["2027-03"].renda, 1800, "renda só deste mês gravada");
+    await p.clicar('[data-act="lim-reset"]');
+    const s = await guardado(p);
+    igual("renda" in s.meses["2027-03"] || "fatias" in s.meses["2027-03"], false, "a renda e as fatias do mês saem");
+    igual(canon(s.meses["2027-03"].limites), canon({ b: 250 }), "o limite digitado do mês fica");
+    await p.clicar("#limRenda"); await p.clicar("#limRenda");
+    igual("renda" in (await guardado(p)), false, "desligado");
+    igual(canon(await limites23(p, "2027-03")), l3, "limites(k) igual ao de antes de ligar (o 250 continua)");
+  },
+  "2.3: religar não traz de volta o só este mês antigo": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, TELA23({ meses: { "2027-01": { gastos: [], renda: 1234 } } }));
+    await p.avaliar(() => { const c = window.__cx; c.ligarRenda({ renda: 3000, fatias: { a: 20, b: 30, c: 50 } }); c.salvarRendaMes("2027-03", { renda: 4000, fatias: { a: 10 } }); c.salvarRendaMes("2027-05", { renda: 5000 }); c.desligarRenda(); });
+    await p.recarregar();
+    await abrirLimites(p); await p.clicar("#limRenda");
+    igual(await pctsNaTela(p), "a=20,b=30,c=50", "religar mostra as fatias guardadas, não a sugestão");
+    await p.digitar("#limRendaV", "2500"); await enviar(p, "#fLim");
+    igual(await p.avaliar(() => window.__cx.rendaDoMes("2027-03") + "|" + window.__cx.rendaDoMes("2027-05")), "2500|2500", "o só este mês antigo não passa por cima da renda confirmada");
+    igual(canon(await p.avaliar(() => window.__cx.fatiasDoMes("2027-03"))), canon({ a: 20, b: 30, c: 50 }), "as fatias guardadas voltam");
+    const s = await guardado(p);
+    igual(canon(s.fatias), canon({ a: 20, b: 30, c: 50 }), "S.fatias gravado com as guardadas");
+    igual(["2027-03", "2027-05"].some((k) => s.meses[k] && ("renda" in s.meses[k] || "fatias" in s.meses[k])), false, "as sobras do mês atual em diante saem");
+    igual(s.meses["2027-01"].renda, 1234, "mês antes do novo rendaDesde não é tocado");
+  },
 });
 const srv = await servir();
 const base = `http://127.0.0.1:${srv.address().port}`;

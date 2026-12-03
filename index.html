@@ -2426,7 +2426,10 @@ function rendaEntrada(o){
 }
 function ligarRenda(o){
   const e = rendaEntrada(o); if (!e || e.renda === undefined || !e.fatias) return false;
-  S.renda = e.renda; S.fatias = e.fatias; S.rendaDesde = thisMonth();
+  const desde = thisMonth();
+  // renda/fatias "só este mês" do novo início em diante são sobras de quando o modo já esteve ligado: não passam por cima do que a pessoa confirmou agora
+  Object.keys(S.meses).forEach(k => { const m = S.meses[k]; if (k >= desde && m) { delete m.renda; delete m.fatias; } });
+  S.renda = e.renda; S.fatias = e.fatias; S.rendaDesde = desde;
   persist({ estado: true }); return true;
 }
 function desligarRenda(){ delete S.renda; delete S.rendaDesde; persist({ estado: true }); } // as fatias ficam guardadas para religar
@@ -4276,7 +4279,8 @@ document.addEventListener('click', e => {
     }
     case 'lim-reset': {
       const m = S.meses[UI.mes], modo = modoRenda(UI.mes);
-      if (m) { delete m.limites; if (modo) { delete m.renda; delete m.fatias; } persist({ meses: [UI.mes] }); } // 2.3: no modo, a renda e as fatias do mês também
+      // 2.3: no modo, só a renda e as fatias do mês saem; o limite digitado do mês fica guardado (volta ao desligar)
+      if (m) { if (modo) { delete m.renda; delete m.fatias; } else delete m.limites; persist({ meses: [UI.mes] }); }
       renderMes(); toast(modo ? 'Este mês voltou à renda e às fatias padrão' : 'Este mês voltou aos limites padrão'); break;
     }
     case 'saldo-lancar': {
