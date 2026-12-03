@@ -2241,6 +2241,7 @@ function renderBkp(){
   box.innerHTML = '<b>Backup automático</b>' + pasta + copias;
 }
 async function bkpIniciar(){
+  if (NATIVO) $('expShare').previousElementSibling.textContent = 'Enviar backup'; // 2.2: no Android um botão só (o "exp" já abre o compartilhar do aparelho)
   try { const f = new File(['{}'], 'caixinhas-backup.json', { type: 'application/json' }); if (!NATIVO && navigator.canShare && navigator.canShare({ files: [f] })) $('expShare').hidden = false; } catch (e) {}
   await bkpListar();
   if (NATIVO && PLUG.Cx) {

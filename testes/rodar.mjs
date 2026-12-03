@@ -1657,6 +1657,20 @@ const TESTES = {
     c = await ultima();
     certo(c && c.nome.endsWith(".csv") && c.tipo.includes("csv") && c.tem.includes("Mercado da semana"), "planilha compartilhada: " + JSON.stringify(c).slice(0, 200));
   } },
+  "2.2: no Android só há Enviar backup": { nativo: true, fn: async (p) => {
+    await comExemplo(p); await p.aba("ajustes/dados");
+    const botoes = await p.avaliar(() => [...document.querySelectorAll('[data-parte="dados"] [data-act="exp"], [data-parte="dados"] [data-act="exp-share"]')].filter((b) => b.offsetParent).map((b) => b.textContent.trim()));
+    igual(JSON.stringify(botoes), JSON.stringify(["Enviar backup"]), "um botão só de envio: " + JSON.stringify(botoes));
+    await p.clicar('[data-act="exp"]'); await p.espera(200);
+    const c = await p.avaliar(() => { const x = window.__nativo.chamadas.filter((y) => y[0] === "compartilhar").pop(); return x ? { nome: x[1].nome, tem: String(x[1].texto).includes("caixinhas-orologia") } : null; });
+    certo(c && /\.json$/.test(c.nome) && c.tem, "o botão abre o compartilhar com o arquivo: " + JSON.stringify(c));
+  } },
+  "2.2: no PC continua Exportar backup e o envio só aparece se o navegador compartilha arquivo": { fn: async (p) => {
+    await comExemplo(p); await p.aba("ajustes/dados");
+    igual(await p.texto('[data-act="exp"]'), "Exportar backup (.json)", "no PC o botão baixa o .json");
+    const pode = await p.avaliar(() => { try { return !!(navigator.canShare && navigator.canShare({ files: [new File(['{}'], 'a.json', { type: 'application/json' })] })); } catch (e) { return false; } });
+    igual(await p.visivel("#expShare"), pode, "Enviar backup aparece só quando o navegador compartilha arquivo");
+  } },
   "Android: pasta com cópias de outro aparelho pergunta antes e nunca as apaga": { nativo: true, fn: async (p) => {
     const outro = "caixinhas-backup-2026-01-01-zzzz.json";
     await p.avaliar((outro) => {
