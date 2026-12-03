@@ -4189,6 +4189,7 @@ $('fCaixa').addEventListener('submit', e => {
 $('fCaixa').addEventListener('change', e => {
   if (e.target.name !== 'cEsc' || !Cxf.id) return;
   $('cLim').value = e.target.value === 'padrao' ? numStr(numOr(S.limitesPadrao[Cxf.id], 0)) : Cxf.mesVal;
+  $('cLimRot').textContent = e.target.value === 'padrao' ? 'Limite padrão (R$)' : 'Limite de ' + soMes(Cxf.k) + ' (R$)';
 });
 $('mesBoxes').addEventListener('click', e => {
   if (e.target.closest('button, a, .help')) return;

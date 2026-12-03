@@ -4346,11 +4346,15 @@ Object.assign(TESTES, {
     await fixarHoje(p, "2027-03-10");
     await comPessoas(p, CX7({ meses: { "2027-03": { gastos: [
       { id: "g1", valor: 50, descricao: "Cinema", caixinha: "lazer", forma: "Pix", data: "2027-03-02", criado: 1 },
-      { id: "g2", valor: 99, descricao: "Aluguel futuro", caixinha: "lazer", forma: "Pix", data: "2027-03-25", criado: 2 }] } } }));
+      { id: "g2", valor: 99, descricao: "Aluguel futuro", caixinha: "lazer", forma: "Pix", data: "2027-03-25", criado: 2 }] },
+      "2027-04": { gastos: [{ id: "g3", valor: 70, descricao: "Compra de abril", caixinha: "lazer", forma: "Pix", data: "2027-04-15", criado: 3 }] } } }));
     await p.aba("inicio");
     const t = await p.texto("#inUltimos");
     certo(t.includes("Cinema") && !t.includes("Aluguel futuro"), "só até hoje: " + t);
-    await p.clicar('#inResumo [data-act="ini-prev"]'); // mês passado: todos os lançamentos aparecem, inclusive os do fim do mês
+    await p.clicar('#inResumo [data-act="ini-next"]'); // mês futuro: o lançamento com data futura aparece quando se olha aquele mês
+    const t3 = await p.texto("#inUltimos");
+    certo(t3.includes("Compra de abril"), "mês futuro mostra o lançamento: " + t3);
+    // mês passado: todos os lançamentos aparecem, inclusive os do fim do mês
     await comPessoas(p, CX7({ meses: { "2027-02": { gastos: [
       { id: "g1", valor: 50, descricao: "Cinema", caixinha: "lazer", forma: "Pix", data: "2027-02-02", criado: 1 },
       { id: "g2", valor: 99, descricao: "Fim do mês", caixinha: "lazer", forma: "Pix", data: "2027-02-27", criado: 2 }] } } }));
@@ -4360,7 +4364,9 @@ Object.assign(TESTES, {
   },
   "2.2: Padrão na folha da caixinha não leva o ajuste do mês": async (p) => {
     await fixarHoje(p, "2027-03-10");
-    await comPessoas(p, CX7({ meses: { "2027-03": { limites: { lazer: 300 }, gastos: [] } } }));
+    // março tem ajuste em duas caixinhas (Lazer e Dia a dia) e abril tem outro ajuste de Lazer: o Voltar só pode tirar o de Lazer em março
+    await comPessoas(p, CX7({ caixinhas: [{ id: "lazer", nome: "Lazer", cor: "#E3C98A" }, { id: "dia", nome: "Dia a dia", cor: "#8FD3B4" }], limitesPadrao: { lazer: 500, dia: 600 },
+      meses: { "2027-03": { limites: { lazer: 300, dia: 250 }, gastos: [] }, "2027-04": { limites: { lazer: 420 }, gastos: [] } } }));
     await p.aba("inicio");
     await p.clicar('#inCx .n-bloco[data-cx="lazer"]');
     igual(await p.avaliar(() => document.querySelector("#cLim").value), "300", "o campo vem com o limite do mês");
@@ -4368,15 +4374,18 @@ Object.assign(TESTES, {
     igual(await p.visivel('#folhaCx [data-act="cx-padrao-mes"]'), true, "o botão aparece");
     await p.clicar("#cS2 + label");
     igual(await p.avaliar(() => document.querySelector("#cLim").value), "500", "Padrão traz o limite padrão, não o do mês");
+    igual(await p.texto("#cLimRot"), "Limite padrão (R$)", "o rótulo diz que é o padrão");
     await p.clicar("#cS1 + label");
     igual(await p.avaliar(() => document.querySelector("#cLim").value), "300", "Só este mês volta ao valor do mês");
+    igual(await p.texto("#cLimRot"), "Limite de março (R$)", "o rótulo volta ao mês");
     await p.clicar("#cS2 + label"); await enviar(p, "#fCaixa"); // salvar sem mexer: o padrão continua 500
     const g = await guardado(p);
     igual(g.limitesPadrao.lazer, 500, "o ajuste do mês não virou padrão");
-    igual(JSON.stringify(g.meses["2027-03"].limites), JSON.stringify({ lazer: 300 }), "o ajuste do mês continua");
+    igual(JSON.stringify(g.meses["2027-03"].limites), JSON.stringify({ lazer: 300, dia: 250 }), "o ajuste do mês continua");
     await p.clicar('#inCx .n-bloco[data-cx="lazer"]'); await p.clicar('#folhaCx [data-act="cx-padrao-mes"]');
     const g2 = await guardado(p);
-    igual(g2.meses["2027-03"].limites, undefined, "só o ajuste desta caixinha neste mês saiu");
+    igual(JSON.stringify(g2.meses["2027-03"].limites), JSON.stringify({ dia: 250 }), "só o ajuste de Lazer em março saiu; o de Dia a dia no mesmo mês ficou");
+    igual(JSON.stringify(g2.meses["2027-04"].limites), JSON.stringify({ lazer: 420 }), "o ajuste de Lazer em abril ficou");
     igual(g2.limitesPadrao.lazer, 500, "o padrão não mudou");
     igual(await p.avaliar(() => document.querySelector("#cLim").value), "500", "a folha mostra o padrão");
     igual(await p.visivel('#folhaCx [data-act="cx-padrao-mes"]'), false, "sem ajuste, o aviso e o botão somem");
