@@ -1,5 +1,38 @@
 # Histórico de versões
 
+## 2.2.0 "Contas do mês"
+
+O cartão passou a pesar nas caixinhas, e o app ganhou um lugar para marcar o que já foi pago. Agora a sobra do Início é o que sobra de verdade do salário do mês, depois da fatura e das contas.
+
+### O cartão dentro das caixinhas
+- **A sua parte de cada parcela e de cada assinatura pesa na caixinha da compra, no mês em que a fatura vence.** Um presente em 10× de R$ 100 pesa R$ 100 em Lazer todo mês, até a última fatura. A parte de outras pessoas continua só em "Quem te deve".
+- **Um lugar só para lançar no crédito:** ao escolher Crédito na folha de lançar (o botão +), você escolhe o cartão, a caixinha, as parcelas, se é assinatura e de quem é. O aviso "Cabe em Lazer de janeiro: sobram R$ 371" olha a fatura certa. O formulário "Nova compra" da aba Cartão saiu; editar uma compra abre a mesma folha.
+- **Mês:** as parcelas do mês aparecem como linhas próprias (por exemplo "Presente · parcela 1/10 · Nubank"), entram na busca, nos filtros e na planilha, e contam nos Gráficos.
+- **Tocar numa caixinha** (no Início ou no Mês) mostra o que pesou nela naquele mês, quanto já está comprometido no mês seguinte e deixa mudar o limite só daquele mês.
+
+### Contas do mês
+- **Contas do mês** no Início, no lugar de "A vencer" e de "Fatura que vence em": a fatura de cada cartão e os gastos fixos à vista, cada um com seu estado (a pagar, paga, considerada paga ou atrasada). Toque numa conta para marcar que pagou hoje; na fatura dá para informar o valor pago.
+- **Considerada paga:** conta que venceu sem marca vale como paga, e o topo do cartão avisa ("3 contas venceram e foram consideradas pagas"), com "Conferir" e "Ok". Não há notificação nova.
+- **Pagar não muda o plano:** o valor já pesava nas caixinhas. O pagamento só muda o "na conta".
+- **Na conta:** uma linha nova no Início com o dinheiro que deve estar no banco e o que sobra depois das contas. O saldo passa sozinho de um mês para o outro: informe o saldo do banco uma vez e cada mês continua de onde o anterior parou. O "Conferir com o saldo real" usa a mesma conta.
+- **Setas de mês no Início** (‹ ›), no mesmo mês do Mês e dos Gráficos.
+- **Caixinha só de contas fixas** mostra "reservado para contas · 1 de 3 pagas" em vez de um "R$ 0,00" que parecia estouro. O ritmo do mês passou a contar só o dia a dia.
+
+### Aba Cartão
+- **Registrar pagamento** da fatura, com a data e o valor pago.
+- **Parcelas** e **Assinaturas** em listas separadas, com "acaba em" e o total por mês. O topo diz quando acaba a última parcela sua.
+- **Gasto fixo no crédito** agora orienta a lançar como assinatura do cartão.
+
+### Backup
+- No celular, "Exportar backup" e "Enviar backup" viraram um botão só, **Enviar backup**. No computador continua "Exportar backup".
+
+### Se você já usa o app
+- **Nada é apagado, trocado de lugar nem convertido sozinho.** Seus gastos, compras, fixos, limites, cartões, pessoas, recebidos e metas abrem como estavam.
+- As parcelas só pesam nas caixinhas a partir da fatura do mês em que você abrir a 2.2. Os meses anteriores ficam como estavam.
+- Compras do cartão sem caixinha não pesam em nenhuma até você escolher uma. Um cartão **Arrumar para a 2.2**, no Início e no Cartão, ajuda a escolher, a mover gastos lançados como Crédito para a fatura e a transformar fixos no crédito em assinaturas. Só muda alguma coisa quando você toca.
+- Como as parcelas agora pesam, uma caixinha pode ficar curta no mês: confira os limites.
+- Backups antigos abrem normalmente. Um backup feito na 2.2, aberto numa versão antiga, perde as marcas de contas pagas.
+
 ## 2.1.0
 - **Pessoas e quem te deve:** seção nova no Cartão. Cadastre as pessoas uma vez, com nome e cor, e veja quanto cada uma te deve: a parte dela nas faturas até este mês que você ainda não marcou como recebidas, mais o que foi anotado fora do cartão. "Recebi tudo" marca de uma vez.
 - **"De quem é" virou uma lista:** escolha Minha, uma pessoa, "Dividida" ou "+ Nova pessoa". Os nomes que você já usava viram pessoas sozinhos.

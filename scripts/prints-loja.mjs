@@ -24,11 +24,11 @@ const HOJE = [2026, 10, 19, 10, 30]; // 19/11/2026, 10h30 (mês começa em 0)
 const LOJA = {
   destaque: ["Orolon Caixinhas", "O dinheiro do mês dividido em caixinhas, com limite e sem susto", "Sem anúncios · Sem conta · Sem internet"],
   prints: [
-    ["inicio", "Seu mês num olhar", "Quanto sobra, quanto dá por dia e o ritmo dos gastos"],
-    ["lancar", "Cabe ou não cabe?", "Lance um gasto e veja na hora se cabe na caixinha"],
+    ["inicio", "Contas do mês", "A fatura e as contas fixas, o que já foi pago e o que falta pagar"],
+    ["lancar", "Cabe ou não cabe?", "No crédito, veja se a parcela cabe na caixinha do mês da fatura"],
     ["graficos", "Para onde foi o dinheiro", "Ritmo do mês e para onde foi cada real"],
-    ["mes", "Cada gasto na sua caixinha", "Cada caixinha com o seu limite e quanto dá por dia"],
-    ["cartao", "Cartão sem susto", "Fatura, parcelas, assinaturas e quem te deve"],
+    ["mes", "Cada gasto na sua caixinha", "Limite, o que já pesou e quanto sobra por dia, caixinha a caixinha"],
+    ["cartao", "Cartão sem susto", "Assinaturas, quem te deve e as próximas faturas"],
     ["metas", "Metas que andam", "Quanto falta e em quanto tempo você chega lá"],
     ["calc", "Financiamento sem mistério", "SAC ou PRICE, e o que a amortização extra economiza"],
     ["temas", "Do seu jeito", "14 temas claros e escuros, ou crie o seu"],
@@ -51,7 +51,7 @@ const TEMA_LOJA = { temas: "g-areia" }; // na loja, as outras cenas ficam no tem
    Montados aqui no formato que o app guarda (chave caixinhas-orologia-v1), e não a partir do carregarExemplo: as funções do
    app ficam num bloco fechado, sem acesso de fora. Para o script avisar se um dia o app deixar de entender estes dados, cada
    cena confere antes da foto que não há NaN/Infinity/undefined na tela e que a sobra do Início é a esperada (SOBRA). */
-const SOBRA = "R$ 2.074,80";
+const SOBRA = "R$ 2.059,00";
 function dados() {
   const pad = (n) => String(n).padStart(2, "0");
   const [ano, mes0, dia] = HOJE, chave = (d) => d.getFullYear() + "-" + pad(d.getMonth() + 1);
@@ -64,7 +64,7 @@ function dados() {
     { id: "lazer", nome: "Lazer", cor: "#E3C98A", icone: "lazer" },
     { id: "objetivos", nome: "Objetivos", cor: "#C9A6F5", icone: "alvo" },
   ];
-  const limitesPadrao = { moradia: 2000, mercado: 1300, transporte: 500, saude: 350, lazer: 700, objetivos: 500 };
+  const limitesPadrao = { moradia: 2400, mercado: 1300, transporte: 500, saude: 350, lazer: 700, objetivos: 700 };
   let n = 0;
   const g = (k, d, valor, descricao, caixinha, forma) => ({ id: "g" + (++n), valor, descricao, caixinha, forma, data: k + "-" + pad(d), criado: 1790000000000 + n * 60000 });
   // um mês comum; `v` varia um pouco os valores de um mês para o outro, `extra` acrescenta o que foi daquele mês
@@ -101,21 +101,25 @@ function dados() {
   const fixos = [
     { id: "f1", desc: "Aluguel", valor: 1450, caixinha: "moradia", forma: "Pix", dia: 5, desde: mesK(5), pulados: [] },
     { id: "f2", desc: "Internet", valor: 99.9, caixinha: "moradia", forma: "Débito", dia: 10, desde: mesK(5), pulados: [] },
-    { id: "f3", desc: "Academia", valor: 89.9, caixinha: "saude", forma: "Pix", dia: 2, desde: mesK(5), pulados: [] },
   ];
   const cartoes = [{ id: "k1", nome: "Cartão principal", fecha: 28, vence: 5 }, { id: "k2", nome: "Cartão da casa", fecha: 15, vence: 22 }];
   const compras = [
-    { id: "c1", cartao: "k1", desc: "Geladeira", valorParcela: 289.9, parcelas: 12, inicio: mesK(3), dono: "" },
-    { id: "c2", cartao: "k1", desc: "Notebook", valorParcela: 349, parcelas: 10, inicio: mesK(1), dono: "" },
-    { id: "c3", cartao: "k2", desc: "Streaming de música", valorParcela: 21.9, parcelas: 0, inicio: mesK(5), dono: "" },
-    { id: "c4", cartao: "k2", desc: "Streaming de filmes", valorParcela: 44.9, parcelas: 0, inicio: mesK(5), dono: "" },
-    { id: "c5", cartao: "k2", desc: "Fone de ouvido", valorParcela: 79.9, parcelas: 3, inicio: mesK(0), dono: "Irmã" },
+    { id: "c1", cartao: "k1", desc: "Geladeira", valorParcela: 289.9, parcelas: 12, inicio: mesK(3), dono: "", caixinha: "moradia" },
+    { id: "c2", cartao: "k1", desc: "Notebook", valorParcela: 349, parcelas: 10, inicio: mesK(1), dono: "", caixinha: "objetivos" },
+    { id: "c3", cartao: "k2", desc: "Streaming de música", valorParcela: 21.9, parcelas: 0, inicio: mesK(5), dono: "", caixinha: "lazer" },
+    { id: "c4", cartao: "k2", desc: "Streaming de filmes", valorParcela: 44.9, parcelas: 0, inicio: mesK(5), dono: "", caixinha: "lazer" },
+    { id: "c5", cartao: "k2", desc: "Fone de ouvido", valorParcela: 79.9, parcelas: 3, inicio: mesK(0), dono: "Irmã", caixinha: "lazer" },
   ];
   const metas = [
     { id: "m1", nome: "Reserva de emergência", onde: "Conta com rendimento diário", alvo: 15000, atual: 6200, aporte: 500, taxa: 13.75 },
     { id: "m2", nome: "Viagem de férias", onde: "Caixinha do banco", alvo: 6000, atual: 2350, aporte: 300, taxa: 13.75 },
   ];
-  return { v: 1, caixinhas, limitesPadrao, formas: ["Pix", "Débito", "Crédito", "Dinheiro"], cartoes, compras, recebidos: {}, fixos, metas, taxaRef: 13.75, meses, onboarded: true, guiaVisto: true };
+  // 2.2: no mês atual e no anterior, o crédito já está na fatura (as compras abaixo): gasto de Crédito solto faria o app oferecer "Arrumar para a 2.2"
+  for (const m of [meses[mesK(1)], meses[k]]) for (const x of m.gastos) if (x.forma === "Crédito") x.forma = "Débito";
+  // 2.2: a fatura do cartão principal e o aluguel já pagos neste mês (a academia e a internet ficam como "consideradas pagas")
+  meses[k].contas = { "c:k1": { pago: k + "-05", valor: 638.9 }, "f:f1": { pago: k + "-05" } };
+  const dd = k + "-" + pad(dia);
+  return { v: 1, cartaoNoPlanoDesde: k, avisoContas: dd, caixinhas, limitesPadrao, formas: ["Pix", "Débito", "Crédito", "Dinheiro"], cartoes, compras, recebidos: {}, fixos, metas, taxaRef: 13.75, meses, onboarded: true, guiaVisto: true };
 }
 
 /* ---- o que roda na página antes do app: "hoje" preso, dados e tema ---- */
@@ -200,21 +204,31 @@ async function enquadrar(p, y0 = 0, ate = 500) {
 
 /* ---- as cenas: cada uma deixa o app na tela que será fotografada ---- */
 const CENAS = {
-  inicio: async (p) => { await p.aba("inicio"); },
+  inicio: async (p) => {
+    await p.aba("inicio");
+    // no celular, começa nas contas do mês (o enquadrar segue dali até um corte limpo); no PC o Início cabe inteiro
+    await p.avaliar(() => { if (innerWidth < 900) scrollTo(0, Math.max(0, document.querySelector("#inContas").getBoundingClientRect().top + scrollY - 24)); });
+  },
   lancar: async (p) => {
     await p.aba("inicio");
     await p.avaliar(() => document.querySelector("#fab").click()); await espera(300);
     await p.avaliar(() => {
       const v = document.querySelector("#gValor"); v.value = "45,90"; v.dispatchEvent(new Event("input", { bubbles: true }));
-      document.querySelector('#gCats input[value="saude"]').click();
-      const d = document.querySelector("#gDesc"); d.value = "Remédio"; d.dispatchEvent(new Event("input", { bubbles: true }));
+      const f = document.querySelector("#gForma"); f.value = "Crédito"; f.dispatchEvent(new Event("change", { bubbles: true }));
+      document.querySelector('#gCats input[value="lazer"]').click();
+      const d = document.querySelector("#gDesc"); d.value = "Fone de ouvido"; d.dispatchEvent(new Event("input", { bubbles: true }));
+      const q = document.querySelector("#gParc"); q.value = "3"; q.dispatchEvent(new Event("input", { bubbles: true }));
       document.activeElement && document.activeElement.blur();
     });
   },
   graficos: async (p) => { await p.aba("graficos"); },
   mes: async (p) => { await p.aba("mes"); },
   // (o enquadrar procura, a partir do topo, a primeira rolagem em que a barra cai entre dois cartões)
-  cartao: async (p) => { await p.aba("cartao"); },
+  cartao: async (p) => {
+    await p.aba("cartao");
+    // começa nas parcelas e assinaturas (o enquadrar segue dali até um corte limpo)
+    await p.avaliar(() => { if (innerWidth < 900) scrollTo(0, Math.max(0, document.querySelector("#cartParcelas").getBoundingClientRect().top + scrollY - 12)); });
+  },
   metas: async (p) => { await p.aba("metas"); },
   calc: async (p) => {
     await p.aba("calc");

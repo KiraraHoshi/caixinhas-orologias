@@ -39,7 +39,7 @@ SEU MÊS NUM OLHAR
 • Um arco com a parte de cada caixinha, na cor dela, e um marcador de onde o mês está
 • Sobra do mês e quanto dá por dia sem estourar
 • Ritmo do mês: veja se está gastando acima ou abaixo do ideal
-• Contas a vencer nos próximos 7 dias, fatura e metas no Início
+• Contas do mês (fatura e gastos fixos) com o que já foi pago, o dinheiro na conta e as metas no Início
 
 LANÇAR EM SEGUNDOS
 • O botão + abre a folha de lançar de qualquer tela

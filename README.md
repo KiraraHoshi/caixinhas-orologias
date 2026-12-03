@@ -18,6 +18,16 @@ App de finanças pessoais em que o dinheiro do mês fica dividido em **caixinhas
 
 [Histórico de versões](CHANGELOG.md) · [Planos](ROADMAP.md) · [App Android](ANDROID.md)
 
+## Novidades da 2.2 "Contas do mês"
+
+- **O cartão pesa nas caixinhas:** a sua parte de cada parcela e assinatura entra na caixinha no mês em que a fatura vence. A sobra do Início é o que sobra de verdade do salário, depois da fatura e das contas.
+- **Crédito num lugar só:** a folha de lançar (o **+**) cuida de cartão, parcelas, assinatura e de quem é, e avisa se cabe na caixinha do mês da fatura.
+- **Contas do mês:** a fatura e os gastos fixos à vista, para marcar como pagos; a conta que venceu sem marca vale como paga, com aviso. A linha **na conta** mostra o dinheiro que deve estar no banco, e o saldo passa sozinho de um mês para o outro.
+- **Início:** setas de mês, toque numa caixinha para ver o que pesou nela e mudar o limite só daquele mês.
+- **Cartão:** registrar o pagamento da fatura e listas separadas de parcelas (com "acaba em") e de assinaturas.
+- **Backup:** no celular, um botão só (Enviar backup).
+- Quem já usa o app não perde nada: o "Arrumar para a 2.2" ajuda a passar as compras antigas, só quando você toca.
+
 ## Novidades da 2.1 "Pessoas e quem te deve"
 
 - **Pessoas:** cadastre quem usa o seu cartão, com nome e cor, e veja quanto cada uma te deve (faturas ainda não recebidas mais o que foi anotado fora do cartão).
@@ -45,10 +55,10 @@ Tudo em detalhe no [histórico de versões](CHANGELOG.md).
 
 - **Caixinhas com limite:** o mês dividido em caixinhas (Lazer, Dia a dia, Objetivos ou as suas), cada uma com limite, cor e ícone. O app mostra quanto sobra em cada uma e no mês, e quanto dá para gastar por dia.
 - **Lançar de qualquer tela:** o **+** abre uma folha com valor, caixinha e o aviso de "cabe / não cabe" na hora. Tocar num lançamento abre a edição (com o botão de apagar).
-- **Início:** o arco do mês, o ritmo, as caixinhas, as contas **a vencer** nos próximos 7 dias, a fatura, as metas e os últimos gastos.
+- **Início:** o arco do mês com setas para trocar de mês, o **na conta**, as caixinhas, as **contas do mês** (fatura e fixos, com o que já foi pago), o ritmo, as metas e os últimos gastos.
 - **Mês:** limites por caixinha (do mês ou padrão), **entradas de dinheiro**, **gastos fixos** que se lançam sozinhos todo mês, remanejar limite entre caixinhas, conferência com o saldo real da conta, busca e filtros (inclusive em todos os meses) e exportação em CSV para Excel ou Google Planilhas.
 - **Gráficos:** ritmo do mês, rosca por caixinha, últimos 6 meses, dias do mês (tocar num dia leva à lista daquele dia), formas de pagamento e comparação com o mês anterior por caixinha.
-- **Cartão e parcelas:** cartões com dia de fechamento e vencimento, compras parceladas e assinaturas, fatura de cada mês, gastos de outras pessoas no seu cartão (quem te deve e o que já foi recebido) e as próximas 6 faturas. O app nunca pede número, validade ou código do cartão: só um apelido e os dias.
+- **Cartão e parcelas:** cartões com dia de fechamento e vencimento, compras parceladas e assinaturas (cada uma pesa na caixinha dela no mês da fatura), fatura de cada mês com registro do pagamento, gastos de outras pessoas no seu cartão (quem te deve e o que já foi recebido) e as próximas 6 faturas. O app nunca pede número, validade ou código do cartão: só um apelido e os dias.
 - **Metas:** alvo, saldo, aporte mensal e rendimento, com o prazo calculado por juros compostos.
 - **Calculadoras:** salário líquido (INSS progressivo, IRRF com a redução de 2026), adicional noturno com hora reduzida e DSR, 13º salário, férias com 1/3 e abono, saque-aniversário do FGTS, **financiamento de imóvel** (SAC e PRICE lado a lado, correção, amortização extra, saldo devedor e aviso quando a parcela passa de 30% da renda), juros compostos e "quanto guardar por mês".
 - **Aparência:** 14 temas, editor para criar o seu com verificação de contraste e o Visual leve (veja [Temas](#temas)).

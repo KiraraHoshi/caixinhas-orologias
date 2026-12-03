@@ -2,9 +2,9 @@
 
 O que vem depois da 2.0. O núcleo continua grátis, offline, sem conta e sem anúncios: nenhuma função do app é ou será paga.
 
-## Onde o app está (19/11/2026)
+## Onde o app está (03/12/2026)
 
-A **2.0 "Noite Orologia"** reúne o visual novo, a tela de Gráficos, o uso no computador, 14 temas e o widget do Android (veja o [histórico](CHANGELOG.md)). Com ela, o que falta para lançar não é função, é publicação.
+A **2.2 "Contas do mês"** põe o cartão dentro das caixinhas e cria as contas do mês com "na conta" (item 9 abaixo, feito). A **2.0 "Noite Orologia"** reúne o visual novo, a tela de Gráficos, o uso no computador, 14 temas e o widget do Android (veja o [histórico](CHANGELOG.md)). Com ela, o que falta para lançar não é função, é publicação.
 
 ## Próximos passos
 
@@ -37,13 +37,13 @@ A **2.0 "Noite Orologia"** reúne o visual novo, a tela de Gráficos, o uso no c
    - **No celular, "Enviar backup" abre o compartilhar do aparelho com o arquivo.** Hoje isso já acontece, mas o botão se chama "Exportar backup (.json)" e o "Enviar backup" fica escondido no app. Juntar num botão só, com o nome "Enviar backup".
    - **No PC, o Jo-ah queria um .json na área de transferência**, para colar como arquivo. O navegador não deixa um site pôr arquivo na área de transferência, só texto e imagem (**a confirmar** se algo mudou). O que dá hoje: "Copiar backup" copia o texto, "Exportar" baixa o .json, e "Enviar backup" abre o compartilhar do Windows quando o navegador permite. Alternativa a estudar: depois de baixar, mostrar onde o arquivo foi parar.
 8. **Menos idas e vindas entre telas** (01/12/2026): ao conferir as faturas, foi preciso passar por muitas telas. Ideia geral, a detalhar: o que se confere junto (fatura, assinaturas, quem te deve) devia estar a um toque, sem trocar de aba várias vezes.
-9. **Contas do mês, cartão dentro das caixinhas e Início mais claro: a 2.2** (pedido do Jo-ah em 03/12/2026, ao pagar a fatura do cartão). Desenho em [`docs/superpowers/specs/2026-12-03-caixinhas-2.2-contas-do-mes-design.md`](docs/superpowers/specs/2026-12-03-caixinhas-2.2-contas-do-mes-design.md):
+9. **FEITO na 2.2 (03/12/2026): contas do mês, cartão dentro das caixinhas e Início mais claro** (pedido do Jo-ah em 03/12/2026, ao pagar a fatura do cartão). Desenho em [`docs/superpowers/specs/2026-12-03-caixinhas-2.2-contas-do-mes-design.md`](docs/superpowers/specs/2026-12-03-caixinhas-2.2-contas-do-mes-design.md):
    - a sua parte de cada parcela e assinatura pesa na caixinha **no mês em que a fatura vence** (hoje as compras do cartão não entram em caixinha nenhuma);
    - um lugar só para lançar no crédito (a folha de lançar), assinaturas e parcelas em listas próprias, com "acaba em";
    - **Contas do mês** (fatura e fixos) com a pagar, paga e "considerada paga" com aviso;
    - linha **"na conta"** no Início, com o saldo passando de um mês para o outro, e o "Conferir com o saldo real" descontando o que foi pago;
    - setas de mês no Início, limite do mês ao tocar na caixinha, ritmo só com o dia a dia e o backup num botão só (itens 6 e 7 e parte do 5 e do 8).
-   O resto dos itens 5 e 8 (conferência de fatura) fica para a 2.3.
+   Dos itens 5 a 8 entraram as setas de mês, o limite do mês ao tocar na caixinha e o botão único de backup. **Fica para a 2.3** o resto dos itens 5 e 8: a conferência de fatura (parcela "N de M", dia da cobrança, "já apareceu no banco", "valor no banco hoje" e o aviso sobre o "Terceiros").
 
 ## Ideias
 

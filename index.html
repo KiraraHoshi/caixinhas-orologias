@@ -1056,15 +1056,16 @@ details.n-quit{box-shadow:none}
       <summary>Registrar salário e outras entradas</summary>
       <div class="inner">
         <p>Em <b>Mês → Entradas de dinheiro</b>, anote o que entrou (salário, extras, Pix recebido). Elas aparecem no resumo do mês.</p>
-        <p class="hint">Entradas não aumentam os limites das caixinhas: os limites são o seu plano. Se quiser conferir com o saldo do banco, informe o saldo do início do mês em “Conferir com o saldo real”.</p>
+        <p class="hint">Entradas não aumentam os limites das caixinhas: os limites são o seu plano. Se quiser conferir com o saldo do banco, informe o saldo em “Conferir com o saldo real”: o saldo passa de um mês para o outro, então basta informar uma vez.</p>
       </div>
     </details>
 
     <details>
       <summary>Gastos que se repetem todo mês</summary>
       <div class="inner">
-        <p>Aluguel, internet, mensalidades: cadastre em <b>Mês → Gastos fixos (todo mês)</b>. O app lança sozinho a cada mês, no dia que você escolher.</p>
-        <p class="hint">Se você apagar o lançamento de um mês, ele não volta naquele mês. Para parar de vez, remova o gasto fixo.</p>
+        <p>Aluguel, internet, mensalidades: cadastre em <b>Mês → Gastos fixos (todo mês)</b>. O app lança sozinho a cada mês, no dia que você escolher, e a caixinha do gasto já fica com o valor reservado desde o dia 1. Por isso uma caixinha só de contas fixas aparece como “reservado para contas”, e não como estouro.</p>
+        <p>No <b>Início</b>, em <b>Contas do mês</b>, cada gasto fixo à vista aparece com a data de vencer. Toque nele para marcar que pagou.</p>
+        <p class="hint">Fixo pago no crédito não aparece sozinho em Contas do mês: ele vai na fatura. Se você apagar o lançamento de um mês, ele não volta naquele mês. Para parar de vez, remova o gasto fixo.</p>
       </div>
     </details>
 
@@ -1080,11 +1081,22 @@ details.n-quit{box-shadow:none}
       <div class="inner">
         <ol>
           <li>Em <b>Cartão → Meus cartões</b>, cadastre o cartão com o dia de fechamento e o de vencimento.</li>
-          <li>Toque no <b>+</b> (ou em <b>Lançar compra no cartão</b>, na aba Cartão), escolha <b>Crédito</b> em “Forma” e informe o valor e as parcelas. Para algo que cobra todo mês, marque “Assinatura”.</li>
-          <li>O app calcula em qual fatura cada parcela cai. Você pode ajustar a “Fatura”.</li>
+          <li>Toque no <b>+</b> (ou em <b>Lançar compra no cartão</b>, na aba Cartão), escolha <b>Crédito</b> em “Forma”, o cartão, a <b>caixinha</b> e informe o valor e as parcelas. Para algo que cobra todo mês, marque “Assinatura”.</li>
+          <li>O app calcula em qual fatura cada parcela cai (você pode ajustar a “Fatura”) e avisa se cabe. A <b>sua parte de cada parcela pesa na caixinha no mês em que a fatura vence</b>: um presente em 10× de R$ 100 pesa R$ 100 em Lazer, todo mês, até a última fatura. Assim a sobra do Início já desconta a fatura do salário daquele mês.</li>
           <li>Se a compra é de outra pessoa, escolha quem em “De quem é” (ou “Dividida” para repartir). Em “Quem te deve nesta fatura” você marca o que já recebeu.</li>
-          <li>Em <b>Pessoas e quem te deve</b> você cadastra as pessoas, muda nome e cor, anota dívidas fora do cartão e vê quanto cada uma te deve.</li>
+          <li>A parte de outras pessoas não pesa nas suas caixinhas. Em <b>Pessoas e quem te deve</b> você cadastra as pessoas, muda nome e cor, anota dívidas fora do cartão e vê quanto cada uma te deve.</li>
+          <li>Para editar uma compra, toque nela: abre a mesma folha de lançar, já preenchida. Quem já usava o app e tem compras sem caixinha vê “Arrumar para a 2.2” no Início e no Cartão: nada muda sozinho, só quando você toca.</li>
         </ol>
+      </div>
+    </details>
+
+    <details>
+      <summary>Contas do mês e “na conta”</summary>
+      <div class="inner">
+        <p>No <b>Início</b>, <b>Contas do mês</b> junta a fatura de cada cartão que vence no mês e os gastos fixos à vista. Toque numa conta a pagar para marcar que pagou hoje; tocando numa conta paga você muda a data, desfaz ou (na fatura) informa o valor pago.</p>
+        <p>Conta que venceu sem marca vale como <b>considerada paga</b>, e o app avisa no topo do cartão. Toque nela para confirmar que pagou ou dizer que ainda não pagou (fica <b>atrasada</b>).</p>
+        <p><b>Pagar não muda o plano:</b> o valor já pesava nas caixinhas desde o início. O pagamento só muda o <b>na conta</b>, que é o dinheiro que deve estar no banco agora: o ponto de partida mais as entradas, menos os gastos à vista e as contas pagas, mais o que outras pessoas já te devolveram. “Depois das contas” desconta também o que ainda falta pagar.</p>
+        <p class="hint">O saldo passa sozinho de um mês para o outro. Informe o saldo do banco uma vez e, daí em diante, cada mês continua de onde o anterior parou. Se não bater, informe o saldo inicial do mês em <b>Mês → Conferir com o saldo real</b>. Use as setas ‹ › do Início para ver outros meses, e toque numa caixinha para ver o que pesou nela e mudar o limite só daquele mês.</p>
       </div>
     </details>
 
@@ -1124,7 +1136,7 @@ details.n-quit{box-shadow:none}
     <details>
       <summary>Conferir com o saldo do banco</summary>
       <div class="inner">
-        <p>Em <b>Mês → Conferir com o saldo real</b>, informe o saldo do início do mês e o de agora. O app mostra se algum gasto ficou sem lançar.</p>
+        <p>Em <b>Mês → Conferir com o saldo real</b>, informe o saldo do banco hoje (e, se quiser, o do início do mês). O app compara com o “na conta”, que já desconta as contas pagas, e mostra se algum gasto ficou sem lançar.</p>
       </div>
     </details>
 
@@ -1140,7 +1152,7 @@ details.n-quit{box-shadow:none}
       <div class="inner">
         <p>Nada vai para a internet. Seus dados ficam só neste aparelho.</p>
         <ol>
-          <li>Em <b>Ajustes → Backup e dados</b>, toque em “Exportar backup” e guarde o arquivo fora do aparelho.</li>
+          <li>Em <b>Ajustes → Backup e dados</b>, toque em “Enviar backup” (no celular) ou “Exportar backup” (no computador) e guarde o arquivo fora do aparelho.</li>
           <li>No celular novo, abra o app e use “Importar backup”.</li>
         </ol>
         <p class="hint">Importar substitui tudo o que estiver no aparelho. Faça backup de vez em quando.</p>
@@ -1740,7 +1752,7 @@ details.n-quit{box-shadow:none}
 <script>
 (function(){
 'use strict';
-const VERSION = '2.1.0';
+const VERSION = '2.2.0';
 // Pacote da Google Play: o scripts/preparar-www.mjs troca para true quando monta com CX_LOJA=1 (workflow android-loja.yml).
 // No site e no APK de teste fica false. Hoje nenhum texto do app depende disso (não há aviso de "versão nova" apontando para
 // o GitHub, como no Orolon Player); a marca existe para o que precisar ser diferente na versão da loja.
@@ -1751,17 +1763,15 @@ const PALETA = ['#9C9BF5','#E3C98A','#C9A6F5','#8FD3B4','#F2A48A','#8FB8F5','#F2
 
 /* ---------- Ajuda curta (botões "?") ---------- */
 const AJUDAS = {
-  sobra: 'Sobra do mês é a soma dos limites das caixinhas menos o que você já gastou. O valor “por dia” divide a sobra pelos dias que faltam no mês: é quanto dá para gastar por dia sem estourar. No arco do Início, cada pedaço colorido é uma caixinha: o tamanho é o quanto ela já gastou do limite total do mês, e o que passou do limite da caixinha fica em vermelho. O marcador dourado mostra em que ponto do mês estamos, e a etiqueta do ritmo compara o que você gastou até hoje com o ritmo ideal (limite dividido pelos dias do mês).',
+  sobra: 'Sobra do mês é a soma dos limites das caixinhas menos o que já pesou nelas: os gastos à vista, os gastos fixos (reservados desde o dia 1) e a sua parte da fatura do cartão que vence no mês. O valor “por dia” divide a sobra pelos dias que faltam no mês: é quanto dá para gastar por dia sem estourar. No arco do Início, cada pedaço colorido é uma caixinha: o tamanho é o quanto ela já gastou do limite total do mês, e o que passou do limite da caixinha fica em vermelho. O marcador dourado mostra em que ponto do mês estamos, e a etiqueta do ritmo compara o que você gastou até hoje com o ritmo ideal (limite dividido pelos dias do mês).',
   gasto: 'Digite o valor, escolha a caixinha e diga o que foi: o app mostra na hora se cabe. Em Crédito, com um cartão cadastrado, o app lança uma compra na fatura (parcelas, assinatura e de quem é) e a sua parte pesa na caixinha no mês da fatura. Se uma caixinha estourar, dá para remanejar limite de outra, em “Remanejar entre caixinhas”.',
   atencao: 'Caixinhas que já usaram 80% ou mais do limite, ou que já estouraram.',
   contas: 'As faturas dos cartões e os gastos fixos à vista do mês. Toque numa conta a pagar para marcar que pagou hoje. Conta que venceu sem marca vale como paga (“considerada paga”): toque nela para confirmar ou dizer que ainda não pagou. Pagar não muda o plano: o valor já pesava nas caixinhas. Só muda o “na conta”.',
-  fatura: 'Soma das parcelas e assinaturas que caem na fatura deste mês. “Sua parte” não inclui o que é de outras pessoas no seu cartão.',
-  proximas: 'Quanto deve vir nas próximas faturas, com as parcelas e assinaturas que você já cadastrou.',
+  proximas: 'Quanto deve vir nas próximas faturas, com as parcelas e assinaturas que você já cadastrou. A sua parte de cada fatura já pesa nas caixinhas do mês em que ela vence, então o que vem pela frente aparece como comprometido nos meses seguintes.',
   terceiros: 'Compras no seu cartão que são de outras pessoas. Marque como recebido quando a pessoa te pagar.',
   pessoas: 'Quem te deve: a parte de cada pessoa nas faturas até este mês que você ainda não marcou como recebidas, mais as dívidas anotadas fora do cartão. Em Editar você muda o nome (ele muda em todas as compras) e a cor. Dívida fora do cartão é só anotação: não mexe nas caixinhas.',
   juros: 'Mostra quanto um valor cresce com rendimento e aportes mensais, com opção de IR regressivo e de descontar a inflação. É uma estimativa, não uma promessa de ganho.',
   guardar: 'Calcula quanto guardar por mês para chegar a um valor em certo prazo, com o rendimento que você informar.',
-  vencer: 'Faturas dos cartões cadastrados e gastos fixos que vencem de hoje até 7 dias. O valor da fatura soma as compras da aba Cartão. Gasto fixo pago no crédito não aparece sozinho: ele vence junto com a fatura. O item some quando o dia passa.',
   fin: 'Compara os dois sistemas de financiamento. No SAC a parcela começa maior e vai caindo; no PRICE ela é igual do começo ao fim (com correção, acompanha o índice) e o total pago é maior. A amortização extra é um valor a mais pago todo mês, que encurta o prazo.',
   clt: 'Estimativas de salário líquido, adicional noturno, 13º, férias e saque-aniversário com as tabelas de 2026. Confira sempre com o seu holerite.',
   caixinhas: 'As caixinhas são as categorias com limite mensal. Aqui você cria, renomeia, reordena (▲ ▼), troca o ícone e a cor (ou escolhe outra livre) e remove. Ao remover uma caixinha que já tem gastos, o app pergunta para qual caixinha levá-los. Nada vale até tocar em “Salvar caixinhas”.',
@@ -2228,7 +2238,7 @@ function renderBkp(){
   const box = $('bkpBox'); if (!box) return;
   const nome = Bkp.pasta ? esc(bkpNome(Bkp.pasta)) : '';
   let pasta;
-  if (!Bkp.podePasta) pasta = '<p class="hint">Este navegador não deixa o app gravar numa pasta sozinho. Use “Enviar backup” ou “Exportar backup” de vez em quando e guarde o arquivo fora do aparelho.</p>';
+  if (!Bkp.podePasta) pasta = '<p class="hint">Este navegador não deixa o app gravar numa pasta sozinho. Use “Enviar backup” (no celular) ou “Exportar backup” (no computador) de vez em quando e guarde o arquivo fora do aparelho.</p>';
   else if (Bkp.pend) pasta = `<p class="hint warn">A pasta “${esc(Bkp.pend.pasta.name)}” já tem ${Bkp.pend.backups.length === 1 ? 'uma cópia' : Bkp.pend.backups.length + ' cópias'} de backup. Nada foi gravado ainda. Se elas são de outro aparelho seu, você pode restaurar uma antes de continuar.</p>${listaPasta(Bkp.pend.backups)}<div class="btns"><button class="primary" type="button" data-act="bkp-usar">Usar esta pasta e começar a gravar</button><button class="ghost" type="button" data-act="bkp-desistir">Cancelar</button></div>`;
   else if (!Bkp.pasta && NATIVO) pasta = '<p class="hint">Escolha uma pasta e o app grava ali um arquivo por dia, sozinho, guardando os 7 mais recentes deste aparelho. Se for uma pasta que sincroniza com a nuvem, o backup sai do celular sem precisar de conta no app.</p><p class="hint">O app cria uma pasta “Orolon Caixinhas” dentro do lugar escolhido e grava nela.</p><div class="btns"><button class="primary" type="button" data-act="bkp-pasta">Escolher a pasta do backup</button></div>';
   else if (!Bkp.pasta) pasta = '<p class="hint">Escolha uma pasta e o app grava ali um arquivo por dia, sozinho, guardando os 7 mais recentes. Se for uma pasta que sincroniza com a nuvem (Google Drive, OneDrive), o backup sai do aparelho sem precisar de conta no app. O app cria uma pasta “Orolon Caixinhas” dentro do lugar escolhido e grava nela.</p><p class="hint" id="bkpDica">Crie a pasta “Orolon Caixinhas” dentro de Documentos e escolha ela: o app grava direto nela. O navegador recusa pastas principais do sistema, como a própria Documentos, a Área de Trabalho, Downloads e a raiz de um disco, e avisa que elas “contêm arquivos do sistema”.</p><div class="btns"><button class="primary" type="button" data-act="bkp-pasta">Escolher a pasta do backup</button></div>';
@@ -2562,7 +2572,7 @@ function minhaParcela(parc, n, ass){
   }
   return d === '' ? parc : 0;
 }
-/* "Cabe no Lazer de janeiro: sobram R$ 371": a sua parte da primeira parcela contra a caixinha no mês da fatura */
+/* "Cabe em Lazer de janeiro: sobram R$ 371": a sua parte da primeira parcela contra a caixinha no mês da fatura */
 function previewCred(){
   const v = parseNum($('gValor').value), ass = $('gAss').checked, el = $('gPrev'), id = (document.querySelector('input[name="gCx"]:checked') || {}).value;
   const n = ass ? 0 : Math.max(1, Math.round(numOr($('gParc').value, 1)));
@@ -2580,8 +2590,8 @@ function previewCred(){
   const p = resumoMes(k).por[id] || { sobra: 0 };
   const it = UI.editC ? parcelasDoMes(k).find(x => x.c.id === UI.editC && x.caixinha === id) : null; // editando: a própria compra já está na conta do mês
   const depois = r2(p.sobra + (it ? it.eu : 0) - eu);
-  if (depois >= 0) { el.className = 'hint good'; el.textContent = `Cabe no ${cx(id).nome} de ${mes}: sobram ${fmt(depois)}.${resto}`; }
-  else { el.className = 'hint bad'; el.textContent = `Não cabe no ${cx(id).nome} de ${mes}: estoura em ${fmt(-depois)}.${resto}`; }
+  if (depois >= 0) { el.className = 'hint good'; el.textContent = `Cabe em ${cx(id).nome} de ${mes}: sobram ${fmt(depois)}.${resto}`; }
+  else { el.className = 'hint bad'; el.textContent = `Não cabe em ${cx(id).nome} de ${mes}: estoura em ${fmt(-depois)}.${resto}`; }
 }
 function previewGasto(){
   credVisivel();
@@ -3808,11 +3818,12 @@ function carregarExemplo(){
   const m = ensureMes(k);
   [[38.9,'Mercado da semana','diaadia','Débito',2],[18.5,'Uber','diaadia','Pix',3],[120,'Show com amigos','lazer','Crédito',4],[32,'Almoço','diaadia','Pix',5],[59.9,'Livro','lazer','Pix',6]]
     .forEach(([valor, descricao, caixinha, forma, dia]) => m.gastos.push({ id: uid(), valor, descricao, caixinha, forma, data: d(dia), criado: Date.now(), ex: true }));
+  const cxEx = id => S.caixinhas.some(c => c.id === id) ? { caixinha: id } : {}; // o exemplo já mostra a regra nova: a compra pesa na caixinha (só nos dados de exemplo)
   let ct = S.cartoes[0];
   if (!ct) { ct = { id: uid(), nome: 'Cartão exemplo', fecha: 3, vence: 10, ex: true }; S.cartoes.push(ct); }
-  S.compras.push({ id: uid(), cartao: ct.id, desc: 'Fone de ouvido', valorParcela: 66.5, parcelas: 6, inicio: k, dono: '', ex: true });
-  S.compras.push({ id: uid(), cartao: ct.id, desc: 'Streaming', valorParcela: 44.9, parcelas: 0, inicio: k, dono: '', ex: true });
-  S.compras.push({ id: uid(), cartao: ct.id, desc: 'Presente da família', valorParcela: 100, parcelas: 3, inicio: addMonths(k, 1), dono: 'Irmã', ex: true });
+  S.compras.push({ id: uid(), cartao: ct.id, desc: 'Fone de ouvido', valorParcela: 66.5, parcelas: 6, inicio: k, dono: '', ex: true, ...cxEx('lazer') });
+  S.compras.push({ id: uid(), cartao: ct.id, desc: 'Streaming', valorParcela: 44.9, parcelas: 0, inicio: k, dono: '', ex: true, ...cxEx('lazer') });
+  S.compras.push({ id: uid(), cartao: ct.id, desc: 'Presente da família', valorParcela: 100, parcelas: 3, inicio: addMonths(k, 1), dono: 'Irmã', ex: true, ...cxEx('lazer') });
   S.metas.push({ id: uid(), nome: 'Reserva de emergência', onde: 'CDB com liquidez diária', alvo: 9000, atual: 2400, aporte: 400, taxa: S.taxaRef, ex: true });
   S.metas.push({ id: uid(), nome: 'Viagem', onde: 'Caixinha do banco', alvo: 3000, atual: 500, aporte: 200, taxa: S.taxaRef, ex: true });
   persistAll([]); renderAll(); toast('Exemplos carregados');

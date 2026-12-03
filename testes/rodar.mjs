@@ -379,7 +379,7 @@ const TESTES = {
   },
   "Início mostra a sobra, o arco e as caixinhas com ícone": async (p) => {
     await comExemplo(p);
-    igual(await p.texto("#inSobra"), "R$ 1.230,70", "sobra do mês");
+    igual(await p.texto("#inSobra"), "R$ 1.119,30", "sobra do mês");
     certo(await p.visivel("#inResumo #arco"), "o arco não apareceu");
     igual(await p.avaliar(() => document.querySelectorAll("#inCx .n-bloco[data-cx] .cxi svg").length), 3, "caixinhas com ícone no Início");
     await p.print("02-inicio", true);
@@ -405,16 +405,16 @@ const TESTES = {
     });
     igual(comGasto, "diaadia,lazer", "caixinhas com gasto no exemplo");
     igual(await p.avaliar(() => [...document.querySelectorAll("#arco .arco-seg")].map((s) => s.dataset.cx).sort().join(",")), comGasto, "um pedaço do arco por caixinha com gasto");
-    // o tamanho de cada pedaço segue o gasto sobre o limite total (Lazer 179,90 e Dia a dia 89,40 de 1.500)
+    // o tamanho de cada pedaço segue o gasto sobre o limite total (gastos de Lazer 179,90 e Dia a dia 89,40, mais as parcelas do cartão, 111,40, em Lazer, de 1.500)
     const comp = await p.avaliar(() => Object.fromEntries([...document.querySelectorAll("#arco .arco-seg")].map((s) => [s.dataset.cx, s.getTotalLength()])));
     const trilha = await p.avaliar(() => document.querySelector("#arco .arco-trilha").getTotalLength());
-    certo(Math.abs((comp.lazer + comp.diaadia) / trilha - 269.3 / 1500) < 0.02, "o arco aceso devia ser 18% da trilha: " + JSON.stringify(comp) + " de " + trilha);
+    certo(Math.abs((comp.lazer + comp.diaadia) / trilha - 380.7 / 1500) < 0.02, "o arco aceso devia ser 25% da trilha: " + JSON.stringify(comp) + " de " + trilha);
     certo(comp.lazer > comp.diaadia * 1.7, "o pedaço do Lazer devia ser o dobro do Dia a dia: " + JSON.stringify(comp));
     certo(await p.visivel("#arcoHoje"), "o marcador de hoje não apareceu");
     const ang = await p.avaliar(() => parseFloat(/rotate\(([-\d.]+)/.exec(document.querySelector("#arcoHoje").getAttribute("transform") || "")?.[1]));
     const esperado = await p.avaliar(() => { const d = new Date(); return (d.getDate() / new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()) * 180; });
     certo(Math.abs(ang - esperado) < 0.5, "o marcador de hoje devia estar em " + esperado + "° e está em " + ang + "°");
-    igual(await p.texto("#inSobra"), "R$ 1.230,70", "sobra no centro do arco");
+    igual(await p.texto("#inSobra"), "R$ 1.119,30", "sobra no centro do arco");
     certo(/^R\$ [\d.]+,\d\d$/.test(await p.texto("#inDia")), "valor por dia: " + await p.texto("#inDia"));
     igual(await p.avaliar(() => document.querySelectorAll("#inCx .n-bloco[data-cx]").length), 3, "blocos das caixinhas");
   },
@@ -707,7 +707,7 @@ const TESTES = {
         await p.aba("mes"); await p.clicar("#mesLista .n-lanc"); await p.espera(150);
         await p.print(`20-folha-editar-${tema}-${w}`);
         await p.clicar('.folha-topo [data-act="folha-fechar"]');
-        await p.avaliar(() => { const t = document.querySelector("#toast"); t.textContent = "Lançado. Lazer: sobra R$ 470,10"; t.hidden = false; });
+        await p.avaliar(() => { const t = document.querySelector("#toast"); t.textContent = "Lançado. Lazer: sobra R$ 358,70"; t.hidden = false; });
         await p.print(`20-aviso-${tema}-${w}`);
         await p.clicar('#v-guia [data-act="onb-replay"]');
         await p.print(`20-passo-a-passo-${tema}-${w}`);
@@ -724,26 +724,26 @@ const TESTES = {
     await p.clicar("#fab");
     certo(await p.visivel("#folhaGasto"), "a folha não abriu");
     await p.digitar("#gValor", "50");
-    igual(await p.texto("#gPrev"), "Cabe. Lazer fica com R$ 470,10.", "aviso de cabe");
+    igual(await p.texto("#gPrev"), "Cabe. Lazer fica com R$ 358,70.", "aviso de cabe");
     await p.print("03-folha-lancar");
     await p.digitar("#gDesc", "Cinema");
     await p.clicar("#gBtn");
     await p.espera(200);
     certo(!(await p.visivel("#folhaGasto")), "a folha devia fechar depois de lançar");
     igual(await p.abaAtual(), "inicio", "aba depois de lançar");
-    igual(await p.texto("#inSobra"), "R$ 1.180,70", "sobra depois do gasto");
+    igual(await p.texto("#inSobra"), "R$ 1.069,30", "sobra depois do gasto");
     certo(await p.visivel("#fab"), "botão Lançar devia voltar");
   },
   "Não cabe: avisa em quanto estoura": async (p) => {
     await comExemplo(p);
     await p.clicar("#fab");
     await p.digitar("#gValor", "600");
-    igual(await p.texto("#gPrev"), "Não cabe: Lazer estoura em R$ 79,90. Dá para remanejar de outra caixinha.", "aviso de não cabe");
+    igual(await p.texto("#gPrev"), "Não cabe: Lazer estoura em R$ 191,30. Dá para remanejar de outra caixinha.", "aviso de não cabe");
   },
   "Editar abre a mesma folha e Esc cancela": async (p) => {
     await comExemplo(p);
     await p.aba("mes");
-    await p.clicar("#mesLista .n-lanc[data-id]"); // a linha inteira é o botão de editar
+    await p.clicar('#mesLista .n-lanc[data-act="ed-gasto"]'); // a linha inteira é o botão de editar
     certo(await p.visivel("#folhaGasto"), "a folha não abriu para editar");
     igual(await p.texto("#gHead"), "Editar gasto", "título da folha");
     await p.avaliar(() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
@@ -910,21 +910,21 @@ const TESTES = {
     await comExemplo(p);
     await p.espera(2200);
     igual(await p.avaliar(() => document.querySelector("#inResumo").dataset.abertura), "longa", "primeira abertura do dia");
-    igual(await p.texto("#inSobra"), "R$ 1.230,70", "sobra ao fim da abertura longa");
+    igual(await p.texto("#inSobra"), "R$ 1.119,30", "sobra ao fim da abertura longa");
     await p.recarregar(); await p.espera(300);
     igual(await p.avaliar(() => document.querySelector("#inResumo").dataset.abertura), "longa", "abrir o app de novo no mesmo dia");
     await p.espera(2200); await p.aba("mes"); await p.aba("inicio"); await p.espera(700);
     igual(await p.avaliar(() => document.querySelector("#inResumo").dataset.abertura), "curta", "voltar para o Início sem fechar o app");
-    igual(await p.texto("#inSobra"), "R$ 1.230,70", "sobra ao fim da abertura curta");
+    igual(await p.texto("#inSobra"), "R$ 1.119,30", "sobra ao fim da abertura curta");
   } },
   "Durante a abertura a sobra conta até o valor": { movimento: true, fn: async (p) => {
     await comExemplo(p);
     await p.avaliar(() => { location.reload(); }).catch(() => {});
     let contou = false;
-    for (let i = 0; i < 24 && !contou; i++) { await p.espera(50); const v = await p.texto("#inSobra").catch(() => null); if (v && v !== "R$ 1.230,70") contou = true; }
+    for (let i = 0; i < 24 && !contou; i++) { await p.espera(50); const v = await p.texto("#inSobra").catch(() => null); if (v && v !== "R$ 1.119,30") contou = true; }
     certo(contou, "a sobra apareceu pronta, sem contar");
     await p.espera(2200);
-    igual(await p.texto("#inSobra"), "R$ 1.230,70", "sobra ao fim da contagem");
+    igual(await p.texto("#inSobra"), "R$ 1.119,30", "sobra ao fim da contagem");
     igual(await p.avaliar(() => document.querySelectorAll("#inCx .n-bloco[data-cx]").length), 3, "caixinhas no Início");
   } },
   "Início se refaz quando as caixinhas mudam": async (p) => {
@@ -933,7 +933,7 @@ const TESTES = {
     await p.clicar('[data-act="cx-add"]'); await p.clicar('[data-act="cx-save"]');
     await p.aba("inicio");
     igual(await p.avaliar(() => document.querySelectorAll("#inCx .n-bloco[data-cx]").length), 4, "caixinhas no Início depois de criar uma");
-    igual(await p.texto("#inSobra"), "R$ 1.230,70", "sobra não muda com caixinha sem limite");
+    igual(await p.texto("#inSobra"), "R$ 1.119,30", "sobra não muda com caixinha sem limite");
   },
   "Com PIN, a abertura espera o desbloqueio": { movimento: true, fn: async (p) => {
     await comExemplo(p);
@@ -947,14 +947,14 @@ const TESTES = {
     await p.espera(300);
     igual(await p.avaliar(() => document.querySelector("#inResumo").dataset.abertura), "longa", "abertura depois de desbloquear");
     await p.espera(2200);
-    igual(await p.texto("#inSobra"), "R$ 1.230,70", "sobra depois de desbloquear");
+    igual(await p.texto("#inSobra"), "R$ 1.119,30", "sobra depois de desbloquear");
   } },
   "Início no tema claro": async (p) => {
     await comExemplo(p);
     await p.aba("ajustes");
     await p.avaliar(() => document.querySelectorAll('[data-tm="usar"]')[1].click());
     await p.aba("inicio"); await p.espera(3600);
-    igual(await p.texto("#inSobra"), "R$ 1.230,70", "sobra no tema claro");
+    igual(await p.texto("#inSobra"), "R$ 1.119,30", "sobra no tema claro");
     await p.print("07-inicio-claro");
   },
   "Arco aguenta caixinha sem limite": async (p) => {
@@ -980,7 +980,7 @@ const TESTES = {
   "Estourou: mostra quanto passou": async (p) => {
     await comExemplo(p);
     await lancar(p, 600, "Viagem de fim de semana");
-    certo((await p.texto('#inCx .n-bloco[data-cx="lazer"]')).includes("passou R$ 79,90"), "a caixinha estourada devia dizer quanto passou: " + await p.texto('#inCx .n-bloco[data-cx="lazer"]'));
+    certo((await p.texto('#inCx .n-bloco[data-cx="lazer"]')).includes("passou R$ 191,30"), "a caixinha estourada devia dizer quanto passou: " + await p.texto('#inCx .n-bloco[data-cx="lazer"]'));
     igual(await p.texto('#inCx .n-bloco[data-cx="diaadia"] small'), "", "caixinha dentro do limite não tem aviso");
     certo(await p.avaliar(() => { const e = document.querySelector('#arco .arco-exc[data-cx="lazer"]'); return !!e && e.getTotalLength() > 1; }), "o trecho que passou do limite devia aparecer no arco");
   },
@@ -991,7 +991,7 @@ const TESTES = {
     igual(await p.texto("#inResumo .ficha"), "− R$ 50,00", "valor lançado no centro do arco");
     await p.espera(1500);
     igual(await animando(p), 0, "animações que não terminaram");
-    igual(await p.texto("#inSobra"), "R$ 1.180,70", "sobra depois de lançar");
+    igual(await p.texto("#inSobra"), "R$ 1.069,30", "sobra depois de lançar");
   } },
   "Lançar no Mês faz a barra da caixinha reagir": { movimento: true, fn: async (p) => {
     await comExemplo(p); await p.aba("mes");
@@ -1006,8 +1006,8 @@ const TESTES = {
     await p.espera(350);
     await lancar(p, 50, "Cinema");
     await p.espera(2500);
-    igual(await p.texto("#inSobra"), "R$ 1.180,70", "sobra depois de lançar durante a abertura");
-    igual(await p.texto('#inCx .n-bloco[data-cx="lazer"] .v'), "R$ 470,10", "sobra do Lazer");
+    igual(await p.texto("#inSobra"), "R$ 1.069,30", "sobra depois de lançar durante a abertura");
+    igual(await p.texto('#inCx .n-bloco[data-cx="lazer"] .v'), "R$ 358,70", "sobra do Lazer");
   } },
   "Abertura curta: só o arco e os anéis andam, os números já vêm certos": { movimento: true, fn: async (p) => {
     await comExemplo(p); await p.espera(2300); // a longa já tocou
@@ -1015,7 +1015,7 @@ const TESTES = {
     const vistos = [];
     for (let i = 0; i < 12; i++) { await p.espera(30); const v = await p.avaliar(() => { const b = document.querySelector("#inSobra"), l = document.querySelector('#inCx .n-bloco[data-cx="lazer"] .v'); return b && l && b.textContent ? (b.textContent + " | " + l.textContent).replace(/\s/g, " ") : null; }).catch(() => null); if (v) vistos.push(v); }
     certo(vistos.length >= 3, "poucas amostras: " + vistos.length);
-    const errados = vistos.filter((v) => v !== "R$ 1.230,70 | R$ 520,10");
+    const errados = vistos.filter((v) => v !== "R$ 1.119,30 | R$ 408,70");
     igual(errados.length, 0, "números que contaram na abertura curta: " + errados.slice(0, 3).join(" ; "));
   } },
   "Sobra grande não muda de tamanho durante a contagem": { movimento: true, fn: async (p) => {
@@ -1080,7 +1080,7 @@ const TESTES = {
     await comExemplo(p);
     await lancar(p, 10, "Um"); await lancar(p, 20, "Dois"); await lancar(p, 30, "Três");
     await p.espera(1600);
-    igual(await p.texto("#inSobra"), "R$ 1.170,70", "sobra depois de três lançamentos");
+    igual(await p.texto("#inSobra"), "R$ 1.059,30", "sobra depois de três lançamentos");
     igual(await animando(p), 0, "animações que não terminaram");
   } },
   "Meta batida aparece como batida": async (p) => {
@@ -1163,7 +1163,7 @@ const TESTES = {
     }));
     let r = await ler();
     igual(r.fatias.join(","), "#E3C98A,#9C9BF5", "uma fatia por caixinha com gasto, na cor dela (Lazer e Dia a dia)");
-    certo(r.leg[0].includes("Lazer") && r.leg[0].includes("R$ 179,90") && r.leg[1].includes("Dia a dia") && r.leg[1].includes("R$ 89,40"), "legenda: " + r.leg.join(" | "));
+    certo(r.leg[0].includes("Lazer") && r.leg[0].includes("R$ 291,30") && r.leg[1].includes("Dia a dia") && r.leg[1].includes("R$ 89,40"), "legenda: " + r.leg.join(" | "));
     const soma = (leg) => leg.reduce((a, t) => a + Number((/(\d+)%/.exec(t) || [0, NaN])[1]), 0);
     certo(soma(r.leg) >= 99 && soma(r.leg) <= 101, "as porcentagens da legenda deviam somar 100: " + r.leg.join(" | "));
     // uma caixinha nova com gasto ganha a sua fatia
@@ -1289,11 +1289,11 @@ const TESTES = {
       ["mês sem lançamento", { onboarded: true, guiaVisto: true, caixinhas: [{ id: "a", nome: "Casa", cor: "#9C9BF5" }], limitesPadrao: { a: 1000 } }],
       ["sem caixinhas", { onboarded: true, guiaVisto: true, caixinhas: [], limitesPadrao: {} }],
       ["caixinha sem limite", { onboarded: true, guiaVisto: true, caixinhas: [{ id: "a", nome: "Avulsos", cor: "#9C9BF5" }], limitesPadrao: { a: 0 } }],
-      ["mês futuro", null],
+      ["mês antes do exemplo", null],
     ];
     for (const [nome, estado] of casos) {
       if (estado) { await p.avaliar((e) => localStorage.setItem("caixinhas-orologia-v1", JSON.stringify(e)), estado); await p.recarregar(); await p.aba("graficos"); }
-      else { await p.avaliar(() => localStorage.clear()); await p.recarregar(); await comExemplo(p); await p.aba("graficos"); await p.clicar('#v-graficos [data-act="mes-next"]'); }
+      else { await p.avaliar(() => localStorage.clear()); await p.recarregar(); await comExemplo(p); await p.aba("graficos"); await p.clicar('#v-graficos [data-act="mes-prev"]'); }
       const r = await p.avaliar(() => {
         const v = document.querySelector("#v-graficos");
         const attrs = [...v.querySelectorAll("*")].flatMap((e) => [...e.attributes].map((a) => a.value)).filter((x) => /NaN|Infinity|undefined/.test(x));
@@ -1435,11 +1435,11 @@ const TESTES = {
   "Leitor de tela ouve os valores atuais no Início": async (p) => {
     await comExemplo(p);
     const rotulo = () => p.avaliar(() => document.querySelector('#inCx .n-bloco[data-cx="lazer"]').getAttribute("aria-label").replace(/\s+/g, " "));
-    igual(await rotulo(), "Lazer: sobra R$ 520,10 de R$ 700,00", "rótulo do Lazer");
+    igual(await rotulo(), "Lazer: sobra R$ 408,70 de R$ 700,00", "rótulo do Lazer");
     const dial = await p.avaliar(() => document.querySelector("#inResumo #arco").getAttribute("aria-label"));
-    certo(/^18% do limite do mês gasto, com \d+% do mês passado$/.test(dial), "rótulo do arco: " + dial);
+    certo(/^25% do limite do mês gasto, com \d+% do mês passado$/.test(dial), "rótulo do arco: " + dial);
     await lancar(p, 50, "Cinema");
-    igual(await rotulo(), "Lazer: sobra R$ 470,10 de R$ 700,00", "rótulo do Lazer depois de lançar");
+    igual(await rotulo(), "Lazer: sobra R$ 358,70 de R$ 700,00", "rótulo do Lazer depois de lançar");
   },
   "Gasto de caixinha que não existe mais entra e sai da sobra": async (p) => {
     await p.avaliar(() => {
@@ -1491,7 +1491,7 @@ const TESTES = {
   },
   "Sem movimento: nada anima": async (p) => {
     await comExemplo(p);
-    igual(await p.texto("#inSobra"), "R$ 1.230,70", "sobra pronta, sem contar");
+    igual(await p.texto("#inSobra"), "R$ 1.119,30", "sobra pronta, sem contar");
     for (const t of ["inicio", "cartao", "metas", "mes", "graficos"]) {
       await p.aba(t); if (t === "graficos") await p.clicar('#v-graficos [data-act="mes-prev"]'); // trocar o mês redesenha os gráficos
       igual(await p.avaliar(() => document.getAnimations().filter((a) => !a.animationName || !a.animationName.startsWith("fl-")).length), 0, "animações na aba " + t);
@@ -1552,12 +1552,12 @@ const TESTES = {
     certo(total > 8, "o exemplo devia ter mais de 8 gastos: " + total);
     igual(await itens(), 8, "lançamentos à vista");
     certo((await p.texto("#mesLista")).includes("Teste 9"), "os mais recentes ficam à vista");
-    igual(await p.texto('[data-act="lista-toda"]'), "Mostrar todos (" + total + ")", "botão de mostrar todos");
+    igual(await p.texto('[data-act="lista-toda"]'), "Mostrar todos (" + (total + 2) + ")", "botão de mostrar todos");
     await p.digitar("#fBusca", "Teste"); await p.espera(100);
     igual(await itens(), 9, "a busca mostra todos os resultados");
     await p.digitar("#fBusca", ""); await p.espera(100);
     await p.clicar('[data-act="lista-toda"]');
-    igual(await itens(), total, "todos os lançamentos depois de pedir");
+    igual(await itens(), total + 2, "todos os lançamentos depois de pedir (mais as 2 parcelas do exemplo)");
     igual(await p.texto('[data-act="lista-toda"]'), "Mostrar só os mais recentes", "botão de recolher");
     await p.aba("inicio"); await p.aba("mes");
     igual(await itens(), 8, "ao voltar para a tela, a lista está curta de novo");
@@ -2471,13 +2471,13 @@ const TESTES = {
   },
   "Mês: tocar no lançamento abre a edição, e apagar fica dentro dela": async (p) => {
     await comExemplo(p); await p.aba("mes");
-    const linhas = await p.avaliar(() => [...document.querySelectorAll("#mesLista .n-lanc[data-id]")].map((b) => ({ tag: b.tagName, act: b.dataset.act, ex: !!b.querySelector(".ex"), foco: b.tabIndex })));
+    const linhas = await p.avaliar(() => [...document.querySelectorAll('#mesLista .n-lanc[data-act="ed-gasto"]')].map((b) => ({ tag: b.tagName, act: b.dataset.act, ex: !!b.querySelector(".ex"), foco: b.tabIndex })));
     certo(linhas.length === 5, "cinco lançamentos na lista do exemplo: " + linhas.length);
     certo(linhas.every((l) => l.tag === "BUTTON" && l.act === "ed-gasto" && l.foco >= 0), "cada linha é um botão que abre a edição: " + JSON.stringify(linhas[0]));
     certo(linhas.every((l) => l.ex), "a etiqueta 'exemplo' continua na linha");
     // cada linha mostra que é tocável: uma seta discreta à direita, escondida do leitor de tela (o rótulo já diz "Editar")
     const setas = await p.avaliar(() => [...document.querySelectorAll("#mesLista .n-lanc")].map((b) => { const s = b.querySelector(".n-seta"); if (!s) return "sem"; const r = s.getBoundingClientRect(), v = b.querySelector(".val").getBoundingClientRect(); return s.getAttribute("aria-hidden") === "true" && r.width > 0 && r.left >= v.right - 1 ? "ok" : "ruim"; }));
-    igual(setas.join(","), "ok,ok,ok,ok,ok", "seta de tocar à direita de cada linha");
+    igual(setas.join(","), "ok,ok,ok,ok,ok,ok,ok", "seta de tocar à direita de cada linha (5 gastos e 2 parcelas)");
     igual(await p.avaliar(() => document.querySelectorAll('#mesLista [data-act="del-gasto"], #mesLista .act').length), 0, "a lista não tem mais os links Editar e Apagar");
     const id = await p.avaliar(() => [...document.querySelectorAll("#mesLista .n-lanc")].find((b) => b.textContent.includes("Uber")).dataset.id);
     const rotulo = await p.avaliar((id) => document.querySelector('.n-lanc[data-id="' + id + '"]').getAttribute("aria-label").replace(/\s+/g, " "), id);
@@ -3118,7 +3118,7 @@ const TESTES = {
   "Esqueci o PIN com a edição aberta: a folha fecha e o próximo lançamento é um gasto novo": async (p) => {
     await comExemplo(p);
     await p.aba("ajustes/pin"); await p.digitar("#pinNovo", "1234"); await p.digitar("#pinRep", "1234"); await p.clicar('[data-pin="ativar"]'); await p.espera(400);
-    await p.aba("mes"); await p.clicar("#mesLista .n-lanc");
+    await p.aba("mes"); await p.clicar('#mesLista .n-lanc[data-act="ed-gasto"]');
     igual(await p.texto("#gHead"), "Editar gasto", "a folha abriu em edição");
     await p.clicar('[data-pin="agora"]');
     await p.clicar('#trava [data-tk="esqueci"]'); await p.clicar('#trava [data-tk="zerar"]'); await p.clicar('#trava [data-tk="zerar"]');
@@ -3141,7 +3141,7 @@ const TESTES = {
     igual(await p.avaliar(() => window.__mud), 0, "o Início escondido foi redesenhado durante a contagem do Cartão");
     // e o Início continua certo quando volta
     await p.aba("inicio"); await p.espera(1500);
-    igual(await p.texto("#inSobra"), "R$ 1.230,70", "a sobra do Início ao voltar");
+    igual(await p.texto("#inSobra"), "R$ 1.119,30", "a sobra do Início ao voltar");
   } },
   "Textos de ajuda falam do + e da engrenagem, não da navegação antiga": async (p) => {
     await p.clicar('[data-act="onb-skip"]');
@@ -3563,7 +3563,7 @@ Object.assign(TESTES, {
     await escolher(p, "#gTipo", "total"); await p.digitar("#gParc", "3");
     igual(await p.avaliar(() => document.querySelector("#gFatura").value), "2027-04", "a fatura calculada");
     const prev = await p.texto("#gPrev");
-    certo(prev.includes("Cabe no Lazer de abril de 2027") && prev.includes("400,00"), "o aviso devia olhar a fatura de abril (500 menos 100): " + prev);
+    certo(prev.includes("Cabe em Lazer de abril de 2027") && prev.includes("400,00"), "o aviso devia olhar a fatura de abril (500 menos 100): " + prev);
     await enviar(p, "#fGasto");
     const s = await guardado(p);
     igual(s.compras.length, 1, "uma compra no cartão");
@@ -3604,7 +3604,7 @@ Object.assign(TESTES, {
     igual(await p.avaliar(() => document.querySelector("#gValor").value + "|" + document.querySelector("#gParc").value + "|" + document.querySelector("#gFatura").value + "|" + document.querySelector('input[name="gCx"]:checked').value), "100|3|2027-03|lazer", "a folha abre com a compra");
     await marcar(p, 'input[name="gCx"][value="casa"]'); await p.digitar("#gParc", "2");
     const prev = await p.texto("#gPrev");
-    certo(prev.includes("Cabe no Casa de março de 2027") && prev.includes("400,00"), "o aviso olha a caixinha nova: " + prev);
+    certo(prev.includes("Cabe em Casa de março de 2027") && prev.includes("400,00"), "o aviso olha a caixinha nova: " + prev);
     await enviar(p, "#fGasto");
     const s = await guardado(p);
     igual(s.compras.length, 1, "editar não cria outra compra");
@@ -3667,7 +3667,7 @@ Object.assign(TESTES, {
     await p.clicar('[data-act="compra-edit"][data-id="c1"]');
     igual(await p.avaliar(() => document.querySelectorAll('input[name="gCx"]:checked').length), 0, "nenhuma caixinha devia vir marcada");
     const prev = await p.texto("#gPrev");
-    certo(!prev.includes("Cabe no") && prev.includes("escolha uma"), "o aviso não devia dizer Cabe: " + prev);
+    certo(!prev.includes("Cabe em") && prev.includes("escolha uma"), "o aviso não devia dizer Cabe: " + prev);
     const antes = canon((await guardado(p)).compras);
     await escolher(p, "#gDono", "p:Ana"); await enviar(p, "#fGasto");
     certo(await p.visivel("#folhaGasto"), "a folha devia ficar aberta");
