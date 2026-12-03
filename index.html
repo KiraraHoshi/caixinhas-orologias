@@ -729,6 +729,9 @@ input:hover,select:hover,textarea:hover{border-color:color-mix(in srgb,var(--fg)
 /* Mês: caixinhas tingidas pela cor delas, como os blocos do Início */
 #mesBoxes{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
 #mesBoxes>.hint{grid-column:1/-1}
+#mesBoxes .box{cursor:pointer}
+#mesBoxes .box .meta .link{font-size:.8rem}
+#cLista{max-height:34dvh;overflow:auto;padding-right:2px}
 .box{--c:var(--accent);padding:12px 14px;border-radius:18px;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 18%,transparent),color-mix(in srgb,var(--c) 2%,transparent) 70%),var(--glass);border:1px solid color-mix(in srgb,var(--c) 26%,var(--glass-line))}
 .box .bar{background:color-mix(in srgb,var(--fg) 9%,transparent);box-shadow:none;height:7px}
 .box .left{font-size:1.02rem}
@@ -1678,6 +1681,22 @@ input:hover,select:hover,textarea:hover{border-color:color-mix(in srgb,var(--fg)
     <div class="btns"><button class="ghost" type="button" id="pDesfazer" data-act="pag-desfazer">Desfazer</button><button class="ghost" type="button" id="pNao" data-act="pag-naopaguei">Ainda não paguei</button></div>
   </form>
 </div>
+<div class="folha" id="folhaCx" hidden><!-- 2.2: a caixinha num mês: o que pesou, o limite e o mês seguinte (abrirCaixinha) -->
+  <button class="folha-fundo" type="button" data-act="cx-fechar" aria-label="Fechar" tabindex="-1"></button>
+  <form class="folha-caixa" id="fCaixa" autocomplete="off" role="dialog" aria-modal="true" aria-labelledby="cHead">
+    <div class="folha-topo"><h3 id="cHead">Caixinha</h3><button class="icon" type="button" data-act="cx-fechar" aria-label="Fechar">×</button></div>
+    <p class="n-fatos" id="cInfo"></p>
+    <div id="cFita"></div>
+    <div class="n-linhas" id="cLista"></div>
+    <p class="hint" id="cProx" aria-live="polite"></p>
+    <label><span id="cLimRot">Limite do mês (R$)</span><input id="cLim" inputmode="decimal" placeholder="0,00"></label>
+    <div class="chips" role="radiogroup" aria-label="Valer para">
+      <input type="radio" name="cEsc" id="cS1" value="mes" checked><label for="cS1">Só este mês</label>
+      <input type="radio" name="cEsc" id="cS2" value="padrao"><label for="cS2">Padrão (meses sem ajuste)</label>
+    </div>
+    <button class="primary" type="submit">Salvar limite</button>
+  </form>
+</div>
 <div class="toast" id="toast" hidden></div>
 <div class="n-dica" id="grafDica" aria-hidden="true" hidden></div><!-- etiqueta única dos gráficos (o leitor de tela ouve o texto do próprio ponto) -->
 
@@ -2306,7 +2325,7 @@ function renderMes(){
       <button class="name" type="button" data-act="cx-help" data-id="${esc(c.id)}" aria-expanded="false">${esc(c.nome)}<small>${fmt(p.gasto)} de ${fmt(p.limite)}</small></button>
       <span class="left num" data-conta="${p.sobra}" style="color:${p.sobra < 0 ? 'var(--over)' : 'var(--fg)'}">${fmt(p.sobra)}</span>
       <div class="bar"><i style="width:${w}%;background:${col};color:${col}"></i></div>
-      <div class="meta"><span class="num">${dl > 0 && p.sobra > 0 ? `${fmt(p.sobra/dl)} por dia` : ''}</span><span class="pill ${st[0]}">${st[1]}</span></div>
+      <div class="meta"><span class="num">${dl > 0 && p.sobra > 0 ? `${fmt(p.sobra/dl)} por dia` : ''}</span><button class="link" type="button" data-act="cx-abrir" data-id="${esc(c.id)}" data-cx="${esc(c.id)}" aria-label="O que pesou em ${esc(c.nome)} e o limite do mês">Detalhes</button><span class="pill ${st[0]}">${st[1]}</span></div>
       <p class="help" id="help-${esc(c.id)}" hidden>${esc(c.ajuda || 'Sem descrição. Edite em Ajustes.')}</p>
     </div>`;
   }).join('');
@@ -2402,6 +2421,7 @@ function renderGraf(k){
   chip.textContent = rt.diff > 0.5 ? fmt0(rt.diff) + (fechado ? ' abaixo do limite' : ' abaixo do ritmo') : rt.diff < -0.5 ? fmt0(-rt.diff) + (fechado ? ' acima do limite' : ' acima do ritmo') : (fechado ? 'no limite' : 'no ritmo');
   Graf.linha($('gRitmo'), { serie: rt.acumulado, ideal: rt.ideal, total: rt.base, rotuloTotal: rt.base < rt.limite ? 'dia a dia' : 'limite', alto: 170, rotulos: rt.ideal.map((_, i) => String(i + 1)),
     marca: ate ? (k === cur ? 'hoje · ' : 'total · ') + fmt0(rt.acumulado[ate - 1]) : '', vazio: 'Defina os limites das caixinhas para ver o ritmo ideal do mês.',
+    resumo: ate ? `Gasto do dia a dia acumulado de ${fmt(rt.acumulado[ate - 1])} até o dia ${ate}; no ritmo ideal seriam ${fmt(rt.ideal[ate - 1])}.` : undefined,
     dica: i => i < ate ? `dia ${i + 1}\n${fmt(rt.acumulado[i])} até aqui${rt.limite > 0 ? ' · ritmo ' + fmt(rt.ideal[i]) : ''}` : `dia ${i + 1}\nritmo ideal ${fmt(rt.ideal[i])}` });
   // últimos 6 meses
   const h = historico(k), ant5 = h.slice(0, 5).map(m => m.gasto).filter(v => v > 0), media = ant5.length ? r2(ant5.reduce((a, v) => a + v, 0) / ant5.length) : 0;
@@ -3829,6 +3849,8 @@ document.addEventListener('click', e => {
       break;
     }
     case 'pag-fechar': fecharPagamento(); break;
+    case 'cx-abrir': abrirCaixinha(id, UI.mes, b); break;
+    case 'cx-fechar': fecharCaixinha(); break;
     case 'pag-desfazer': { const k = Pag.k, cid = Pag.id; limparConta(k, cid); fecharPagamento(); atualizarContas(cid); break; }
     case 'pag-naopaguei': { const k = Pag.k, cid = Pag.id; marcarConta(k, cid, { pago: false }); fecharPagamento(); atualizarContas(cid); break; }
     case 'filtro-dia-tirar': UI.filtroDia = null; renderLista(UI.mes); $('mesLista').focus({ preventScroll: true }); break; // o × sumiu: o foco vai para a lista
@@ -4044,7 +4066,11 @@ function folhaAberta(){ return !$('folhaGasto').hidden; }
    fundo e × fecham, Esc e o voltar do Android fecham (pelo passo do histórico), o foco volta para quem abriu. */
 const Pag = { k: null, id: null, c: null, hist: false, antes: null };
 function pagAberta(){ return !$('folhaPag').hidden; }
-function algumaFolha(){ return folhaAberta() || pagAberta(); }
+/* 2.2: folha da caixinha num mês (Início e Mês). Mesmo molde: fundo e × fecham, Esc e o voltar do Android fecham pelo passo do histórico, o foco volta a quem abriu. */
+const Cxf = { k: null, id: null, hist: false, antes: null, onde: '' };
+function cxAberta(){ return !$('folhaCx').hidden; }
+function algumaFolha(){ return folhaAberta() || pagAberta() || cxAberta(); }
+const soMes = k => monthLabel(k).split(' de ')[0].toLowerCase();
 const ddmm = iso => String(iso).slice(8, 10) + '/' + String(iso).slice(5, 7);
 function faltaPagamento(){
   const c = Pag.c, v = parseNum($('pValor').value), falta = c && c.tipo === 'fatura' && Number.isFinite(v) && v > 0 && v < c.valor - 0.004 ? r2(c.valor - v) : 0;
@@ -4099,6 +4125,58 @@ $('fPag').addEventListener('submit', e => {
   toast(c.estado === 'paga' ? 'Pagamento atualizado' : 'Marcada como paga em ' + ddmm(data));
 });
 $('pValor').addEventListener('input', faltaPagamento);
+function abrirCaixinha(id, k, de){
+  const c = S.caixinhas.find(x => x.id === id); if (!c) return;
+  if (folhaAberta() || pagAberta()) return;
+  k = k || UI.mes; Cxf.k = k; Cxf.id = id;
+  const R = resumoMes(k), p = R.por[id] || { limite: 0, gasto: 0, sobra: 0 }, prox = addMonths(k, 1), jaProx = (resumoMes(prox).por[id] || { gasto: 0 }).gasto;
+  $('cHead').textContent = c.nome;
+  $('cInfo').innerHTML = `em ${esc(soMes(k))}: gasto <b class="num">${fmt(p.gasto)}</b> de <b class="num">${fmt(p.limite)}</b>${p.limite > 0 || p.gasto > 0 ? ' · ' + (p.sobra < 0 ? 'passou <b class="num">' + fmt(-p.sobra) + '</b>' : 'sobram <b class="num">' + fmt(p.sobra) + '</b>') : ''}`;
+  const escala = Math.max(p.limite, p.gasto), dentro = Math.min(p.gasto, Math.max(0, p.limite));
+  $('cFita').innerHTML = p.gasto > 0 && escala > 0 ? fita([{ w: dentro / escala, cor: corOk(c.cor) }, { w: (p.gasto - dentro) / escala, cor: 'var(--over)' }]) : '';
+  const ls = lancamentosDoMes(k).filter(l => l.caixinha === id).sort((a, b) => (b.data || '').localeCompare(a.data || '') || (b.criado || 0) - (a.criado || 0));
+  $('cLista').innerHTML = ls.length ? ls.map(l => `<div class="n-linha"><span class="txt"><span class="desc">${esc(l.desc)}</span><small>${esc(dayLabel(l.data))}${l.forma ? ' · ' + esc(l.forma) : ''}${l.g && l.g.fixoId ? ' · fixo' : ''}</small></span><span class="num">${fmt(l.valor)}</span></div>`).join('')
+    : `<p class="hint">Nada pesou nesta caixinha em ${esc(soMes(k))}.</p>`;
+  $('cProx').textContent = 'Mês seguinte: ' + (jaProx > 0 ? 'já tem ' + fmt(jaProx) + ' em ' + soMes(prox) + '.' : 'ainda nada em ' + soMes(prox) + '.');
+  $('cLimRot').textContent = 'Limite de ' + soMes(k) + ' (R$)';
+  $('cLim').value = numStr(p.limite); $('cS1').checked = true;
+  if (cxAberta()) return;
+  Cxf.antes = de || document.activeElement; Cxf.onde = Cxf.antes && Cxf.antes.closest && Cxf.antes.closest('#inCx') ? 'inicio' : 'mes';
+  $('folhaCx').hidden = false; document.documentElement.setAttribute('data-folha', '');
+  try { history.pushState({ folha: 1 }, ''); Cxf.hist = true; } catch (err) { Cxf.hist = false; }
+  setTimeout(() => { if (cxAberta()) $('cLim').focus(); }, 60);
+}
+/* peloVoltar: o botão voltar do aparelho já desfez o passo do histórico */
+function fecharCaixinha(peloVoltar){
+  if (!cxAberta()) return;
+  $('folhaCx').hidden = true; document.documentElement.removeAttribute('data-folha');
+  if (Cxf.hist && !peloVoltar) { Folha.pular = true; try { history.back(); } catch (err) { Folha.pular = false; } }
+  Cxf.hist = false;
+  // salvar refaz o Início e o Mês: quem abriu pode ter saído da tela, então o foco volta ao mesmo cartão da caixinha
+  let el = Cxf.antes && document.contains(Cxf.antes) ? Cxf.antes : null;
+  if (!el && Cxf.id) el = [...document.querySelectorAll(Cxf.onde === 'inicio' ? '#inCx .n-bloco[data-cx]' : '#mesBoxes [data-act="cx-abrir"]')].find(x => (x.dataset.cx || x.dataset.id) === Cxf.id) || null;
+  try { if (el) el.focus({ preventScroll: true }); } catch (err) {}
+}
+$('fCaixa').addEventListener('submit', e => {
+  e.preventDefault();
+  const id = Cxf.id, k = Cxf.k; if (!id) return;
+  const v = parseNum($('cLim').value);
+  if (!Number.isFinite(v) || v < 0) { toast('Digite o limite (zero é sem limite)'); $('cLim').focus(); return; }
+  const val = r2(v), nome = cx(id).nome;
+  if (($('fCaixa').querySelector('input[name="cEsc"]:checked') || {}).value === 'padrao') {
+    const tem = !!(S.meses[k] && S.meses[k].limites && Object.prototype.hasOwnProperty.call(S.meses[k].limites, id));
+    S.limitesPadrao = Object.assign({}, S.limitesPadrao, { [id]: val }); UI.cxDraft = null; persist({ estado: true });
+    toast(tem ? 'Padrão de ' + nome + ' salvo. ' + monthLabel(k) + ' tem ajuste próprio e continua com ele.' : 'Padrão de ' + nome + ' salvo');
+  } else {
+    const m = ensureMes(k); m.limites = Object.assign({}, m.limites || {}, { [id]: val }); persist({ meses: [k] });
+    toast('Limite de ' + nome + ' em ' + soMes(k) + ' salvo');
+  }
+  renderAll(); fecharCaixinha();
+});
+$('mesBoxes').addEventListener('click', e => {
+  if (e.target.closest('button, a, .help')) return;
+  const bx = e.target.closest('.box[data-cx]'); if (bx) abrirCaixinha(bx.dataset.cx, UI.mes, bx.querySelector('[data-act="cx-abrir"]'));
+});
 function abaAtual(){ return TABS.find(x => !$('v-' + x).hidden) || 'inicio'; }
 /* opt.credito: abre já em Crédito; opt.compraId: abre a compra no cartão para editar */
 function abrirFolha(opt){
@@ -4636,7 +4714,7 @@ window.addEventListener('resize', () => {
   grafW = innerWidth; Graf.semDica(); clearTimeout(grafT); grafT = setTimeout(() => Graf.refazer(document.querySelector('.view:not([hidden])')), 150);
 });
 // Folha.depois: o que fazer quando o passo do histórico da folha terminar de voltar (ex.: ir ao Início sem o voltar desfazer a ida)
-window.addEventListener('popstate', () => { if (Folha.pular) { Folha.pular = false; const f = Folha.depois; Folha.depois = null; if (f) f(); return; } if (pagAberta()) { fecharPagamento(true); return; } if (folhaAberta()) { fecharFolha(true); return; } TAB = null; route(); });
+window.addEventListener('popstate', () => { if (Folha.pular) { Folha.pular = false; const f = Folha.depois; Folha.depois = null; if (f) f(); return; } if (pagAberta()) { fecharPagamento(true); return; } if (cxAberta()) { fecharCaixinha(true); return; } if (folhaAberta()) { fecharFolha(true); return; } TAB = null; route(); });
 document.addEventListener('click', e => {
   const a = e.target.closest('a[href^="#"]'); if (!a) return;
   const t = a.getAttribute('href').slice(1); if (!TABS.includes(t.split('/')[0])) return;
@@ -4667,6 +4745,7 @@ $('lembBox').addEventListener('change', e => {
 function voltarUmPasso(){
   if (document.documentElement.hasAttribute('data-trava')) return false; // com o PIN na frente, voltar só sai do app
   if (pagAberta()) { fecharPagamento(); return true; }
+  if (cxAberta()) { fecharCaixinha(); return true; }
   if (folhaAberta()) { fecharFolha(); return true; }
   if (UI.abaVista === 'inicio') return false;
   const antes = location.hash;
@@ -4817,7 +4896,7 @@ function montarInicio(k, R, dl, ent){
   $('inCx').innerHTML = `<div class="n-sec"><h3>Caixinhas</h3><button class="link" type="button" data-go="mes">Ver o mês</button></div>
     <div class="n-blocos">${S.caixinhas.map(c => {
       const p = R.por[c.id], cor = esc(corOk(c.cor));
-      return `<button class="n-bloco" type="button" data-go="mes" data-cx="${esc(c.id)}" style="--c:${cor}" aria-label="${esc(c.nome)}: sobra ${fmt(p.sobra)} de ${fmt(p.limite)}">
+      return `<button class="n-bloco" type="button" data-act="cx-abrir" data-id="${esc(c.id)}" data-cx="${esc(c.id)}" style="--c:${cor}" aria-label="${esc(c.nome)}: sobra ${fmt(p.sobra)} de ${fmt(p.limite)}">
         <span class="n-anel">${cxi(c, 'sm')}</span>
         <span class="nome">${esc(c.nome)}</span><span class="v num"></span><span class="de">${p.limite > 0 ? 'de ' + fmt(p.limite) : 'sem limite'}</span><span class="n-reserva-txt"></span><small></small>
         <span class="n-fita" aria-hidden="true"><i></i></span></button>`;
@@ -5079,7 +5158,7 @@ function renderInicio(){
     return `<div class="flat" style="gap:6px"><div class="vhead" style="align-items:baseline"><b>${esc(m.nome)}</b><span class="num hint">${pct(p)}</span></div><div class="bar"><i style="width:${p}%;background:${p >= 100 ? 'var(--ok)' : 'var(--accent)'}"></i></div></div>`;
   }).join('') : `<p class="hint">Nenhuma meta ainda. Comece pela reserva de emergência.</p>`);
   // últimos gastos do mês, do mais recente para o mais antigo
-  const ult = gastos(k).slice().sort((a, b) => (b.data || '').localeCompare(a.data || '') || (b.criado || 0) - (a.criado || 0)).slice(0, 3);
+  const ult = gastos(k).filter(g => k !== cur || (g.data || '') <= today()).sort((a, b) => (b.data || '').localeCompare(a.data || '') || (b.criado || 0) - (a.criado || 0)).slice(0, 3);
   $('inUltimos').hidden = !ult.length;
   $('inUltimos').innerHTML = ult.length ? `<div class="n-sec"><h3>Últimos gastos</h3><button class="link" type="button" data-go="mes">Ver o mês</button></div><div class="n-linhas">${ult.map(g => { const c = cx(g.caixinha);
     return `<div class="n-linha">${cxi(c, 'sm')}<span class="txt"><span class="desc">${esc(g.descricao)}</span><small>${esc(c.nome)} · ${esc(dayLabel(g.data))}</small></span><span class="num">${fmt(g.valor)}</span></div>`; }).join('')}</div>` : '';
@@ -5147,6 +5226,7 @@ $('trava').addEventListener('click', e => {
     bkpGuardar('Antes de apagar pelo PIN esquecido');
     // a folha aberta (até em edição) fecha antes de zerar: senão ela voltaria dizendo "Editar gasto" e salvar criaria um gasto novo
     if (pagAberta()) fecharPagamento();
+    if (cxAberta()) fecharCaixinha();
     if (folhaAberta()) { Folha.depois = () => go('inicio'); fecharFolha(); if (!Folha.pular) Folha.depois = null; }
     else if (UI.editG) sairEdicaoGasto();
     const old = Object.keys(S.meses); S = defaults(); UI.cxDraft = null; persistAll(old);

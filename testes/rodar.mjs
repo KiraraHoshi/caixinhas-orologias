@@ -2322,7 +2322,7 @@ const TESTES = {
     igual(await p.abaAtual(), "inicio", "o segundo Esc volta um passo");
     await p.aba("mes");
     await p.avaliar(() => document.querySelector("#fBusca").focus());
-    await p.avaliar(() => document.querySelector("#fCx").focus());
+    await p.avaliar(() => document.querySelector("#fCaixa").focus());
     await tecla(p, "3");
     igual(await p.abaAtual(), "mes", "uma tecla numa lista de escolha não troca de aba");
     // caixa de marcar não é campo de texto: com o foco nela os atalhos continuam valendo
@@ -4275,6 +4275,110 @@ Object.assign(TESTES, {
         certo(r.sobra <= 0 && r.fora.length === 0, `Início passa da largura em ${w}px (${tema}): ` + JSON.stringify(r));
         await p.print(`2-2-inicio-${tema}-${w}`, true);
       }
+    }
+  },
+});
+/* 2.2 (tarefa 7): folha da caixinha (o que pesou, o limite do mês, o já comprometido no mês seguinte) */
+const abertaCx = (p) => p.avaliar(() => { const e = document.querySelector("#folhaCx"); return !!e && !e.hidden; });
+const CX7 = (extra = {}) => Object.assign({ cartaoNoPlanoDesde: "2027-03", compras: [COMPRA22({ partes: undefined })],
+  meses: { "2027-03": { gastos: [{ id: "g1", valor: 50, descricao: "Cinema", caixinha: "lazer", forma: "Pix", data: "2027-03-02", criado: 1 }] } } }, LAZER, extra);
+Object.assign(TESTES, {
+  "2.2: tocar na caixinha muda o limite só deste mês": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, CX7());
+    await p.aba("inicio");
+    await p.clicar('#inCx .n-bloco[data-cx="lazer"]');
+    igual(await abertaCx(p), true, "tocar na caixinha do Início abre a folha");
+    igual(await p.avaliar(() => document.querySelector("#cLim").value), "500", "o limite do mês vem preenchido");
+    await p.digitar("#cLim", "300");
+    await enviar(p, "#fCaixa");
+    igual(await abertaCx(p), false, "salvar fecha a folha");
+    const g = await guardado(p);
+    igual(JSON.stringify(g.meses["2027-03"].limites), JSON.stringify({ lazer: 300 }), "o ajuste fica só em março");
+    igual(g.limitesPadrao.lazer, 500, "o padrão não muda");
+    igual(g.meses["2027-04"] && g.meses["2027-04"].limites, undefined, "abril não ganha ajuste");
+    igual((await gastoDe(p, "2027-03"))[1], 300 - 150, "março: limite 300 menos Cinema e a parcela");
+    igual((await gastoDe(p, "2027-04"))[1], 500 - 100, "abril segue o padrão (500)");
+    // no Mês: tocar na caixinha abre a mesma folha; "padrão" muda os meses sem ajuste
+    await p.clicar('#mesBoxes .box[data-cx="lazer"] [data-act="cx-abrir"]');
+    igual(await abertaCx(p), true, "o Mês também abre a folha");
+    await p.clicar("#folhaCx .folha-fundo");
+    await p.clicar('#mesBoxes .box[data-cx="lazer"] .left');
+    igual(await abertaCx(p), true, "tocar no cartão da caixinha no Mês abre a folha");
+    await p.clicar("#cS2 + label"); await p.digitar("#cLim", "700"); await enviar(p, "#fCaixa");
+    const g2 = await guardado(p);
+    igual(g2.limitesPadrao.lazer, 700, "o padrão muda");
+    igual(JSON.stringify(g2.meses["2027-03"].limites), JSON.stringify({ lazer: 300 }), "março mantém o ajuste dele");
+    igual((await gastoDe(p, "2027-04"))[1], 700 - 100, "abril usa o novo padrão");
+  },
+  "2.2: folha da caixinha mostra o já comprometido no mês seguinte": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, CX7());
+    await p.aba("inicio");
+    await p.clicar('#inCx .n-bloco[data-cx="lazer"]');
+    const t = await p.texto("#folhaCx");
+    certo(t.includes("Lazer") && t.includes("Cinema") && t.includes("Fone · parcela 1/3"), "o que pesou: " + t);
+    certo(t.includes("já tem R$ 100,00 em abril"), "o mês seguinte: " + t);
+    await p.clicar('#folhaCx [data-act="cx-fechar"]');
+    await p.clicar('#inResumo [data-act="ini-next"]'); await p.clicar('#inResumo [data-act="ini-next"]'); await p.clicar('#inResumo [data-act="ini-next"]');
+    await p.clicar('#inCx .n-bloco[data-cx="lazer"]');
+    const t2 = await p.texto("#folhaCx");
+    certo(t2.includes("nada em julho") && t2.includes("Nada pesou"), "mês sem nada: " + t2);
+  },
+  "2.2: voltar do Android fecha a folha da caixinha": { nativo: true, fn: async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, CX7());
+    await p.aba("inicio");
+    await p.clicar('#inCx .n-bloco[data-cx="lazer"]');
+    igual(await abertaCx(p), true, "abriu");
+    await p.avaliar(() => { window.__nativo.voltar(); }); await p.espera(350);
+    igual(await abertaCx(p), false, "o voltar fecha a folha");
+    igual(await p.abaAtual(), "inicio", "e continua no Início");
+    await p.clicar('#inCx .n-bloco[data-cx="lazer"]');
+    await tecla(p, "Escape"); await p.espera(300);
+    igual(await abertaCx(p), false, "o Esc fecha");
+    await p.clicar('#inCx .n-bloco[data-cx="lazer"]');
+    await p.clicar("#folhaCx .folha-fundo");
+    igual(await abertaCx(p), false, "o fundo fecha");
+    igual(await p.avaliar(() => document.activeElement && document.activeElement.dataset && document.activeElement.dataset.cx), "lazer", "o foco volta para a caixinha");
+  } },
+  "2.2: Últimos gastos do Início não mostra lançamento de data futura": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, CX7({ meses: { "2027-03": { gastos: [
+      { id: "g1", valor: 50, descricao: "Cinema", caixinha: "lazer", forma: "Pix", data: "2027-03-02", criado: 1 },
+      { id: "g2", valor: 99, descricao: "Aluguel futuro", caixinha: "lazer", forma: "Pix", data: "2027-03-25", criado: 2 }] } } }));
+    await p.aba("inicio");
+    const t = await p.texto("#inUltimos");
+    certo(t.includes("Cinema") && !t.includes("Aluguel futuro"), "só até hoje: " + t);
+    await p.clicar('#inResumo [data-act="ini-next"]'); await p.clicar('#inResumo [data-act="ini-prev"]'); await p.clicar('#inResumo [data-act="ini-prev"]');
+    certo(true, "navega");
+  },
+  "2.2: resumo falado do ritmo nos Gráficos diz dia a dia": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, CX7({ fixos: [FIXO22({ caixinha: "lazer", valor: 200, dia: 5, desde: "2027-03" })] }));
+    await p.aba("graficos");
+    const r = await p.avaliar(() => document.querySelector("#gRitmo").getAttribute("aria-label") || (document.querySelector("#gRitmo [role=img]") || {}).ariaLabel || document.querySelector("#gRitmo").textContent);
+    certo(/dia a dia/.test(r) && !/limite do mês de/.test(r), "o resumo: " + r);
+  },
+  "2.2: folha da caixinha cabe nas telas (prints)": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, CX7({ caixinhas: [{ id: "lazer", nome: "Lazer", cor: "#E3C98A" }, { id: "dia", nome: "Dia a dia", cor: "#8FD3B4" }], limitesPadrao: { lazer: 500, dia: 600 },
+      meses: { "2027-03": { gastos: [
+        { id: "g1", valor: 50, descricao: "Cinema", caixinha: "lazer", forma: "Pix", data: "2027-03-02", criado: 1 },
+        { id: "g2", valor: 35, descricao: "Almoço com nome bem comprido para testar a quebra", caixinha: "lazer", forma: "Débito", data: "2027-03-04", criado: 2 },
+        { id: "g3", valor: 120, descricao: "Livros", caixinha: "lazer", forma: "Pix", data: "2027-03-08", criado: 3 }] } } }));
+    for (const [w, h] of [[360, 780], [1280, 800]]) {
+      await p.tamanho(w, h); await p.recarregar(); await p.aba("inicio");
+      for (const [tema, id] of [["escuro", "noite"], ["claro", "dia"]]) {
+        await p.aba("ajustes/aparencia"); await p.clicar('#temaBox [data-tm="usar"][data-id="' + id + '"]'); await p.aba("inicio"); await p.espera(300);
+        await p.clicar('#inCx .n-bloco[data-cx="lazer"]'); await p.espera(500);
+        const r = await p.avaliar(() => { const c = document.querySelector("#fCaixa").getBoundingClientRect(); return { sobra: document.documentElement.scrollWidth - innerWidth, fora: c.right > innerWidth + 1 || c.left < -1,
+          corta: [...document.querySelectorAll("#fCaixa *")].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow === "visible").map((e) => e.className || e.tagName) }; });
+        certo(r.sobra <= 0 && !r.fora && r.corta.length === 0, `a folha passa da largura em ${w}px (${tema}): ` + JSON.stringify(r));
+        await p.print(`2-2-folha-caixa-${tema}-${w}`, true);
+        await p.clicar('#folhaCx [data-act="cx-fechar"]');
+      }
+      await p.aba("mes"); await p.espera(300); await p.print(`2-2-mes-caixinhas-${w}`, true);
     }
   },
 });
