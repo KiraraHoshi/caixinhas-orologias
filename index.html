@@ -368,7 +368,7 @@ textarea{font:inherit;font-family:var(--mono);font-size:.75rem;color:var(--fg);b
 .free div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface);font-size:.85rem;color:var(--muted)}
 .free b{display:block;color:var(--fg);font-size:.92rem;margin-bottom:2px}
 /* Aparência (temas) */
-:root[data-claro] .bar i,:root[data-claro] .dot,:root[data-claro] .arco-seg,:root[data-claro] .n-anel .anel-v{filter:brightness(.8) saturate(1.35)}
+:root[data-claro] .bar i,:root[data-claro] .dot,:root[data-claro] .arco-seg{filter:brightness(.8) saturate(1.35)}
 :root[data-claro] .toast{box-shadow:0 8px 24px rgba(30,26,43,.25)}
 .temas{display:grid;grid-template-columns:repeat(auto-fill,minmax(116px,1fr));gap:10px}
 .tema-card{position:relative;border:2px solid var(--line);border-radius:12px;background:var(--surface2);display:flex;flex-direction:column}
@@ -561,10 +561,14 @@ table.mini th{text-transform:none;letter-spacing:0;font-size:.78rem}
 .n-blocos::-webkit-scrollbar{display:none}
 .n-bloco{--c:var(--accent);flex:none;width:142px;scroll-snap-align:start;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px;border-radius:20px;text-align:left;color:var(--fg);overflow:hidden;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 24%,transparent),color-mix(in srgb,var(--c) 3%,transparent) 75%),var(--glass);border:1px solid color-mix(in srgb,var(--c) 30%,var(--glass-line))}
 .n-bloco:active{transform:scale(.98)}
-.n-anel{position:relative;flex:none;width:44px;height:44px;display:grid;place-items:center;margin-bottom:6px}
-.n-anel>svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
-.n-anel .cxi{background:none;border:0}
-.n-anel .anel-t{stroke:color-mix(in srgb,var(--fg) 12%,transparent)}
+.n-anel{flex:none;display:block;margin-bottom:6px}
+/* 2.2: barrinha de uso da caixinha (a mesma fita do Mês, mais fina) e a caixinha só de contas fixas */
+.n-bloco .n-fita{width:100%;height:6px;margin-top:8px;border-radius:3px}
+.n-bloco .n-fita i{width:0;min-width:0;border-radius:3px}
+.n-reserva-txt{display:none;max-width:100%;margin-top:auto;padding-top:4px;font-size:.78rem;font-weight:600;line-height:1.3;color:var(--muted);overflow-wrap:anywhere}
+.n-reserva .n-reserva-txt{display:block}
+.n-reserva .v,.n-reserva .de{display:none}
+.n-reserva .n-fita i{opacity:.55}
 #arco .arco-luz{filter:drop-shadow(0 3px 10px color-mix(in srgb,var(--glow) 45%,transparent))}
 .n-bloco .nome{max-width:100%;font-weight:700;font-size:.92rem;line-height:1.2;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .n-bloco .v{max-width:100%;font-weight:700;font-size:.92rem;font-variant-numeric:tabular-nums lining-nums;overflow-wrap:anywhere;margin-top:auto;padding-top:4px}
@@ -630,12 +634,39 @@ a.guia-card{color:var(--fg);text-decoration:none}
 .n-linha .desc{font-weight:500}
 .n-linha small{color:var(--muted);font-size:.76rem}
 .n-linha .num{flex:none;font-weight:600}
+/* 2.2: Início com setas de mês, "na conta" e as contas do mês */
+.n-arco-topo .icon.sm{flex:none}
+.n-arco-topo .n-hoje{position:absolute;left:0;top:0}
+#inNaConta{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 4px;margin:0;font-size:.84rem;color:var(--muted);text-align:center}
+#inNaConta[hidden]{display:none}
+#inNaConta b{color:var(--fg);font-weight:600}
+#inNaConta .qm{margin-left:2px}
+#inContas .vhead{align-items:center;flex-wrap:nowrap}
+.n-cont{margin-left:auto;font-size:.8rem;color:var(--muted);white-space:nowrap}
+.n-conta{display:flex;align-items:center;gap:10px;width:100%;min-width:0;padding:10px 12px;border-radius:14px;text-align:left;color:var(--fg);font-size:.9rem;background:color-mix(in srgb,var(--fg) 5%,transparent);border:1px solid var(--glass-line)}
+.n-conta:active{transform:scale(.99)}
+.n-conta .txt{flex:1;min-width:0;display:flex;flex-direction:column}
+.n-conta .desc{font-weight:600;overflow-wrap:anywhere}
+.n-conta small{color:var(--muted);font-size:.76rem;overflow-wrap:anywhere}
+.n-conta .num{flex:none;font-weight:600;font-variant-numeric:tabular-nums lining-nums}
+.n-marca{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;border:2px solid color-mix(in srgb,var(--fg) 38%,transparent);font-size:.78rem;font-weight:700;line-height:1}
+.n-conta.paga .n-marca{background:var(--ok);border-color:var(--ok);color:var(--accent-ink)}
+.n-conta.considerada .n-marca{border-style:dashed;border-color:var(--muted);color:var(--muted)}
+.n-conta.considerada .desc,.n-conta.considerada .num{color:var(--muted)}
+.n-conta.atrasada{border-color:color-mix(in srgb,var(--over) 55%,var(--glass-line))}
+.n-conta.atrasada .n-marca{border-color:var(--over);color:var(--over)}
+.n-conta.atrasada small{color:var(--over);font-weight:600}
+.n-conta.n-destaque{outline:2px solid var(--gold);outline-offset:2px}
+.n-falta{margin:0;text-align:right;font-size:.84rem;color:var(--muted)}
+.n-falta b{color:var(--fg);font-weight:600}
+.n-avisoc{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:10px 12px;border-radius:14px;border:1px solid color-mix(in srgb,var(--gold) 55%,transparent);background:color-mix(in srgb,var(--gold) 8%,transparent);font-size:.86rem}
+.n-avisoc>span{flex:1 1 170px;min-width:0}
 /* ===== 2.0: Início em duas colunas no PC (e no celular deitado) =====
    No celular as peças ficam direto em .n-cols, na ordem do HTML; com duas colunas, arrumarColunas() as leva para cada .n-col. */
 .n-cols{display:flex;flex-direction:column;gap:18px;min-width:0}
 .n-col{display:flex;flex-direction:column;gap:18px;min-width:0}
 .n-col:empty,.n-col>div:empty{display:none}
-#seisIni{display:none} /* "Últimos 6 meses" só no PC; no celular fica nos Gráficos */
+
 kbd{font:600 .78em var(--body);padding:1px 6px;border-radius:6px;border:1px solid var(--glass-line);background:color-mix(in srgb,var(--fg) 7%,transparent);color:var(--fg)}
 .nativo .n-so-tec{display:none}
 .nativo .n-so-site{display:none} /* apoio pelo GitHub: só no site, nunca dentro do app Android */
@@ -821,10 +852,9 @@ input:hover,select:hover,textarea:hover{border-color:color-mix(in srgb,var(--fg)
   #v-metas #metasResumo{grid-column:1;grid-row:1}
   #v-metas .n-2col>.n-coluna:last-child{grid-column:2;grid-row:1}
   #v-metas #metasLista{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
-  /* Início: esquerda arco, ritmo e últimos 6 meses; direita caixinhas em grade, A vencer, últimos gastos.
+  /* Início: esquerda arco, ritmo, metas e atalhos; direita caixinhas em grade, contas do mês, últimos gastos.
      ATENÇÃO: o JS (MQ_COLS, em "Render: Início") repete esta condição para mover as peças de coluna. Mudou aqui, mude lá. */
   .n-cols{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:22px;align-items:start}
-  #seisIni{display:flex}
   /* Gráficos: grade de duas colunas; o ritmo e a comparação ocupam a largura toda */
   .n-grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:stretch} /* cartões da mesma linha com a mesma altura: sem buracos */
   .n-grade>.n-larga{grid-column:1/-1}
@@ -932,10 +962,8 @@ input:hover,select:hover,textarea:hover{border-color:color-mix(in srgb,var(--fg)
     <div class="n-cols" id="inCols">
     <div class="n-arco" id="inResumo"></div>
     <div class="n-cxs" id="inCx"></div>
-    <a class="n-vidro n-ritmo" id="inRitmo" href="#graficos" data-mes-atual></a>
-    <div class="n-vidro" id="seisIni"></div><!-- "Últimos 6 meses": só no PC (no celular fica nos Gráficos) -->
-    <div class="n-vidro" id="inVencer" hidden></div>
-    <div class="n-vidro" id="inFatura"></div>
+    <div class="n-vidro" id="inContas" hidden></div><!-- 2.2: contas do mês (a fatura de cada cartão e os fixos à vista) -->
+    <a class="n-vidro n-ritmo" id="inRitmo" href="#graficos"></a>
     <div class="n-vidro" id="inMetas"></div>
     <div class="n-vidro" id="inUltimos" hidden></div>
     <div class="atalhos">
@@ -1638,6 +1666,18 @@ input:hover,select:hover,textarea:hover{border-color:color-mix(in srgb,var(--fg)
     <button class="ghost danger n-apagar" type="button" id="gApagar" data-act="del-gasto" hidden>Apagar gasto</button><!-- só na edição; o primeiro toque arma, o segundo apaga -->
   </form>
 </div>
+<div class="folha" id="folhaPag" hidden><!-- 2.2: pagamento de uma conta do mês (abrirPagamento) -->
+  <button class="folha-fundo" type="button" data-act="pag-fechar" aria-label="Fechar" tabindex="-1"></button>
+  <form class="folha-caixa" id="fPag" autocomplete="off" role="dialog" aria-modal="true" aria-labelledby="pHead">
+    <div class="folha-topo"><h3 id="pHead">Pagamento</h3><button class="icon" type="button" data-act="pag-fechar" aria-label="Fechar">×</button></div>
+    <p class="hint" id="pInfo"></p>
+    <label>Data do pagamento<input id="pData" type="date"></label>
+    <label id="pValorL" hidden>Valor pago (R$)<input id="pValor" inputmode="decimal" placeholder="0,00"></label>
+    <p class="hint warn" id="pFalta" aria-live="polite" hidden></p>
+    <button class="primary" type="submit" id="pSalvar">Salvar</button>
+    <div class="btns"><button class="ghost" type="button" id="pDesfazer" data-act="pag-desfazer">Desfazer</button><button class="ghost" type="button" id="pNao" data-act="pag-naopaguei">Ainda não paguei</button></div>
+  </form>
+</div>
 <div class="toast" id="toast" hidden></div>
 <div class="n-dica" id="grafDica" aria-hidden="true" hidden></div><!-- etiqueta única dos gráficos (o leitor de tela ouve o texto do próprio ponto) -->
 
@@ -1658,6 +1698,7 @@ const AJUDAS = {
   sobra: 'Sobra do mês é a soma dos limites das caixinhas menos o que você já gastou. O valor “por dia” divide a sobra pelos dias que faltam no mês: é quanto dá para gastar por dia sem estourar. No arco do Início, cada pedaço colorido é uma caixinha: o tamanho é o quanto ela já gastou do limite total do mês, e o que passou do limite da caixinha fica em vermelho. O marcador dourado mostra em que ponto do mês estamos, e a etiqueta do ritmo compara o que você gastou até hoje com o ritmo ideal (limite dividido pelos dias do mês).',
   gasto: 'Digite o valor, escolha a caixinha e diga o que foi: o app mostra na hora se cabe. Em Crédito, com um cartão cadastrado, o app lança uma compra na fatura (parcelas, assinatura e de quem é) e a sua parte pesa na caixinha no mês da fatura. Se uma caixinha estourar, dá para remanejar limite de outra, em “Remanejar entre caixinhas”.',
   atencao: 'Caixinhas que já usaram 80% ou mais do limite, ou que já estouraram.',
+  contas: 'As faturas dos cartões e os gastos fixos à vista do mês. Toque numa conta a pagar para marcar que pagou hoje. Conta que venceu sem marca vale como paga (“considerada paga”): toque nela para confirmar ou dizer que ainda não pagou. Pagar não muda o plano: o valor já pesava nas caixinhas. Só muda o “na conta”.',
   fatura: 'Soma das parcelas e assinaturas que caem na fatura deste mês. “Sua parte” não inclui o que é de outras pessoas no seu cartão.',
   proximas: 'Quanto deve vir nas próximas faturas, com as parcelas e assinaturas que você já cadastrou.',
   terceiros: 'Compras no seu cartão que são de outras pessoas. Marque como recebido quando a pessoa te pagar.',
@@ -2359,7 +2400,7 @@ function renderGraf(k){
   chip.hidden = !(rt.limite > 0 && ate > 0);
   chip.className = 'n-chip' + (rt.diff > 0.5 ? ' ok' : rt.diff < -0.5 ? ' over' : '');
   chip.textContent = rt.diff > 0.5 ? fmt0(rt.diff) + (fechado ? ' abaixo do limite' : ' abaixo do ritmo') : rt.diff < -0.5 ? fmt0(-rt.diff) + (fechado ? ' acima do limite' : ' acima do ritmo') : (fechado ? 'no limite' : 'no ritmo');
-  Graf.linha($('gRitmo'), { serie: rt.acumulado, ideal: rt.ideal, total: rt.limite, alto: 170, rotulos: rt.ideal.map((_, i) => String(i + 1)),
+  Graf.linha($('gRitmo'), { serie: rt.acumulado, ideal: rt.ideal, total: rt.base, rotuloTotal: rt.base < rt.limite ? 'dia a dia' : 'limite', alto: 170, rotulos: rt.ideal.map((_, i) => String(i + 1)),
     marca: ate ? (k === cur ? 'hoje · ' : 'total · ') + fmt0(rt.acumulado[ate - 1]) : '', vazio: 'Defina os limites das caixinhas para ver o ritmo ideal do mês.',
     dica: i => i < ate ? `dia ${i + 1}\n${fmt(rt.acumulado[i])} até aqui${rt.limite > 0 ? ' · ritmo ' + fmt(rt.ideal[i]) : ''}` : `dia ${i + 1}\nritmo ideal ${fmt(rt.ideal[i])}` });
   // últimos 6 meses
@@ -3021,7 +3062,7 @@ const Graf = (() => {
         textos += rot(xm, Math.max(12, yF - 9), op.marca, anc, ' class="g-forte"') || (yF + 18 < base ? rot(xm, yF + 18, op.marca, anc, ' class="g-forte"') : '');
       }
     }
-    if (total > 0) { const t = 'limite ' + fmt0(total), yl = y(total); textos += rot(W, Math.max(11, yl - 7), t, 'end') || rot(W, yl + 15, t, 'end'); }
+    if (total > 0) { const t = (op.rotuloTotal || 'limite') + ' ' + fmt0(total), yl = y(total); textos += rot(W, Math.max(11, yl - 7), t, 'end') || rot(W, yl + 15, t, 'end'); }
     if (op.rotulos) { // dia 1, 7, 14, 21, 28 e o último; o último entra antes, e quem não couber perto dele é o 28
       textos += rot(x(n), H - 5, op.rotulos[n - 1] || '', 'middle');
       for (let i = 0; i < n - 1; i = i === 0 ? 6 : i + 7) textos += rot(x(i + 1), H - 5, op.rotulos[i] || '', 'middle');
@@ -3558,7 +3599,7 @@ async function lembLigar(liga){
 function renderLembretes(){
   if (NATIVO && PLUG.Notif) {
     const c = lembCfg(), horas = Array.from({ length: 17 }, (_, i) => i + 6);
-    $('lembBox').innerHTML = `<p class="hint">O cartão <b>A vencer</b> aparece no Início quando uma fatura ou um gasto fixo vence nos próximos 7 dias. Se quiser, o celular também avisa por notificação.</p>
+    $('lembBox').innerHTML = `<p class="hint">O cartão <b>Contas do mês</b> do Início lista as faturas e os gastos fixos do mês, e diz “vence em 2 dias” para o que vence nos próximos 7 dias. Se quiser, o celular também avisa por notificação.</p>
       <label class="check"><input type="checkbox" id="lembLigar"${c.ligado ? ' checked' : ''}> Avisar por notificação</label>
       <div class="row tight"><label>Quando<select id="lembAntes"><option value="0">No dia</option><option value="1">1 dia antes</option><option value="3">3 dias antes</option></select></label>
       <label>Hora<select id="lembHora">${horas.map(h => `<option value="${h}">${h}h</option>`).join('')}</select></label></div>
@@ -3566,7 +3607,7 @@ function renderLembretes(){
     $('lembAntes').value = String(c.antes); $('lembHora').value = String(c.hora);
     return;
   }
-  $('lembBox').innerHTML = '<p class="hint">O cartão <b>A vencer</b> aparece no Início quando uma fatura ou um gasto fixo vence nos próximos 7 dias.</p><p class="hint">A notificação no celular existe no app Android do Orolon Caixinhas.</p>';
+  $('lembBox').innerHTML = '<p class="hint">O cartão <b>Contas do mês</b> do Início lista as faturas e os gastos fixos do mês, e diz “vence em 2 dias” para o que vence nos próximos 7 dias.</p><p class="hint">A notificação no celular existe no app Android do Orolon Caixinhas.</p>';
 }
 function renderAjustes(){
   renderLembretes();
@@ -3714,7 +3755,7 @@ document.addEventListener('click', e => {
     case 'qm': {
       const host = b.closest('.vhead, .total, .n-arco, .folha-topo') || b.parentElement, nx = host.nextElementSibling;
       if (nx && nx.classList.contains('qmtxt') && nx.dataset.for === id) { nx.remove(); b.setAttribute('aria-expanded', 'false'); break; }
-      const t = document.createElement('p'); t.className = 'qmtxt'; t.dataset.for = id; t.setAttribute('role', 'note'); t.textContent = AJUDAS[id] || '';
+      const t = document.createElement('p'); t.className = 'qmtxt'; t.dataset.for = id; t.setAttribute('role', 'note'); t.textContent = id === 'naconta' ? ajudaNaConta(UI.mes) : AJUDAS[id] || '';
       host.insertAdjacentElement('afterend', t); b.setAttribute('aria-expanded', 'true'); break;
     }
     case 'onb-replay': UI.onb = 0; UI.onbVals = null; UI.onbCx = null; UI.onbReplay = true; go('inicio'); renderInicio(); window.scrollTo(0, 0); break;
@@ -3765,6 +3806,31 @@ document.addEventListener('click', e => {
       irMes(act === 'mes-hoje' ? thisMonth() : addMonths(UI.mes, act === 'mes-prev' ? -1 : 1)); renderMes();
       if (!$('v-graficos').hidden) animarGraficos($('v-graficos')); // nos Gráficos, o mês novo se desenha
       break;
+    case 'ini-prev': case 'ini-next': case 'ini-hoje': {
+      irMes(act === 'ini-hoje' ? thisMonth() : addMonths(UI.mes, act === 'ini-prev' ? -1 : 1)); fecharAjudasInicio(); renderMes(); renderInicio();
+      const foco = $('inResumo').querySelector('[data-act="' + act + '"]:not([hidden])') || $('inResumo').querySelector('[data-act="ini-prev"]'); // a barra se refaz: o foco volta para a mesma seta
+      if (foco) foco.focus({ preventScroll: true });
+      break;
+    }
+    case 'ini-conta': {
+      const k = b.dataset.k, c = contasDoMes(k).find(x => x.id === id); if (!c) break;
+      if (c.estado !== 'apagar') { abrirPagamento(k, id, b); break; }
+      marcarConta(k, id, { pago: today() }); atualizarContas(id); toast('Marcada como paga hoje');
+      break;
+    }
+    case 'ini-ok': avisoContasOk(); renderInicio(); break;
+    case 'ini-conferir': {
+      const c = contasNovasConsideradas()[0]; if (!c) break;
+      const kc = monthOf(c.vence); if (kc !== UI.mes) { irMes(kc); fecharAjudasInicio(); renderMes(); }
+      UI.destaque = kc + '|' + c.id; renderInicio();
+      const el = $('inContas').querySelector('.n-destaque');
+      if (el) { el.scrollIntoView({ block: 'center', behavior: movLigado() ? 'smooth' : 'instant' }); el.focus({ preventScroll: true }); }
+      setTimeout(() => { UI.destaque = null; document.querySelectorAll('#inContas .n-destaque').forEach(x => x.classList.remove('n-destaque')); }, 2600);
+      break;
+    }
+    case 'pag-fechar': fecharPagamento(); break;
+    case 'pag-desfazer': { const k = Pag.k, cid = Pag.id; limparConta(k, cid); fecharPagamento(); atualizarContas(cid); break; }
+    case 'pag-naopaguei': { const k = Pag.k, cid = Pag.id; marcarConta(k, cid, { pago: false }); fecharPagamento(); atualizarContas(cid); break; }
     case 'filtro-dia-tirar': UI.filtroDia = null; renderLista(UI.mes); $('mesLista').focus({ preventScroll: true }); break; // o × sumiu: o foco vai para a lista
     case 'cart-prev': UI.cart = addMonths(UI.cart, -1); renderCartao(); break;
     case 'cart-next': UI.cart = addMonths(UI.cart, 1); renderCartao(); break;
@@ -3974,6 +4040,65 @@ document.addEventListener('click', e => {
 /* ---------- Folha de lançar gasto (abre de qualquer tela) ---------- */
 const Folha = { hist: false, pular: false, antes: null, depois: null };
 function folhaAberta(){ return !$('folhaGasto').hidden; }
+/* 2.2: folha de pagamento de uma conta do mês (Início agora, Cartão na tarefa 8). Mesmo molde da folha de gasto:
+   fundo e × fecham, Esc e o voltar do Android fecham (pelo passo do histórico), o foco volta para quem abriu. */
+const Pag = { k: null, id: null, c: null, hist: false, antes: null };
+function pagAberta(){ return !$('folhaPag').hidden; }
+function algumaFolha(){ return folhaAberta() || pagAberta(); }
+const ddmm = iso => String(iso).slice(8, 10) + '/' + String(iso).slice(5, 7);
+function faltaPagamento(){
+  const c = Pag.c, v = parseNum($('pValor').value), falta = c && c.tipo === 'fatura' && Number.isFinite(v) && v > 0 && v < c.valor - 0.004 ? r2(c.valor - v) : 0;
+  $('pFalta').hidden = !falta; $('pFalta').textContent = falta ? 'faltou ' + fmt(falta) + ' da fatura' : '';
+}
+function abrirPagamento(k, id, de){
+  const c = contasDoMes(k).find(x => x.id === id); if (!c) return;
+  if (folhaAberta()) return;
+  Pag.k = k; Pag.id = id; Pag.c = c;
+  const fat = c.tipo === 'fatura', e = c.estado;
+  $('pHead').textContent = c.nome;
+  $('pInfo').textContent = 'Vence em ' + c.vence.slice(8, 10) + '/' + c.vence.slice(5, 7) + '/' + c.vence.slice(0, 4) + ' · ' + fmt(c.valor);
+  $('pData').value = e === 'paga' ? c.pagoEm : e === 'considerada' ? c.vence : today(); // considerada: o vencimento; atrasada e a pagar: hoje
+  $('pValorL').hidden = !fat; $('pValor').value = fat ? numStr(e === 'paga' ? c.valorPago : c.valor) : '';
+  $('pSalvar').textContent = e === 'paga' ? 'Salvar' : e === 'considerada' ? 'Confirmar que paguei' : 'Marcar como paga';
+  $('pDesfazer').hidden = !(e === 'paga' || e === 'atrasada');
+  $('pNao').hidden = e === 'atrasada' || e === 'apagar';
+  faltaPagamento();
+  if (pagAberta()) return;
+  Pag.antes = de || document.activeElement;
+  $('folhaPag').hidden = false; document.documentElement.setAttribute('data-folha', '');
+  try { history.pushState({ folha: 1 }, ''); Pag.hist = true; } catch (err) { Pag.hist = false; }
+  setTimeout(() => { if (pagAberta()) $('pData').focus(); }, 60);
+}
+/* peloVoltar: o botão voltar do aparelho já desfez o passo do histórico */
+function fecharPagamento(peloVoltar){
+  if (!pagAberta()) return;
+  $('folhaPag').hidden = true; document.documentElement.removeAttribute('data-folha');
+  if (Pag.hist && !peloVoltar) { Folha.pular = true; try { history.back(); } catch (err) { Folha.pular = false; } }
+  Pag.hist = false; Pag.c = null;
+  try { if (Pag.antes && document.contains(Pag.antes)) Pag.antes.focus({ preventScroll: true }); } catch (err) {}
+}
+/* depois de mudar uma conta: o Início, o Mês (o "na conta" e o Conferir) e o foco volta para a mesma conta */
+function atualizarContas(id){
+  renderInicio(); renderMes();
+  const el = id ? [...document.querySelectorAll('#inContas [data-id]')].find(x => x.dataset.id === id) : null;
+  if (el && !algumaFolha()) el.focus({ preventScroll: true });
+}
+$('fPag').addEventListener('submit', e => {
+  e.preventDefault();
+  const c = Pag.c; if (!c) return;
+  const data = $('pData').value;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data) || data < '2000-01-01') { toast('Escolha a data do pagamento'); $('pData').focus(); return; }
+  let valor;
+  if (c.tipo === 'fatura') {
+    const v = parseNum($('pValor').value);
+    if (!Number.isFinite(v) || v <= 0) { toast('Digite um valor maior que zero'); $('pValor').focus(); return; }
+    if (Math.abs(v - c.valor) >= 0.005) valor = v; // pagou o total: a marca não guarda valor
+  }
+  const k = Pag.k, cid = Pag.id;
+  marcarConta(k, cid, { pago: data, valor }); fecharPagamento(); atualizarContas(cid);
+  toast(c.estado === 'paga' ? 'Pagamento atualizado' : 'Marcada como paga em ' + ddmm(data));
+});
+$('pValor').addEventListener('input', faltaPagamento);
 function abaAtual(){ return TABS.find(x => !$('v-' + x).hidden) || 'inicio'; }
 /* opt.credito: abre já em Crédito; opt.compraId: abre a compra no cartão para editar */
 function abrirFolha(opt){
@@ -4511,13 +4636,12 @@ window.addEventListener('resize', () => {
   grafW = innerWidth; Graf.semDica(); clearTimeout(grafT); grafT = setTimeout(() => Graf.refazer(document.querySelector('.view:not([hidden])')), 150);
 });
 // Folha.depois: o que fazer quando o passo do histórico da folha terminar de voltar (ex.: ir ao Início sem o voltar desfazer a ida)
-window.addEventListener('popstate', () => { if (Folha.pular) { Folha.pular = false; const f = Folha.depois; Folha.depois = null; if (f) f(); return; } if (folhaAberta()) { fecharFolha(true); return; } TAB = null; route(); });
+window.addEventListener('popstate', () => { if (Folha.pular) { Folha.pular = false; const f = Folha.depois; Folha.depois = null; if (f) f(); return; } if (pagAberta()) { fecharPagamento(true); return; } if (folhaAberta()) { fecharFolha(true); return; } TAB = null; route(); });
 document.addEventListener('click', e => {
   const a = e.target.closest('a[href^="#"]'); if (!a) return;
   const t = a.getAttribute('href').slice(1); if (!TABS.includes(t.split('/')[0])) return;
   e.preventDefault();
-  if (a.hasAttribute('data-mes-atual') && UI.mes !== thisMonth()) { irMes(thisMonth()); renderMes(); } // o Início é sempre do mês atual: os Gráficos abrem nele
-  go(t);
+  go(t); // o Início e os Gráficos mostram o mesmo mês (UI.mes): quem toca no ritmo do mês abre os Gráficos nele
 });
 
 function renderAll(){ UI.mesDesenhado = thisMonth(); aplicarFixos(); renderInicio(); renderMes(); renderCartao(); renderMetas(); renderCalc(); renderAjustes(); }
@@ -4525,7 +4649,10 @@ function renderAll(){ UI.mesDesenhado = thisMonth(); aplicarFixos(); renderInici
    tudo é redesenhado (lança os gastos fixos do mês novo). O mês que a pessoa escolheu ver no Mês e nos Gráficos não muda. */
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
-  if (UI.mesDesenhado !== thisMonth()) renderAll();
+  if (UI.mesDesenhado !== thisMonth()) {
+    if (UI.mes === UI.mesDesenhado) UI.mes = thisMonth(); // quem estava vendo o mês de hoje passa para o mês novo (Início, Mês e Gráficos); quem escolheu outro mês fica nele
+    renderAll();
+  }
   mandarWidget();
 });
 
@@ -4539,6 +4666,7 @@ $('lembBox').addEventListener('change', e => {
 /* Botão voltar do Android: fecha uma coisa por vez; no Início, minimiza o app. */
 function voltarUmPasso(){
   if (document.documentElement.hasAttribute('data-trava')) return false; // com o PIN na frente, voltar só sai do app
+  if (pagAberta()) { fecharPagamento(); return true; }
   if (folhaAberta()) { fecharFolha(); return true; }
   if (UI.abaVista === 'inicio') return false;
   const antes = location.hash;
@@ -4559,12 +4687,12 @@ function atalho(e){
   const campo = !!alvo && ((!!entrada && !(entrada.tagName === 'INPUT' && NAO_TEXTO.test(entrada.type))) || alvo.isContentEditable);
   if (e.key === 'Escape') {
     // num campo fora da folha, o Esc só tira o foco (na busca o navegador ainda limpa o texto); o próximo Esc volta um passo
-    if (campo && !folhaAberta()) { if (alvo.type !== 'search') e.preventDefault(); alvo.blur(); return; }
+    if (campo && !algumaFolha()) { if (alvo.type !== 'search') e.preventDefault(); alvo.blur(); return; }
     if (voltarUmPasso()) e.preventDefault();
     return;
   }
   if (campo) return;
-  if (folhaAberta() || document.documentElement.hasAttribute('data-trava')) return;
+  if (algumaFolha() || document.documentElement.hasAttribute('data-trava')) return;
   // passo a passo da primeira abertura na tela: as caixinhas ainda não foram escolhidas, e um número solto tiraria a pessoa dele
   if (UI.abaVista === 'inicio' && $('inOnb').childElementCount) return;
   const k = e.key;
@@ -4591,8 +4719,8 @@ document.addEventListener('click', e => {
    ATENÇÃO: a condição abaixo repete as duas media queries do CSS que põem .n-cols em grade ("@media (min-width:900px)" e a do
    celular deitado, "(min-width:600px) and (max-width:899px) and (max-height:500px)"). Mudou uma, mude a outra. */
 const MQ_COLS = window.matchMedia ? window.matchMedia('(min-width:900px), (min-width:600px) and (max-height:500px)') : null;
-const COLUNAS = { esq: ['inResumo', 'inRitmo', 'seisIni', 'atalhos'], dir: ['inCx', 'inVencer', 'inUltimos', 'inFatura', 'inMetas'] };
-const ORDEM_CEL = ['inResumo', 'inCx', 'inRitmo', 'seisIni', 'inVencer', 'inFatura', 'inMetas', 'inUltimos', 'atalhos'];
+const COLUNAS = { esq: ['inResumo', 'inRitmo', 'inMetas', 'atalhos'], dir: ['inCx', 'inContas', 'inUltimos'] };
+const ORDEM_CEL = ['inResumo', 'inCx', 'inContas', 'inRitmo', 'inMetas', 'inUltimos', 'atalhos'];
 function arrumarColunas(){
   const raiz = $('inCols'), peca = id => id === 'atalhos' ? raiz.querySelector('.atalhos') : $(id), foco = document.activeElement;
   const col = { esq: raiz.querySelector('[data-col="esq"]'), dir: raiz.querySelector('[data-col="dir"]') };
@@ -4632,7 +4760,7 @@ function renderOnb(){
 /* ---------- Início: peças fixas, números animados ----------
    O arco e os blocos das caixinhas são montados uma vez (montarInicio) e só os números mudam (desenharInicio).
    Vis.g é o gasto "visto" de cada caixinha: anda até o gasto real por tween(). */
-const Vis = { chave: null, fixo: null, fin: 0, abreDe: 0, abreAte: 0, g: {}, ent: {}, dia: 0, seg: {}, linhas: {}, lim: {}, ids: [], limTotal: 0, orfaos: 0, dl: 0, alvo: '', abriu: false, ultima: 0, el: {} };
+const Vis = { mesAtual: true, chave: null, fixo: null, fin: 0, abreDe: 0, abreAte: 0, g: {}, ent: {}, dia: 0, seg: {}, linhas: {}, lim: {}, ids: [], limTotal: 0, orfaos: 0, dl: 0, alvo: '', abriu: false, ultima: 0, el: {} };
 /* Arco do mês: meia-lua de centro (ARCO_X, ARCO_Y) e raio ARCO_R. A posição t vai de 0 (ponta esquerda) a 1 (ponta direita). */
 const ARCO_X = 130, ARCO_Y = 142, ARCO_R = 104, ARCO_FOLGA = .007, ANEL_R = 18, ANEL_VOLTA = 2 * Math.PI * ANEL_R;
 const n2 = v => Math.round(v * 100) / 100;
@@ -4641,18 +4769,22 @@ const fmt0 = v => BRL0.format(Number.isFinite(v) ? v : 0);
 function arcoXY(t, r = ARCO_R){ const a = Math.PI * (1 - t); return [n2(ARCO_X + r * Math.cos(a)), n2(ARCO_Y - r * Math.sin(a))]; }
 /* trecho do arco entre de e ate; trecho vazio vira um ponto solto, que não desenha nada */
 function arcoD(de, ate){ if (!(ate - de > .0005)) return 'M0 0'; const [x1, y1] = arcoXY(de), [x2, y2] = arcoXY(Math.min(1, ate)); return `M${x1} ${y1}A${ARCO_R} ${ARCO_R} 0 0 1 ${x2} ${y2}`; }
-/* Ritmo do mês: gasto acumulado dia a dia contra o ritmo ideal (limite ÷ dias). Conta os mesmos gastos que resumoMes;
-   gasto com data depois de hoje (gasto fixo já lançado) entra no dia de hoje, para o acumulado de hoje bater com a sobra. */
+/* Ritmo do mês, só do dia a dia (2.2): o acumulado conta só os gastos lançados à mão (sem fixoId; parcelas não são gasto lançado),
+   e o ideal é o que sobra do limite depois de tirar o que já está comprometido (fixos do mês e a sua parte da fatura do mês),
+   dividido pelos dias. Os fixos e a fatura não puxam o ritmo para "acima" no dia em que caem.
+   Gasto à mão com data depois de hoje entra no dia de hoje. base = o que sobra para o dia a dia. */
 function ritmoMes(k){
   const dias = daysInMonth(k), cur = thisMonth();
   const hoje = k === cur ? new Date().getDate() : (k < cur ? dias : 0);
-  const limite = resumoMes(k).limite, porDia = new Array(dias).fill(0);
-  if (hoje > 0) gastos(k).forEach(g => { const d = Number(String(g.data || '').slice(8, 10)) || 1; porDia[Math.min(Math.max(d, 1), hoje) - 1] += g.valor; });
+  const limite = resumoMes(k).limite, porDia = new Array(dias).fill(0), gs = gastos(k);
+  const fixos = gs.reduce((a, g) => a + (g.fixoId ? g.valor : 0), 0), parc = parcelasDoMes(k).reduce((a, i) => a + i.eu, 0);
+  const base = Math.max(0, r2(limite - fixos - parc));
+  if (hoje > 0) gs.forEach(g => { if (g.fixoId) return; const d = Number(String(g.data || '').slice(8, 10)) || 1; porDia[Math.min(Math.max(d, 1), hoje) - 1] += g.valor; });
   const acumulado = []; let soma = 0;
   for (let i = 0; i < hoje; i++) { soma += porDia[i]; acumulado.push(r2(soma)); }
-  const ideal = Array.from({ length: dias }, (_, i) => r2(limite * (i + 1) / dias));
+  const ideal = Array.from({ length: dias }, (_, i) => r2(base * (i + 1) / dias));
   const diff = hoje > 0 ? r2(ideal[hoje - 1] - acumulado[hoje - 1]) : 0; // positivo: abaixo do ritmo
-  return { dias, hoje, limite, acumulado, ideal, diff };
+  return { dias, hoje, limite, base, acumulado, ideal, diff };
 }
 /* Monta o arco e os blocos. Cada pedaço aceso do arco é uma caixinha com gasto, na cor dela, do tamanho do gasto sobre o limite total;
    o que passou do limite da caixinha fica em --over. O marcador dourado mostra em que ponto do mês estamos. */
@@ -4660,8 +4792,10 @@ function montarInicio(k, R, dl, ent){
   const comGasto = S.caixinhas.filter(c => R.por[c.id].gasto > 0);
   const segs = comGasto.map(c => `<path class="arco-seg" data-cx="${esc(c.id)}" d="M0 0" stroke="${esc(corOk(c.cor))}"/>`).join('')
     + comGasto.map(c => `<path class="arco-exc" data-cx="${esc(c.id)}" d="M0 0" stroke="var(--over)"/>`).join('');
-  const usado = R.limite > 0 ? Math.round(R.gasto / R.limite * 100) : 0, [hx, hy] = arcoXY(0);
-  $('inResumo').innerHTML = `<div class="n-arco-topo"><span class="n-mes">${esc(monthLabel(k).split(' ')[0])}</span>${qm('sobra')}</div>
+  const usado = R.limite > 0 ? Math.round(R.gasto / R.limite * 100) : 0, [hx, hy] = arcoXY(0), cur = thisMonth();
+  const rotMes = monthLabel(k).split(' ')[0] + (k.slice(0, 4) !== cur.slice(0, 4) ? ' ' + k.slice(0, 4) : ''); // o ano só aparece fora do ano de hoje
+  Vis.mesAtual = k === cur;
+  $('inResumo').innerHTML = `<div class="n-arco-topo"><button class="icon sm n-hoje" type="button" data-act="ini-hoje" aria-label="Voltar ao mês atual"${k === cur ? ' hidden' : ''}>◦</button><button class="icon sm" type="button" data-act="ini-prev" aria-label="Mês anterior">‹</button><span class="n-mes">${esc(rotMes)}</span><button class="icon sm" type="button" data-act="ini-next" aria-label="Próximo mês">›</button>${qm('sobra')}</div>
     <div class="n-arco-caixa">
       <svg id="arco" viewBox="0 0 260 150" role="img" aria-label="${usado}% do limite do mês gasto">
         <path class="arco-trilha" d="${arcoD(0, 1)}" fill="none" stroke-width="14" stroke-linecap="round"/>
@@ -4677,14 +4811,16 @@ function montarInicio(k, R, dl, ent){
       <div class="n-arco-c"><span class="num" id="inSobra"></span>
         <p class="dia"><span data-d="rot">sobram</span><span data-d="pordia"> · <b class="num" id="inDia"></b> por dia</span></p></div>
     </div>
-    <div class="n-chips"><span class="n-chip" id="chipRitmo"></span><span class="n-chip" id="chipDias">${dl === 1 ? 'último dia do mês' : 'faltam ' + dl + ' dias'}</span></div>
+    <p id="inNaConta" hidden><span id="inNaTxt"></span>${qm('naconta')}</p>
+    <div class="n-chips"><span class="n-chip" id="chipRitmo"></span><span class="n-chip" id="chipDias">${k > cur ? 'mês ainda não começou' : k < cur ? 'mês encerrado' : dl === 1 ? 'último dia do mês' : 'faltam ' + dl + ' dias'}</span></div>
     <p class="n-fatos">gasto <b class="num" data-d="gasto"></b> de <b class="num">${fmt(R.limite)}</b>${ent ? ` · entrou <b class="num">${fmt(ent)}</b>` : ''}</p>`;
   $('inCx').innerHTML = `<div class="n-sec"><h3>Caixinhas</h3><button class="link" type="button" data-go="mes">Ver o mês</button></div>
     <div class="n-blocos">${S.caixinhas.map(c => {
       const p = R.por[c.id], cor = esc(corOk(c.cor));
       return `<button class="n-bloco" type="button" data-go="mes" data-cx="${esc(c.id)}" style="--c:${cor}" aria-label="${esc(c.nome)}: sobra ${fmt(p.sobra)} de ${fmt(p.limite)}">
-        <span class="n-anel"><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="anel-t" cx="22" cy="22" r="${ANEL_R}" fill="none" stroke-width="4.5"/><circle class="anel-v" cx="22" cy="22" r="${ANEL_R}" fill="none" stroke="${cor}" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="0 ${n2(ANEL_VOLTA)}" stroke-opacity="0"/></svg>${cxi(c, 'sm')}</span>
-        <span class="nome">${esc(c.nome)}</span><span class="v num"></span><span class="de">${p.limite > 0 ? 'de ' + fmt(p.limite) : 'sem limite'}</span><small></small></button>`;
+        <span class="n-anel">${cxi(c, 'sm')}</span>
+        <span class="nome">${esc(c.nome)}</span><span class="v num"></span><span class="de">${p.limite > 0 ? 'de ' + fmt(p.limite) : 'sem limite'}</span><span class="n-reserva-txt"></span><small></small>
+        <span class="n-fita" aria-hidden="true"><i></i></span></button>`;
     }).join('')}<button class="n-bloco n-novo" type="button" data-go="ajustes/caixinhas"><b aria-hidden="true">+</b>Nova caixinha</button></div>`;
   const q = s => $('inResumo').querySelector('[data-d="' + s + '"]');
   Vis.el = { sobra: $('inSobra'), pordia: $('inDia'), pdia: q('pordia'), rot: q('rot'), ficha: q('ficha'), gasto: q('gasto'), arco: $('arco'), hoje: $('arcoHoje'), hojeTxt: q('hojeTxt'), alerta: q('alerta'), ini: q('ini'), fim: q('fim'), orf: $('inResumo').querySelector('.arco-orf') };
@@ -4693,7 +4829,7 @@ function montarInicio(k, R, dl, ent){
   S.caixinhas.forEach(c => {
     const l = [...$('inCx').querySelectorAll('.n-bloco[data-cx]')].find(x => x.dataset.cx === c.id);
     const sg = [...$('inResumo').querySelectorAll('.arco-seg')].find(x => x.dataset.cx === c.id), ex = [...$('inResumo').querySelectorAll('.arco-exc')].find(x => x.dataset.cx === c.id);
-    Vis.linhas[c.id] = { el: l, v: l.querySelector('.v'), anel: l.querySelector('.anel-v'), aviso: l.querySelector('small'), cor: corOk(c.cor) };
+    Vis.linhas[c.id] = { el: l, v: l.querySelector('.v'), anel: l.querySelector('.n-fita i'), aviso: l.querySelector('small'), res: l.querySelector('.n-reserva-txt'), cor: corOk(c.cor) };
     if (sg) Vis.seg[c.id] = { el: sg, exc: ex, cor: corOk(c.cor), de: 0, ate: 0 };
     Vis.lim[c.id] = R.por[c.id].limite;
     Vis.g[c.id] = Number.isFinite(g0[c.id]) ? g0[c.id] : R.por[c.id].gasto; // caixinha que já estava na tela continua de onde estava
@@ -4711,7 +4847,7 @@ function desenharInicio(){
     const gn = Vis.fixo && Number.isFinite(Vis.fixo[id]) ? Vis.fixo[id] : g, passouN = gn > lim + 0.004; // na abertura curta só o arco e os anéis andam; os números já vêm certos
     gasto += gn;
     const frac = lim > 0 ? Math.min(1, g / lim) : (g > 0 ? 1 : 0);
-    L.anel.setAttribute('stroke-dasharray', n2(ANEL_VOLTA * frac) + ' ' + n2(ANEL_VOLTA)); L.anel.setAttribute('stroke-opacity', frac > .001 ? '1' : '0'); L.anel.setAttribute('stroke', passou ? 'var(--over)' : L.cor);
+    L.anel.style.width = n2(Math.max(0, frac) * 100) + '%'; L.anel.style.background = passou ? 'var(--over)' : L.cor; // a barrinha de uso da caixinha
     L.v.textContent = fmt(r2(lim - gn)); L.v.style.color = passouN ? 'var(--over)' : (lim > 0 && gn >= lim * 0.8 ? 'var(--warn)' : '');
     L.v.classList.toggle('longo', Math.max(Math.abs(lim), Math.abs(lim - gn)) >= 100000);
     L.aviso.textContent = passouN ? 'passou ' + fmt(r2(gn - lim)) : '';
@@ -4744,11 +4880,11 @@ function desenharInicio(){
   E.sobra.textContent = txt; E.sobra.classList.toggle('neg', sobra < 0); E.sobra.classList.toggle('longo', fmt(Vis.fin).length > 12); // pelo valor final, para o tamanho não pular durante a contagem
   E.pordia.textContent = fmt(Vis.dl > 0 ? Math.max(0, sobra / Vis.dl) : 0);
   E.rot.textContent = sobra < 0 ? 'passou do limite' : 'sobram';
-  E.pdia.hidden = sobra < 0; // com a sobra negativa, "R$ 0,00 por dia" não diz nada
+  E.pdia.hidden = sobra < 0 || Vis.dl <= 0; // com a sobra negativa (ou num mês que já acabou), "R$ 0,00 por dia" não diz nada
   E.gasto.textContent = fmt(r2(gasto));
   const d = Math.min(100, Math.max(0, Vis.dia)) / 100, [tx, ty] = arcoXY(d, ARCO_R + 30);
-  E.hoje.setAttribute('transform', 'rotate(' + n2(d * 180) + ' ' + ARCO_X + ' ' + ARCO_Y + ')');
-  E.hojeTxt.setAttribute('x', tx); E.hojeTxt.setAttribute('y', ty); E.hojeTxt.setAttribute('visibility', d > .1 && d < .9 ? 'visible' : 'hidden');
+  E.hoje.setAttribute('transform', 'rotate(' + n2(d * 180) + ' ' + ARCO_X + ' ' + ARCO_Y + ')'); E.hoje.setAttribute('visibility', Vis.mesAtual ? 'visible' : 'hidden'); // "hoje" só existe no mês de hoje
+  E.hojeTxt.setAttribute('x', tx); E.hojeTxt.setAttribute('y', ty); E.hojeTxt.setAttribute('visibility', Vis.mesAtual && d > .1 && d < .9 ? 'visible' : 'hidden');
 }
 const ENTRA_ARCO = [{ opacity: 0, transform: 'translateY(12px) scale(.94)' }, { opacity: 1, transform: 'none' }];
 /* Abertura: a longa (arco sobe, marcador de hoje corre, pedaços e blocos em sequência) toca cada vez que o app abre; ao voltar para o Início, só a curta. */
@@ -4763,7 +4899,7 @@ function abertura(longa, alvo, diaPct){
     medirAbertura(); // só mede enquanto o visual leve nunca foi mexido
     anima(Vis.el.arco, ENTRA_ARCO, { duration: 700, easing: 'cubic-bezier(.2,.8,.2,1)' });
     tween(v => { Vis.dia = v; }, 0, diaPct, 1000, 80);
-    requestAnimationFrame(() => { animarGraficos($('inRitmo')); animarGraficos($('seisIni')); }); // o ritmo do mês (e, no PC, os 6 meses) se desenham junto, depois que o renderInicio os refaz
+    requestAnimationFrame(() => animarGraficos($('inRitmo'))); // o ritmo do mês se desenha junto, depois que o renderInicio o refaz
   }
   Vis.ids.forEach((id, i) => {
     tween(v => { Vis.g[id] = v; }, 0, alvo[id], longa ? 850 : 350, longa ? 160 + i * 85 : 0, undefined, 'g');
@@ -4775,7 +4911,7 @@ const TREMIDA = [0, -6, 5, -3, 2, 0].map(x => ({ transform: 'translateX(' + x + 
 function reagirGasto(id, valor, antes, depois, k){
   if (!movLigado()) return;
   const estourou = depois.limite > 0 && antes.gasto <= antes.limite && depois.gasto > depois.limite, aba = abaAtual();
-  if (aba === 'inicio' && k === thisMonth() && Vis.linhas[id]) {
+  if (aba === 'inicio' && k === UI.mes && Vis.linhas[id]) {
     const sg = Vis.seg[id], L = Vis.linhas[id], f = Vis.el.ficha;
     if (sg) anima(sg.el, [{ strokeWidth: 14 }, { strokeWidth: 20 }, { strokeWidth: 14 }], { duration: 520, easing: 'ease-out' });
     anima(L.v, PISCA, 700);
@@ -4828,8 +4964,56 @@ function animarGraficos(raiz){
   raiz.querySelectorAll('.ga-bola').forEach(x => anima(x, [{ transform: 'scale(0)' }, { transform: 'scale(1.5)' }, { transform: 'scale(1)' }], { duration: 380, delay: 1200, fill: 'backwards' }));
 }
 function inicioVisivel(){ return UI.abaVista === 'inicio' && !$('v-inicio').hidden && !document.hidden && !document.documentElement.hasAttribute('data-trava'); }
+/* a ajuda aberta (o "?") não passa para outro mês: o texto dela é do mês que se via */
+function fecharAjudasInicio(){ document.querySelectorAll('#v-inicio .qmtxt').forEach(x => x.remove()); document.querySelectorAll('#v-inicio .qm[aria-expanded="true"]').forEach(x => x.setAttribute('aria-expanded', 'false')); }
+/* de onde vem o ponto de partida do "na conta" (o texto do "?" ao lado dele) */
+function ajudaNaConta(k){
+  const n = naConta(k); if (!n) return '';
+  const mes = monthLabel(n.de).toLowerCase();
+  const inicio = n.origem === 'saldo' ? 'Parte do saldo que você informou em ' + mes + '.'
+    : n.origem === 'anterior' ? 'Continua de ' + mes + ': o dinheiro que ficou lá passa para este mês.'
+    : 'Sem saldo informado: a conta começou do zero, só com as entradas lançadas. Informe o saldo inicial do mês na aba Mês para acertar.';
+  return inicio + ' Soma as entradas e tira os gastos à vista e as contas pagas. “Depois das contas” já desconta o que ainda falta pagar.';
+}
+/* Contas do mês (a fatura de cada cartão e os fixos à vista): a lista do mês escolhido, o aviso das consideradas pagas e o que falta pagar */
+function quandoConta(c){
+  if (c.estado === 'paga') return 'paga em ' + ddmm(c.pagoEm) + (c.tipo === 'fatura' && c.valorPago < c.valor - 0.004 ? ' · faltou ' + fmt(r2(c.valor - c.valorPago)) : '');
+  if (c.estado === 'considerada') return 'considerada paga em ' + ddmm(c.pagoEm);
+  if (c.estado === 'atrasada') return 'atrasada desde ' + ddmm(c.vence);
+  const n = Math.round((new Date(c.vence + 'T12:00:00') - new Date(today() + 'T12:00:00')) / 86400000); // nos próximos 7 dias: "vence em 2 dias"
+  return n >= 0 && n <= 7 ? 'vence ' + quandoTxt(n) : 'vence dia ' + Number(c.vence.slice(8, 10));
+}
+function renderContas(k){
+  const cs = contasDoMes(k), novas = contasNovasConsideradas(), box = $('inContas');
+  box.hidden = !cs.length && !novas.length;
+  if (box.hidden) { UI.htmlContas = ''; UI.avisoChave = ''; return; }
+  const feitas = cs.filter(c => c.estado === 'paga' || c.estado === 'considerada').length, falta = r2(cs.filter(c => c.estado === 'apagar' || c.estado === 'atrasada').reduce((a, c) => a + c.valor, 0));
+  const glifo = { paga: '✓', considerada: '✓', atrasada: '!', apagar: '' };
+  const avisoChave = novas.map(c => k + c.id).join(',');
+  const html = (cs.length ? `<div class="vhead"><h3>Contas do mês</h3>${qm('contas')}<span class="n-cont">${feitas} de ${cs.length} ${cs.length === 1 ? 'paga' : 'pagas'}</span></div>` : `<div class="vhead"><h3>Contas do mês</h3>${qm('contas')}</div>`)
+    + (novas.length ? `<div class="n-avisoc" role="status"><span>${novas.length === 1 ? '1 conta venceu e foi considerada paga' : novas.length + ' contas venceram e foram consideradas pagas'}</span><button class="link" type="button" data-act="ini-conferir">Conferir</button><button class="link" type="button" data-act="ini-ok">Ok</button></div>` : '')
+    + (cs.length ? `<div class="n-linhas">${cs.map(c => { const sub = quandoConta(c);
+      return `<button class="n-conta ${c.estado}${UI.destaque === k + '|' + c.id ? ' n-destaque' : ''}" type="button" data-act="ini-conta" data-k="${esc(k)}" data-id="${esc(c.id)}" aria-label="${esc(c.nome + ', ' + sub + ', ' + fmt(c.valor) + (c.estado === 'apagar' ? '. Toque para marcar como paga hoje' : '. Toque para ver ou mudar o pagamento'))}"><span class="n-marca" aria-hidden="true">${glifo[c.estado]}</span><span class="txt"><span class="desc">${esc(c.nome)}</span><small>${esc(sub)}</small></span><span class="num">${fmt(c.valor)}</span></button>`; }).join('')}</div>` : '')
+    + (falta > 0 ? `<p class="n-falta">falta pagar <b class="num">${fmt(falta)}</b></p>` : '');
+  if (html === UI.htmlContas) return; // nada mudou: o foco e a ajuda aberta ficam como estão
+  UI.htmlContas = html;
+  const ajuda = box.querySelector('.qmtxt'); if (ajuda) ajuda.remove();
+  box.innerHTML = html;
+  const aviso = box.querySelector('.n-avisoc');
+  if (aviso && UI.avisoChave !== avisoChave) anima(aviso, [{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' }); // o aviso entra uma vez; com "reduzir movimento" já aparece pronto
+  UI.avisoChave = aviso ? avisoChave : '';
+}
+/* caixinha que só tem gasto fixo no mês e ainda cabe no limite: "reservado para contas · N de M pagas" (null para as outras) */
+function reservaDe(c, k, R, gs, cs){
+  const p = R.por[c.id]; if (!p || !(p.gasto > 0) || p.gasto > p.limite + 0.004) return null;
+  const dela = gs.filter(g => g.caixinha === c.id);
+  if (!dela.length || dela.some(g => !g.fixoId) || parcelasDoMes(k).some(i => i.caixinha === c.id && i.eu > 0)) return null;
+  const nas = cs.filter(x => x.tipo === 'fixo' && (() => { const fid = x.id.slice(2), g = gs.find(y => y.fixoId === fid), f = S.fixos.find(y => y.id === fid); return (g ? g.caixinha : f && f.caixinha) === c.id; })());
+  const n = nas.filter(x => x.estado === 'paga' || x.estado === 'considerada').length;
+  return 'reservado para contas' + (nas.length ? ` · ${n} de ${nas.length} ${nas.length === 1 ? 'paga' : 'pagas'}` : '');
+}
 function renderInicio(){
-  const k = thisMonth(), R = resumoMes(k), dl = daysLeft(k), ent = totalEntradas(k), rt = ritmoMes(k);
+  const k = UI.mes, cur = thisMonth(), R = resumoMes(k), dl = daysLeft(k), ent = totalEntradas(k), rt = ritmoMes(k);
   const pronto = S.onboarded || hasData(S);
   $('inGuia').innerHTML = !S.guiaVisto && pronto && !UI.onbReplay ? `<button class="guia-card slim" type="button" data-go="guia">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5zM4 19.5A2.5 2.5 0 0 1 6.5 17H20"/></svg>
@@ -4838,7 +5022,7 @@ function renderInicio(){
   const exN = Object.values(S.meses).reduce((a,m)=>a+(m.gastos||[]).filter(g=>g.ex).length,0) + S.compras.filter(c=>c.ex).length + S.metas.filter(m=>m.ex).length;
   $('inBanner').innerHTML = backupBanner(exN);
   const diaPct = rt.hoje / rt.dias * 100;
-  const chave = JSON.stringify([k, dl, ent, R.limite, S.caixinhas.map(c => [c.id, c.nome, corOk(c.cor), iconeDe(c), R.por[c.id].limite, R.por[c.id].gasto > 0])]);
+  const chave = JSON.stringify([k, k === cur, dl, ent, R.limite, S.caixinhas.map(c => [c.id, c.nome, corOk(c.cor), iconeDe(c), R.por[c.id].limite, R.por[c.id].gasto > 0])]);
   const alvo = {}; S.caixinhas.forEach(c => { alvo[c.id] = R.por[c.id].gasto; });
   const alvoTxt = JSON.stringify(alvo);
   Vis.fin = r2(R.limite - R.gasto);
@@ -4853,7 +5037,16 @@ function renderInicio(){
   }
   const orfaos = r2(R.gasto - S.caixinhas.reduce((a, c) => a + R.por[c.id].gasto, 0));
   if (orfaos !== Vis.orfaos) { Vis.orfaos = orfaos; desenharInicio(); }
-  S.caixinhas.forEach(c => { const L = Vis.linhas[c.id]; if (L) L.el.setAttribute('aria-label', c.nome + ': sobra ' + fmt(R.por[c.id].sobra) + ' de ' + fmt(R.por[c.id].limite)); });
+  const gsK = gastos(k), csK = contasDoMes(k);
+  S.caixinhas.forEach(c => {
+    const L = Vis.linhas[c.id]; if (!L) return;
+    const res = reservaDe(c, k, R, gsK, csK);
+    L.el.classList.toggle('n-reserva', !!res); L.res.textContent = res || '';
+    L.el.setAttribute('aria-label', res ? c.nome + ': ' + res : c.nome + ': sobra ' + fmt(R.por[c.id].sobra) + ' de ' + fmt(R.por[c.id].limite));
+  });
+  const nc = naConta(k), nt = $('inNaTxt'), nbox = $('inNaConta');
+  nbox.hidden = !nc;
+  if (nc) nt.innerHTML = `na conta ≈ <b class="num">${fmt(nc.agora)}</b>` + (Math.abs(nc.depois - nc.agora) >= 0.005 ? ` · depois das contas ≈ <b class="num">${fmt(nc.depois)}</b>` : '');
   if (Vis.el.arco) Vis.el.arco.setAttribute('aria-label', (R.limite > 0 ? Math.round(R.gasto / R.limite * 100) : 0) + '% do limite do mês gasto, com ' + Math.round(diaPct) + '% do mês passado');
   if (!Vis.abriu) {
     // a abertura espera o Início estar à vista e haver dados; até lá, tudo aparece pronto
@@ -4871,25 +5064,15 @@ function renderInicio(){
   const chip = $('chipRitmo');
   chip.hidden = !(rt.limite > 0 && rt.hoje > 0);
   chip.className = 'n-chip' + (rt.diff > 0.5 ? ' ok' : rt.diff < -0.5 ? ' over' : '');
-  chip.textContent = rt.diff > 0.5 ? fmt0(rt.diff) + ' abaixo do ritmo' : rt.diff < -0.5 ? fmt0(-rt.diff) + ' acima do ritmo' : 'no ritmo';
-  // ritmo do mês (o cartão inteiro é um link para os Gráficos: sem pontos de tocar aqui) e, no PC, os últimos 6 meses
+  const fechado = k < cur; // mês que já acabou: o ritmo vira "abaixo/acima do limite", como nos Gráficos
+  chip.textContent = rt.diff > 0.5 ? fmt0(rt.diff) + (fechado ? ' abaixo do limite' : ' abaixo do ritmo') : rt.diff < -0.5 ? fmt0(-rt.diff) + (fechado ? ' acima do limite' : ' acima do ritmo') : (fechado ? 'no limite' : 'no ritmo');
+  // ritmo do mês (o cartão inteiro é um link para os Gráficos: sem pontos de tocar aqui)
   const ate = rt.acumulado.length;
   $('inRitmo').innerHTML = `<div class="n-sec"><h3>Ritmo do mês</h3><span class="n-ver">ver gráficos ›</span></div><div id="ritmoIni"></div>`
     + (rt.limite > 0 ? '' : '<p class="hint">Defina os limites das caixinhas para ver o ritmo ideal.</p>');
-  Graf.linha($('ritmoIni'), { serie: rt.acumulado, ideal: rt.ideal, total: rt.limite, alto: 96, marca: ate ? 'hoje · ' + fmt0(rt.acumulado[ate - 1]) : '', vazio: 'Ainda sem gastos neste mês.',
-    resumo: ate ? `Gasto acumulado de ${fmt(rt.acumulado[ate - 1])} até o dia ${ate}; no ritmo ideal seriam ${fmt(rt.ideal[ate - 1])}.` : 'Ritmo do mês ainda sem dias.' });
-  $('seisIni').innerHTML = `<div class="n-sec"><h3>Últimos 6 meses</h3><a class="n-ver" href="#graficos" data-mes-atual>ver gráficos ›</a></div><div id="seisIniG"></div>`;
-  // só no PC ele aparece: escondido (celular, ou o Início fora da tela), fica guardado e se desenha quando aparecer (Graf.refazer)
-  const op6 = Object.assign(opSeis(k), { alto: 132 });
-  if ($('seisIni').getClientRects().length) Graf.barras($('seisIniG'), op6); else Graf.adiar($('seisIniG'), 'barras', op6);
-  const venc = aVencer(7);
-  $('inVencer').hidden = !venc.length;
-  $('inVencer').innerHTML = venc.length ? `<div class="vhead"><h3>A vencer</h3>${qm('vencer')}</div><div class="out">${venc.map(v =>
-    `<div class="r"><span><b class="vnome">${esc(v.nome)}</b> · ${quandoTxt(v.em)}</span><span class="num">${v.valor > 0 ? fmt(v.valor) : ''}</span></div>`).join('')}</div>` : '';
-  const F = fatura(k);
-  $('inFatura').innerHTML = S.cartoes.length ? `<div class="vhead"><h3>Fatura que vence em ${esc(monthLabel(k, true))}</h3>${qm('fatura')}<button class="link" type="button" data-go="cartao">Ver cartão</button></div>
-      <div class="total" style="border:0;padding:0"><div><span class="lbl">Total</span><span class="big num" style="font-size:1.4rem">${fmt(F.total)}</span></div><div class="side">sua parte <b class="num">${fmt(F.eu)}</b>${F.terc ? `<br>de terceiros <b class="num">${fmt(F.terc)}</b>` : ''}</div></div>`
-    : `<div class="vhead"><h3>Cartão</h3><button class="link" type="button" data-go="cartao">Cadastrar</button></div><p class="hint">Cadastre um cartão para acompanhar parcelas e assinaturas.</p>`;
+  Graf.linha($('ritmoIni'), { serie: rt.acumulado, ideal: rt.ideal, total: rt.base, rotuloTotal: rt.base < rt.limite ? 'dia a dia' : 'limite', alto: 96, marca: ate ? (k === cur ? 'hoje · ' : 'total · ') + fmt0(rt.acumulado[ate - 1]) : '', vazio: 'Ainda sem gastos neste mês.',
+    resumo: ate ? `Gasto do dia a dia acumulado de ${fmt(rt.acumulado[ate - 1])} até o dia ${ate}; no ritmo ideal seriam ${fmt(rt.ideal[ate - 1])}.` : 'Ritmo do mês ainda sem dias.' });
+  renderContas(k);
   const ms = S.metas.slice(0, 3);
   $('inMetas').innerHTML = `<div class="vhead"><h3>Metas</h3><button class="link" type="button" data-go="metas">${S.metas.length ? 'Ver todas' : 'Criar'}</button></div>` + (ms.length ? ms.map(m => {
     const p = m.alvo > 0 ? Math.min(100, m.atual / m.alvo * 100) : 0;
@@ -4963,6 +5146,7 @@ $('trava').addEventListener('click', e => {
     try { localStorage.removeItem(LS_PIN); } catch (err) {}
     bkpGuardar('Antes de apagar pelo PIN esquecido');
     // a folha aberta (até em edição) fecha antes de zerar: senão ela voltaria dizendo "Editar gasto" e salvar criaria um gasto novo
+    if (pagAberta()) fecharPagamento();
     if (folhaAberta()) { Folha.depois = () => go('inicio'); fecharFolha(); if (!Folha.pular) Folha.depois = null; }
     else if (UI.editG) sairEdicaoGasto();
     const old = Object.keys(S.meses); S = defaults(); UI.cxDraft = null; persistAll(old);
