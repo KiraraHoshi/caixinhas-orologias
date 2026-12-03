@@ -5039,11 +5039,13 @@ Object.assign(TESTES, {
     const b = await lido({ renda: 3000, rendaDesde: "2027-03" });
     igual(await p.avaliar(() => window.__cx.modoRenda("2027-02") + "|" + window.__cx.modoRenda("2027-03") + "|" + window.__cx.modoRenda("2027-04")), "false|true|true", "modoRenda vale do mês de início em diante");
     certo(b.rendaDesde === "2027-03", "rendaDesde válido fica");
-    const fat = () => JSON.parse('{"lazer":150,"x":-1,"y":"20","__proto__":50,"z":"abc","w":0,"v":100}');
+    const fat = () => JSON.parse('{"lazer":150,"x":-1,"y":"20","__proto__":{"a":1},"z":"abc","w":0,"v":100,"u":12.3456}');
     const c = await lido({ renda: 3000, rendaDesde: "2027-03", fatias: fat(), meses: { "2027-03": { gastos: [], fatias: fat(), renda: null } } });
-    igual(canon(c.fatias), canon({ v: 100, w: 0, y: 20 }), "fatias: fora de 0-100 e lixo saem, texto numérico vira número");
-    igual(Object.getPrototypeOf(c.fatias) === Object.prototype, true, "__proto__ não vira protótipo");
-    igual(canon(c.meses["2027-03"].fatias), canon({ v: 100, w: 0, y: 20 }), "fatias do mês limpas igual");
+    igual(canon(c.fatias), canon({ v: 100, w: 0, y: 20, u: 12.35 }), "fatias: fora de 0-100 e lixo saem, texto numérico vira número, 2 casas");
+    igual(await p.avaliar(() => ({}).a === undefined), true, "__proto__ do backup não mexe no protótipo dos objetos da página");
+    igual("a" in c.fatias || Object.keys(c.fatias).includes("__proto__"), false, "__proto__ não entra nas fatias guardadas");
+    igual(await p.avaliar(() => { const f = window.__cx.fatiasDoMes("2027-04"), m = window.__cx.fatiasDoMes("2027-03"); return "a" in f || "a" in m || Object.getPrototypeOf(f) !== Object.prototype || Object.getPrototypeOf(m) !== Object.prototype; }), false, "__proto__ não vira protótipo das fatias na página");
+    igual(canon(c.meses["2027-03"].fatias), canon({ v: 100, w: 0, y: 20, u: 12.35 }), "fatias do mês limpas igual");
     igual("renda" in c.meses["2027-03"], false, "renda nula do mês é descartada");
     const d = await lido({ meses: { "2027-03": { gastos: [], renda: "2500", fatias: [1, 2] } } });
     igual(d.meses["2027-03"].renda, 2500, "renda do mês em texto numérico vira número");
@@ -5079,6 +5081,126 @@ Object.assign(TESTES, {
       igual(e.meses["2027-03"].renda + "|" + canon(e.meses["2027-03"].fatias), '3500|{"lazer":25}', "exportar de volta mantém os campos novos do mês");
       igual(p.erros.length, 0, "sem erro na página: " + p.erros.join(" | "));
     } finally { await rm(arq, { force: true }); }
+  },
+});
+// 2.3: a conta da renda (renda − contas fixas, o resto em fatias). Exemplo do desenho: renda 3000, Aluguel 1000 + Luz 500 em casa.
+const CX23 = ["casa", "mercado", "lazer", "transporte", "guardar"].map((id) => ({ id, nome: id, cor: "#9C9BF5" }));
+const FIXO23 = (extra = {}) => Object.assign({ id: "alu", desc: "Aluguel", valor: 1000, caixinha: "casa", forma: "Pix", dia: 5, desde: "2027-01", pulados: [] }, extra);
+const RENDA23 = (extra = {}) => Object.assign({ caixinhas: CX23, limitesPadrao: { casa: 1500, mercado: 700, lazer: 200 },
+  fixos: [FIXO23(), FIXO23({ id: "luz", desc: "Luz", valor: 500, dia: 8 })],
+  renda: 3000, rendaDesde: "2027-03", fatias: { mercado: 40, lazer: 20, transporte: 20, guardar: 20 } }, extra);
+const GASTO23 = (extra = {}) => Object.assign({ id: "g1", valor: 100, descricao: "Gasto", caixinha: "lazer", forma: "Pix", data: "2027-03-02" }, extra);
+const plano23 = (p, k) => p.avaliar((k) => window.__cx.planoRenda(k), k);
+const resumo23 = (p, k) => p.avaliar((k) => window.__cx.resumoMes(k), k);
+const limites23 = (p, k) => p.avaliar((k) => window.__cx.limites(k), k);
+const linha23 = (r) => [r.renda, r.fixos, r.paraDividir, r.falta, r.livre, r.contasSemCx].join("|");
+const lims23 = (r, ids = ["casa", "mercado", "lazer", "transporte", "guardar"]) => ids.map((id) => r.por[id].limite).join(",");
+Object.assign(TESTES, {
+  "2.3: conta do exemplo": async (p) => {
+    await fixarHoje(p, "2027-03-10"); await comPessoas(p, RENDA23());
+    const r = await plano23(p, "2027-03");
+    igual(linha23(r), "3000|1500|1500|0|0|0", "renda|fixos|paraDividir|falta|livre|contasSemCx");
+    igual(lims23(r), "1500,600,300,300,300", "limites: casa só contas, o resto em fatias");
+    igual(canon(await limites23(p, "2027-03")), canon({ casa: 1500, mercado: 600, lazer: 300, transporte: 300, guardar: 300 }), "limites(k) devolve o plano");
+    const R = await resumo23(p, "2027-03");
+    igual([R.limite, R.renda, R.livre, R.gasto, R.sobra].join("|"), "3000|3000|0|1500|1500", "resumo: limite = renda, gasto = os fixos lançados, sobra");
+    igual(R.por.casa.limite + "|" + R.por.mercado.limite, "1500|600", "o resumo por caixinha lê os limites do plano");
+  },
+  "2.3: fatias abaixo de 100 deixam sem caixinha": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, RENDA23({ fatias: { mercado: 40, lazer: 10, transporte: 10, guardar: 10 }, meses: { "2027-03": { gastos: [GASTO23({ valor: 200 })] } } }));
+    const r = await plano23(p, "2027-03");
+    igual(r.livre, 450, "70% dividido: 450 ficam sem caixinha");
+    igual(lims23(r), "1500,600,150,150,150", "limites");
+    const R = await resumo23(p, "2027-03");
+    igual([R.limite, R.livre, R.gasto, R.sobra].join("|"), "3000|450|1700|1300", "a sobra é a renda menos os gastos (o sem caixinha conta como sobra)");
+  },
+  "2.3: centavos vão para sem caixinha": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, RENDA23({ fixos: [], renda: 1000.01, fatias: { mercado: 33.34, lazer: 33.33, transporte: 33.33 } }));
+    const r = await plano23(p, "2027-03");
+    igual(lims23(r, ["mercado", "lazer", "transporte"]), "333.4,333.3,333.3", "cada fatia em centavos, para baixo");
+    igual(r.livre, 0.01, "o centavo que sobra fica sem caixinha");
+    const soma = Math.round(Object.values(r.por).reduce((a, x) => a + x.limite, 0) * 100 + r.livre * 100);
+    igual(soma, 100001, "limites + sem caixinha = a renda, sem passar");
+  },
+  "2.3: fatias que passam de 100 num backup não passam da renda": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, RENDA23({ fatias: { mercado: 100, lazer: 60, fantasma: 50 } }));
+    const r = await plano23(p, "2027-03");
+    igual(lims23(r), "1500,1500,0,0,0", "a primeira leva tudo; a que passa fica com o que restou");
+    igual(r.livre, 0, "sem caixinha nunca fica negativo");
+    igual("fantasma" in r.por, false, "fatia de id que não é caixinha não entra na conta");
+  },
+  "2.3: fatia de id desconhecido é ignorada": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, RENDA23({ fatias: { mercado: 40, lazer: 20, fantasma: 30 } }));
+    const r = await plano23(p, "2027-03");
+    igual(lims23(r), "1500,600,300,0,0", "só as caixinhas que existem levam fatia");
+    igual(r.livre, 600, "os 40% sem caixinha conhecida ficam sem caixinha");
+    igual("fantasma" in (await limites23(p, "2027-03")), false, "limites(k) não ganha o id desconhecido");
+  },
+  "2.3: fixo corrigido no mês e fixo pulado": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, RENDA23({ meses: { "2027-03": { gastos: [GASTO23({ id: "gl", valor: 430, descricao: "Luz", caixinha: "casa", fixoId: "luz" })] } } }));
+    let r = await plano23(p, "2027-03");
+    igual(r.fixos + "|" + r.por.casa.fixos + "|" + r.paraDividir, "1430|1430|1570", "a Luz entra pelo valor lançado no mês");
+    await comPessoas(p, RENDA23({ fixos: [FIXO23(), FIXO23({ id: "luz", desc: "Luz", valor: 500, dia: 8, pulados: ["2027-03"] })] }));
+    r = await plano23(p, "2027-03");
+    igual(r.fixos + "|" + r.paraDividir, "1000|2000", "a Luz pulada no mês não entra");
+    igual((await plano23(p, "2027-02")).fixos, 1500, "e continua valendo nos outros meses");
+  },
+  "2.3: gasto do fixo em outra caixinha": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, RENDA23({ meses: { "2027-03": { gastos: [GASTO23({ id: "ga", valor: 1000, descricao: "Aluguel", caixinha: "mercado", fixoId: "alu" })] } } }));
+    const r = await plano23(p, "2027-03");
+    igual(r.por.mercado.fixos + "|" + r.por.casa.fixos + "|" + r.fixos, "1000|500|1500", "os 1000 do Aluguel vão para os fixos do mercado");
+    igual(lims23(r), "500,1600,300,300,300", "limites");
+  },
+  "2.3: fixos maiores que a renda": async (p) => {
+    await fixarHoje(p, "2027-03-10"); await comPessoas(p, RENDA23({ renda: 1000 }));
+    const r = await plano23(p, "2027-03");
+    igual(linha23(r), "1000|1500|0|500|0|0", "falta 500, nada para dividir");
+    igual(lims23(r), "1500,0,0,0,0", "as fatias ficam com 0; a casa fica com as contas");
+  },
+  "2.3: meses antes do modo não mudam": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    // "sumiu": caixinha apagada com limite do mês guardado; antes do modo a linha dela continua com limite 0, como na 2.2
+    const meses = { "2027-02": { gastos: [GASTO23({ valor: 80, data: "2027-02-03" }), GASTO23({ id: "g2", valor: 40, caixinha: "sumiu", data: "2027-02-04" })], limites: { lazer: 250, sumiu: 300 } } };
+    await comPessoas(p, RENDA23({ meses }));
+    const com = await resumo23(p, "2027-02");
+    const sem = RENDA23({ meses }); delete sem.renda; delete sem.rendaDesde; delete sem.fatias;
+    await comPessoas(p, sem);
+    igual(canon(com), canon(await resumo23(p, "2027-02")), "fevereiro igual com e sem o modo");
+    igual(com.renda + "|" + com.livre + "|" + com.limite + "|" + com.por.sumiu.limite, "null|0|2450|0", "sem o modo: renda null, livre 0, limites digitados, caixinha apagada com limite 0");
+    igual(canon(await limites23(p, "2027-02")), canon({ casa: 1500, mercado: 700, lazer: 250, sumiu: 300 }), "limites(k) como antes");
+  },
+  "2.3: mês futuro usa renda padrão e valor do fixo": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, RENDA23({ meses: { "2027-03": { gastos: [GASTO23({ id: "gl", valor: 430, descricao: "Luz", caixinha: "casa", fixoId: "luz" })], renda: 3500 } } }));
+    igual((await plano23(p, "2027-03")).renda, 3500, "março tem renda só deste mês");
+    const r = await plano23(p, "2027-05");
+    igual(linha23(r), "3000|1500|1500|0|0|0", "maio: renda padrão e a Luz pelo valor do fixo (sem gasto lançado ainda)");
+    igual(r.por.casa.fixos, 1500, "fixos da casa em maio");
+  },
+  "2.3: renda e fatias só deste mês": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, RENDA23({ meses: { "2027-04": { gastos: [], renda: 2500, fatias: { lazer: 50 } } } }));
+    const r = await plano23(p, "2027-04");
+    igual(r.renda + "|" + r.livre, "2500|500", "abril usa a renda do mês e o mapa de fatias do mês inteiro");
+    igual(lims23(r), "1500,0,500,0,0", "as fatias padrão não se misturam com as do mês");
+  },
+  "2.3: conta de caixinha apagada": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, RENDA23({ fixos: [FIXO23(), FIXO23({ id: "luz", desc: "Luz", valor: 500, dia: 8 }), FIXO23({ id: "net", desc: "Internet", valor: 100, caixinha: "sumiu", dia: 3 })] }));
+    const r = await plano23(p, "2027-03");
+    igual(linha23(r), "3000|1600|1400|0|0|100", "a conta sem caixinha sai da renda e aparece à parte");
+    igual("sumiu" in r.por, false, "a conta sem caixinha não ganha fatia");
+    igual((await limites23(p, "2027-03")).sumiu, 100, "limites(k) tem o valor da conta sem caixinha");
+    const R = await resumo23(p, "2027-03");
+    igual(R.por.sumiu.limite + "|" + R.por.sumiu.gasto + "|" + R.por.sumiu.sobra, "100|100|0", "a linha da caixinha apagada tem o limite da conta");
+    igual((await limites23(p, "2027-05")).sumiu, 100, "no mês futuro também (pelo valor do fixo)");
+    igual(p.erros.length, 0, "sem erro na página: " + p.erros.join(" | "));
   },
 });
 const srv = await servir();
