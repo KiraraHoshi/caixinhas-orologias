@@ -4519,6 +4519,212 @@ Object.assign(TESTES, {
     }
   },
 });
+
+/* ---------- 2.2 (tarefa 9): arrumar para a 2.2 ---------- */
+// quem vem da 2.1: compras sem caixinha, gastos lançados como Crédito fora da fatura e fixos no crédito. Nada muda sem a pessoa tocar.
+const DUAS = { caixinhas: [{ id: "lazer", nome: "Lazer", cor: "#E3C98A" }, { id: "casa", nome: "Casa", cor: "#9C9BF5" }], limitesPadrao: { lazer: 500, casa: 500 } };
+const VELHA = (id, extra = {}) => Object.assign({ id, cartao: "k1", desc: "Fone", valorParcela: 100, parcelas: 3, inicio: "2027-02", dono: "", criado: 1 }, extra);
+const GCRED = (id, valor, data, extra = {}) => Object.assign({ id, valor, descricao: "Jogo", caixinha: "lazer", forma: "Crédito", data, criado: 1 }, extra);
+const pend = (p) => p.avaliar(() => { const r = window.__cx.pendenciasArrumar(); return { semCx: r.semCx.map((c) => c.id), credito: r.credito.map((g) => [g.id, g.parece]), fixos: r.fixosCredito.map((f) => f.id), antes: r.antes, agora: r.agora }; });
+// um estado da 2.1 com todas as listas preenchidas (tabelas = as de fábrica, lidas de uma abertura antes)
+const ESTADO21 = (tabelas) => ({
+  v: 1, onboarded: true, guiaVisto: true, taxaRef: 12.5, tabelas,
+  caixinhas: [{ id: "lazer", nome: "Lazer", cor: "#E3C98A", ajuda: "Saídas e hobbies" }, { id: "casa", nome: "Casa", cor: "#9C9BF5", ajuda: "", icone: "casa" }],
+  limitesPadrao: { lazer: 500, casa: 800 }, formas: ["Pix", "Débito", "Crédito", "Dinheiro", "Vale"],
+  cartoes: [{ id: "k1", nome: "Nubank", fecha: 1, vence: 10 }, { id: "k2", nome: "Inter", fecha: 20, vence: 5 }],
+  compras: [VELHA("c1"), VELHA("c2", { desc: "Streaming", valorParcela: 30, parcelas: 0, inicio: "2027-01", criado: 2 }),
+    VELHA("c3", { desc: "Mercado", valorParcela: 50, parcelas: 2, inicio: "2027-03", partes: [{ p: "", v: 20 }, { p: "Ana", v: 30 }], criado: 3 }),
+    VELHA("c4", { cartao: "k2", desc: "Revista", valorParcela: 20, parcelas: 0, inicio: "2026-10", fim: "2027-02", criado: 4 }),
+    VELHA("c5", { desc: "Livro da Ana", valorParcela: 40, parcelas: 1, inicio: "2027-03", dono: "Ana", criado: 5 })],
+  recebidos: { "2027-03": { Ana: true } },
+  fixos: [{ id: "f1", desc: "Internet", valor: 100, caixinha: "casa", forma: "Pix", dia: 5, desde: "2027-02", pulados: [] },
+    { id: "f2", desc: "Música", valor: 25, caixinha: "lazer", forma: "Crédito", dia: 8, desde: "2027-02", pulados: [] }],
+  pessoas: [{ nome: "Ana", cor: "#C9A6F5" }, { nome: "Leo" }],
+  dividas: [{ id: "d1", pessoa: "Leo", desc: "Pizza", valor: 35, data: "2027-03-02", recebido: false }],
+  metas: [{ id: "m1", nome: "Reserva", alvo: 6000, atual: 1500, aporte: 300, taxa: 12.5, onde: "Banco" }],
+  meses: {
+    "2027-02": { gastos: [GCRED("g1", 300, "2027-02-20"), { id: "x1", valor: 100, descricao: "Internet", caixinha: "casa", forma: "Pix", data: "2027-02-05", criado: 2, fixoId: "f1" },
+      { id: "x2", valor: 25, descricao: "Música", caixinha: "lazer", forma: "Crédito", data: "2027-02-08", criado: 3, fixoId: "f2" }],
+      entradas: [{ id: "e1", valor: 3000, descricao: "Salário", data: "2027-02-05", criado: 1 }], saldoInicial: 200 },
+    "2027-03": { gastos: [GCRED("g2", 55, "2027-03-03"), { id: "g3", valor: 42.5, descricao: "Cinema", caixinha: "lazer", forma: "Pix", data: "2027-03-04", criado: 4 },
+      { id: "x3", valor: 100, descricao: "Internet", caixinha: "casa", forma: "Pix", data: "2027-03-05", criado: 5, fixoId: "f1" },
+      { id: "x4", valor: 25, descricao: "Música", caixinha: "lazer", forma: "Crédito", data: "2027-03-08", criado: 6, fixoId: "f2" }],
+      entradas: [{ id: "e2", valor: 3000, descricao: "Salário", data: "2027-03-05", criado: 7 }], limites: { lazer: 650 } },
+  },
+});
+Object.assign(TESTES, {
+  "2.2: arrumar pede caixinha para compras antigas": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    const compras = [VELHA("c1"), VELHA("c2", { desc: "Streaming", valorParcela: 30, parcelas: 0, inicio: "2026-10", criado: 2 }), VELHA("c3", { desc: "Quitada", parcelas: 2, inicio: "2026-10", criado: 3 }),
+      VELHA("c4", { desc: "Mochila", valorParcela: 45, parcelas: 4, inicio: "2027-03", criado: 4 })];
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03", compras }, DUAS));
+    await p.aba("inicio");
+    certo(await p.visivel("#inArrumar"), "o cartão Arrumar devia aparecer no Início");
+    let txt = await p.texto("#inArrumar");
+    certo(txt.includes("Arrumar para a 2.2") && txt.includes("3 compras do cartão ainda sem caixinha: o plano não conta com elas"), "título e aviso: " + txt);
+    certo(txt.includes("Fone") && txt.includes("Streaming") && txt.includes("Mochila") && !txt.includes("Quitada"), "lista só as ativas: " + txt);
+    igual(canon((await guardado(p)).compras), canon(compras), "mostrar a sugestão não grava nada");
+    igual(JSON.stringify((await pend(p)).semCx), JSON.stringify(["c1", "c2", "c4"]), "pendenciasArrumar().semCx");
+    // uma de cada vez: só a compra tocada muda
+    await escolher(p, '#inArrumar select[data-compra="c1"]', "casa");
+    await p.clicar('#inArrumar [data-act="cx-escolher"][data-id="c1"]');
+    let s = await guardado(p), c = (id) => s.compras.find((x) => x.id === id);
+    igual(c("c1").caixinha, "casa", "a caixinha escolhida");
+    igual(canon(Object.assign({}, c("c1"), { caixinha: undefined })), canon(compras[0]), "o resto da compra fica igual");
+    igual(canon(c("c2")), canon(compras[1]), "a outra compra não muda");
+    igual(canon(c("c3")), canon(compras[2]), "a quitada não muda");
+    txt = await p.texto("#inArrumar");
+    certo(txt.includes("2 compras do cartão ainda sem caixinha") && !txt.includes("Fone"), "depois de escolher: " + txt);
+    // Agora não: o cartão some até abrir o app de novo; o aviso fica no Início e o Cartão continua com o conteúdo
+    await p.clicar('#inArrumar [data-act="arrumar-depois"]');
+    txt = await p.texto("#inArrumar");
+    certo(!txt.includes("Pôr todas em") && txt.includes("2 compras do cartão ainda sem caixinha"), "com Agora não fica só o aviso: " + txt);
+    await p.aba("cartao");
+    certo(await p.visivel("#cartArrumar") && (await p.texto("#cartArrumar")).includes("Streaming"), "o Cartão continua com o Arrumar: " + await p.texto("#cartArrumar"));
+    await p.recarregar(); await p.aba("inicio");
+    certo((await p.texto("#inArrumar")).includes("Pôr todas em"), "abrir de novo traz o cartão de volta");
+    // Pôr todas em…
+    await escolher(p, "#inArrumar select[data-todas]", "lazer");
+    await p.clicar('#inArrumar [data-act="cx-todas"]');
+    s = await guardado(p);
+    igual([c("c1").caixinha, c("c2").caixinha, c("c4").caixinha, "caixinha" in c("c3")].join("|"), "casa|lazer|lazer|false", "Pôr todas só mexe nas ativas sem caixinha");
+    igual(canon(Object.assign({}, c("c4"), { caixinha: undefined })), canon(compras[3]), "e só na caixinha");
+    certo(!(await p.visivel("#inArrumar")), "sem pendências o cartão some");
+    await p.aba("cartao"); certo(!(await p.visivel("#cartArrumar")), "e some do Cartão");
+    igual((await gastoDe(p, "2027-03"))[0], 75, "a assinatura e a Mochila passam a pesar em Lazer");
+  },
+  "2.2: gasto no crédito parecido com uma compra não oferece mover": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03", compras: [COMPRA22({ inicio: "2027-04", partes: undefined })], meses: {
+      "2027-01": { gastos: [GCRED("g0", 300, "2027-01-20")] },
+      "2027-02": { gastos: [GCRED("g3", 100, "2027-02-20")] },
+      "2027-03": { gastos: [GCRED("g1", 300, "2027-03-05", { descricao: "Fone" }), GCRED("g2", 100, "2027-03-06", { descricao: "Fone loja" }), GCRED("g4", 55, "2027-03-07"),
+        GCRED("g5", 300, "2027-03-05", { forma: "Pix" }), GCRED("g6", 25, "2027-03-08", { fixoId: "f9" })] } } }, LAZER));
+    const r = await pend(p);
+    igual(JSON.stringify(r.credito.map((x) => x[0]).sort()), JSON.stringify(["g1", "g2", "g3", "g4"]), "só Crédito, sem fixo, do mês atual e do anterior");
+    igual(canon(Object.fromEntries(r.credito)), canon({ g3: null, g1: "c1", g2: "c1", g4: null }), "parece: total ou parcela e a fatura pela data");
+    await p.aba("inicio");
+    const linha = (id) => p.texto('#inArrumar [data-gasto="' + id + '"]');
+    for (const id of ["g1", "g2"]) {
+      certo((await linha(id)).includes("parece ser a compra Fone"), "a linha diz de qual compra: " + await linha(id));
+      igual(await p.avaliar((i) => !!document.querySelector('#inArrumar [data-act="mover-fatura"][data-id="' + i + '"]'), id), false, "não oferece mover em " + id);
+    }
+    for (const id of ["g3", "g4"]) igual(await p.avaliar((i) => !!document.querySelector('#inArrumar [data-act="mover-fatura"][data-id="' + i + '"]'), id), true, "oferece mover em " + id);
+  },
+  "2.2: mover para a fatura não conta duas vezes": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03", meses: { "2027-03": {
+      entradas: [{ id: "e1", valor: 2000, descricao: "Salário", data: "2027-03-01", criado: 1 }], gastos: [GCRED("g1", 80, "2027-03-05", { criado: 5 })] } } }, LAZER));
+    const fim = (k) => p.avaliar((k) => window.__cx.naConta(k).fim, k);
+    igual(JSON.stringify([(await gastoDe(p, "2027-03"))[0], (await gastoDe(p, "2027-04"))[0], await fim("2027-03"), await fim("2027-04")]), JSON.stringify([80, 0, 2000, 2000]), "antes: o gasto pesa em março e não sai da conta");
+    await p.aba("inicio");
+    certo((await p.texto('#inArrumar [data-gasto="g1"]')).includes("abril"), "a linha diz a fatura para onde vai: " + await p.texto('#inArrumar [data-gasto="g1"]'));
+    await p.clicar('#inArrumar [data-act="mover-fatura"][data-id="g1"]');
+    const s = await guardado(p);
+    igual((s.meses["2027-03"].gastos || []).length, 0, "o gasto sai de março");
+    igual(s.compras.length, 1, "uma compra no lugar");
+    const c = s.compras[0];
+    igual([c.cartao, c.desc, c.valorParcela, c.parcelas, c.inicio, c.caixinha, c.data, c.dono, c.criado].join("|"), ["k1", "Jogo", 80, 1, "2027-04", "lazer", "2027-03-05", "", 5].join("|"), "a compra com os dados do gasto");
+    igual(JSON.stringify([(await gastoDe(p, "2027-03"))[0], (await gastoDe(p, "2027-04"))[0], await fim("2027-03"), await fim("2027-04")]), JSON.stringify([0, 80, 2000, 1920]), "depois: pesa uma vez, em abril, e sai da conta uma vez, na fatura");
+    certo(!(await p.visivel("#inArrumar")), "sem mais nada, o cartão some");
+  },
+  "2.2: fixo no crédito vira assinatura": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    const fx = { id: "f1", desc: "Streaming", valor: 40, caixinha: "lazer", forma: "Crédito", dia: 5, desde: "2027-02", pulados: [] };
+    const fx2 = { id: "f2", desc: "Aluguel", valor: 300, caixinha: "lazer", forma: "Pix", dia: 5, desde: "2027-03", pulados: [] };
+    const gfx = (k) => ({ id: "x" + k, valor: 40, descricao: "Streaming", caixinha: "lazer", forma: "Crédito", data: k + "-05", criado: 1, fixoId: "f1" });
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03", fixos: [fx, fx2], meses: { "2027-02": { gastos: [gfx("2027-02")] },
+      "2027-03": { gastos: [gfx("2027-03"), { id: "y1", valor: 300, descricao: "Aluguel", caixinha: "lazer", forma: "Pix", data: "2027-03-05", criado: 1, fixoId: "f2" }] } } }, LAZER));
+    igual(JSON.stringify((await pend(p)).fixos), JSON.stringify(["f1"]), "só o fixo no crédito");
+    await p.aba("inicio");
+    certo((await p.texto("#inArrumar")).includes("Streaming"), "o fixo aparece: " + await p.texto("#inArrumar"));
+    await p.clicar('#inArrumar [data-act="fixo-assinatura"][data-id="f1"]');
+    const s = await guardado(p);
+    igual(JSON.stringify(s.fixos.map((f) => f.id)), JSON.stringify(["f2"]), "o fixo sai");
+    igual(s.compras.length, 1, "uma assinatura");
+    const c = s.compras[0];
+    igual([c.cartao, c.desc, c.valorParcela, c.parcelas, c.inicio, c.caixinha, c.dono].join("|"), ["k1", "Streaming", 40, 0, "2027-04", "lazer", ""].join("|"), "a assinatura parte do mês seguinte");
+    igual(canon(s.meses["2027-02"].gastos), canon([gfx("2027-02")]), "o gasto de fevereiro fica");
+    igual(canon(s.meses["2027-03"].gastos[0]), canon(gfx("2027-03")), "o de março também");
+    for (const [k, g] of [["2027-03", 340], ["2027-04", 40], ["2027-05", 40]]) igual((await gastoDe(p, k))[0], g, "Lazer em " + k + " (o streaming conta uma vez: em março como gasto, depois como assinatura)");
+    await p.recarregar();
+    igual(Object.values((await guardado(p)).meses).flatMap((m) => m.gastos || []).filter((g) => g.fixoId === "f1").length, 2, "o fixo não volta a lançar");
+    // no formulário de fixos, Crédito leva à assinatura
+    await p.aba("mes"); await p.avaliar(() => { document.querySelector("#dFixos").open = true; });
+    igual(await p.visivel("#xDica"), false, "sem a dica em Pix");
+    await p.digitar("#xValor", "25"); await p.digitar("#xDesc", "Música");
+    await escolher(p, "#xForma", "Crédito");
+    certo(await p.visivel("#xDica") && (await p.texto("#xDica")).includes("Gasto fixo no crédito é uma assinatura"), "a dica: " + await p.texto("#xDica"));
+    await p.clicar('#xDica [data-act="fixo-para-ass"]');
+    certo(await p.visivel("#folhaGasto"), "abre a folha");
+    igual(await p.avaliar(() => [document.querySelector("#gForma").value, document.querySelector("#gAss").checked, document.querySelector("#gValor").value, document.querySelector("#gDesc").value].join("|")), "Crédito|true|25|Música", "em Crédito, com Assinatura marcada e o que já foi digitado");
+    certo(await p.visivel("#gCred"), "o grupo do cartão aparece");
+  },
+  "2.2: arrumar mostra o sobram antes e agora": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03", compras: [COMPRA22({ valorParcela: 60, partes: undefined }), VELHA("c2", { valorParcela: 50, parcelas: 2, inicio: "2027-03" })],
+      meses: { "2027-03": { gastos: [{ id: "g1", valor: 100, descricao: "Cinema", caixinha: "lazer", forma: "Pix", data: "2027-03-02", criado: 1 }, GCRED("g2", 20, "2027-03-03")] } } }, LAZER));
+    let r = await pend(p);
+    igual(r.antes + "|" + r.agora, "380|320", "antes sem as parcelas, agora com a que tem caixinha");
+    await p.aba("inicio");
+    let txt = await p.texto("#inArrumar");
+    certo(/antes\s*R\$\s*380,00/.test(txt) && /agora\s*R\$\s*320,00/.test(txt), "o cartão mostra os dois: " + txt);
+    certo(txt.includes("1 compra do cartão ainda sem caixinha: o plano não conta com ela"), "no singular: " + txt);
+    certo(await p.avaliar(() => !!document.querySelector('#inArrumar [data-go="mes"][data-open="dLim"]')), "atalho para ajustar os limites");
+    await escolher(p, '#inArrumar select[data-compra="c2"]', "lazer");
+    await p.clicar('#inArrumar [data-act="cx-escolher"][data-id="c2"]');
+    r = await pend(p);
+    igual(r.antes + "|" + r.agora, "380|270", "escolher a caixinha entra no agora");
+    txt = await p.texto("#inArrumar");
+    certo(/agora\s*R\$\s*270,00/.test(txt), "a tela acompanha: " + txt);
+  },
+  "2.2: nada muda sem tocar": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, {});
+    const tabelas = (await guardado(p)).tabelas;
+    certo(tabelas && typeof tabelas === "object", "as tabelas de fábrica");
+    const antes = ESTADO21(tabelas);
+    await p.avaliar((e) => { localStorage.clear(); localStorage.setItem("caixinhas-orologia-v1", JSON.stringify(e)); }, antes);
+    await p.recarregar(); await p.aba("inicio");
+    certo((await p.texto("#inArrumar")).includes("Arrumar para a 2.2"), "o cartão Arrumar aparece: " + await p.texto("#inArrumar"));
+    // olhar tudo, sem tocar em nenhuma ação do Arrumar
+    for (const t of ["inicio", "mes", "cartao", "graficos", "inicio"]) await p.aba(t);
+    await p.clicar('#inArrumar [data-act="arrumar-depois"]');
+    await p.recarregar();
+    // algo que grava o estado inteiro (o Ok do aviso de contas): se algo tivesse mudado só na memória, iria junto agora
+    await p.avaliar(() => window.__cx.avisoContasOk());
+    const depois = await guardado(p);
+    for (const k of Object.keys(antes)) igual(canon(depois[k]), canon(antes[k]), "o campo " + k + " mudou sem a pessoa tocar");
+    igual(JSON.stringify(Object.keys(depois).filter((k) => !(k in antes)).sort()), JSON.stringify(["avisoContas", "cartaoNoPlanoDesde"]), "campos novos");
+    igual(depois.cartaoNoPlanoDesde, "2027-03", "o mês de corte");
+  },
+  "2.2: dados de exemplo não pedem arrumar": async (p) => {
+    await comExemplo(p); await p.aba("inicio");
+    igual(await p.visivel("#inArrumar"), false, "o exemplo (compras sem caixinha e um gasto em Crédito) não é dado da pessoa");
+    const r = await pend(p);
+    igual(r.semCx.length + r.credito.length, 0, "pendências do exemplo");
+  },
+  "2.2: Arrumar cabe nas telas (prints)": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03", cartoes: [{ id: "k1", nome: "Nubank", fecha: 1, vence: 10 }, { id: "k2", nome: "Cartão do banco com nome comprido", fecha: 5, vence: 12 }],
+      compras: [VELHA("c1", { desc: "Presente com nome bem comprido para testar a quebra" }), VELHA("c2", { desc: "Streaming", valorParcela: 44.9, parcelas: 0, inicio: "2027-01" }), COMPRA22({ id: "c3", inicio: "2027-04", partes: undefined })],
+      fixos: [{ id: "f1", desc: "Academia", valor: 99.9, caixinha: "casa", forma: "Crédito", dia: 5, desde: "2027-03", pulados: [] }],
+      meses: { "2027-03": { gastos: [GCRED("g1", 300, "2027-03-05", { descricao: "Fone" }), GCRED("g2", 55, "2027-03-07", { descricao: "Jogo com nome comprido para conferir a quebra" }),
+        { id: "x1", valor: 99.9, descricao: "Academia", caixinha: "casa", forma: "Crédito", data: "2027-03-05", criado: 1, fixoId: "f1" }] } } }, DUAS));
+    for (const [w, h] of [[360, 780], [1280, 800]]) {
+      await p.tamanho(w, h); await p.recarregar(); await p.aba("inicio"); await p.espera(300);
+      const r = await p.avaliar(() => ({ sobra: document.documentElement.scrollWidth - innerWidth,
+        corta: [...document.querySelectorAll("#inArrumar *")].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow === "visible").map((e) => e.className || e.tagName) }));
+      certo(r.sobra <= 0 && r.corta.length === 0, `o Arrumar passa da largura em ${w}px: ` + JSON.stringify(r));
+      await p.print(`2-2-arrumar-${w}`, true);
+      await p.aba("cartao"); await p.espera(300);
+      const c = await p.avaliar(() => ({ sobra: document.documentElement.scrollWidth - innerWidth,
+        corta: [...document.querySelectorAll("#cartArrumar *")].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow === "visible").map((e) => e.className || e.tagName) }));
+      certo(c.sobra <= 0 && c.corta.length === 0, `o Arrumar do Cartão passa da largura em ${w}px: ` + JSON.stringify(c));
+      await p.print(`2-2-arrumar-cartao-${w}`, true);
+    }
+  },
+});
 const srv = await servir();
 const base = `http://127.0.0.1:${srv.address().port}`;
 let cr;

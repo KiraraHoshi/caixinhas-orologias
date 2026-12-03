@@ -765,6 +765,24 @@ input:hover,select:hover,textarea:hover{border-color:color-mix(in srgb,var(--fg)
 .n-compras .list{margin:0}
 .n-compras .item:last-child{border-bottom:0}
 .n-compras .n-sem{color:var(--over)}
+/* 2.2: "Arrumar para a 2.2" (Início e Cartão): cada linha com o que é e, embaixo, a ação */
+.n-arrumar{border-color:color-mix(in srgb,var(--gold) 45%,var(--glass-line))}
+.n-arr-sobra{margin:0;font-size:.86rem;color:var(--muted)}
+.n-arr-sobra b{color:var(--fg);font-weight:600}
+.n-arr-sobra b.neg{color:var(--over)}
+.n-arr-sobra .link{margin-left:8px;white-space:nowrap}
+.n-arr-bloco{display:flex;flex-direction:column;gap:8px;min-width:0}
+.n-arr-tit{margin:0;font-weight:600;font-size:.9rem}
+.n-arr-linha{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding-top:8px;border-top:1px solid var(--line);min-width:0}
+.n-arr-linha .txt{flex:1 1 150px;min-width:0;display:flex;flex-direction:column}
+.n-arr-linha .desc{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.n-arr-linha small{color:var(--muted);font-size:.76rem;overflow-wrap:anywhere}
+.n-arr-linha>.num{flex:none;font-weight:600}
+.n-arr-acao{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:1 1 100%;min-width:0}
+.n-arr-acao select{flex:0 1 220px;width:auto;min-width:0;padding:8px 10px}
+.n-arr-acao .ghost{flex:none;white-space:nowrap;padding:8px 12px}
+.n-arr-aviso{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:.86rem}
+.n-arr-aviso>span{flex:1 1 170px;min-width:0}
 details.n-quit{box-shadow:none}
 @media (max-width:520px){.n-compras .item .act{grid-column:2/-1;justify-self:start;flex-wrap:wrap;margin-top:4px}}
 #cartTerceiros:focus{outline:none}
@@ -981,6 +999,7 @@ details.n-quit{box-shadow:none}
          arrumarColunas() leva cada peça para a sua coluna, e a ordem de leitura vira a esquerda e depois a direita. -->
     <div class="n-cols" id="inCols">
     <div class="n-arco" id="inResumo"></div>
+    <div class="n-vidro n-arrumar" id="inArrumar" hidden></div><!-- 2.2: arrumar o que veio da 2.1 (só muda dados quando a pessoa toca) -->
     <div class="n-cxs" id="inCx"></div>
     <div class="n-vidro" id="inContas" hidden></div><!-- 2.2: contas do mês (a fatura de cada cartão e os fixos à vista) -->
     <a class="n-vidro n-ritmo" id="inRitmo" href="#graficos"></a>
@@ -1201,6 +1220,7 @@ details.n-quit{box-shadow:none}
           <label>Forma<select id="xForma"></select></label>
           <label>Dia do mês<input id="xDia" inputmode="numeric" placeholder="5"></label>
         </div>
+        <p class="hint" id="xDica" hidden><span>Gasto fixo no crédito é uma assinatura: ela vai para a fatura e pesa na caixinha no mês da fatura.</span> <button class="link" type="button" data-act="fixo-para-ass">Lançar como assinatura do cartão</button></p>
         <button class="primary" type="submit">Adicionar gasto fixo</button>
         <div class="list" id="fixosLista"></div>
       </form>
@@ -1284,6 +1304,7 @@ details.n-quit{box-shadow:none}
     <div class="n-coluna">
     <div id="cartResumo"></div>
     <div class="flat" id="cartFaturas"></div>
+    <section class="n-vidro n-arrumar" id="cartArrumar" hidden></section>
     <section class="n-vidro n-compras" id="cartParcelas"></section>
     <section class="n-vidro n-compras" id="cartAssin"></section>
     <div class="panel" id="cartTerceiros"></div>
@@ -2250,7 +2271,7 @@ function confirmarImport(o){
   const ng = Object.values(o.meses && typeof o.meses === 'object' ? o.meses : {}).reduce((a,m)=>a+n(m && m.gastos),0);
   $('impConfirm').innerHTML = `<div class="banner"><span>Backup com ${ng} gastos, ${n(o.compras)} compras e ${n(o.metas)} metas. Importar substitui tudo o que está aqui.</span><span class="btns"><button class="primary" type="button" data-act="imp-ok">Substituir</button><button class="ghost" type="button" data-act="imp-no">Cancelar</button></span></div>`;
 }
-const UI = { mes: thisMonth(), cart: thisMonth(), armed: null, armedT: null, editMeta: null, editC: null, editP: null, pCor: null, pRasc: null, ren: null, calc: 'liq', cxDraft: null, imp: null, editG: null, onb: 0, onbVals: null, onbReplay: false, onbCx: null, cxMoves: {}, cxPend: null };
+const UI = { mes: thisMonth(), cart: thisMonth(), armed: null, armedT: null, editMeta: null, editC: null, editP: null, pCor: null, pRasc: null, ren: null, calc: 'liq', cxDraft: null, imp: null, editG: null, onb: 0, onbVals: null, onbReplay: false, onbCx: null, cxMoves: {}, cxPend: null, arrH: {}, arrDepois: false };
 
 /* ---------- Armazenamento: tudo fica neste aparelho ---------- */
 function setSync(state, txt){ $('sync').dataset.s = state; $('syncTxt').textContent = txt; $('sync').title = txt; }
@@ -2506,7 +2527,11 @@ function renderFixos(){
       <span class="sub">todo dia ${Number(f.dia)} · ${esc(cx(f.caixinha).nome)} · ${esc(f.forma || '')}</span>
       <span class="act"><button class="link ${UI.armed === 'f:' + f.id ? 'armed' : ''}" type="button" data-act="del-fixo" data-id="${esc(f.id)}">${UI.armed === 'f:' + f.id ? 'Toque de novo' : 'Remover'}</button></span>
     </div>`).join('') : `<p class="empty">Nenhum gasto fixo cadastrado.</p>`;
+  dicaFixo();
 }
+/* 2.2: fixo no crédito é, na prática, uma assinatura do cartão: com cartão cadastrado, a dica leva à folha em Crédito com "Assinatura" marcada */
+function dicaFixo(){ $('xDica').hidden = !($('xForma').value === 'Crédito' && S.cartoes.length > 0); }
+$('xForma').addEventListener('change', dicaFixo);
 /* Caixinhas e formas da folha de lançar. Na edição, a caixinha ou a forma do gasto podem ter saído da lista: cada uma ganha uma
    opção própria, para a folha mostrar o que o gasto é e um redesenho não trocar nada sem a pessoa ver. Fora da edição, só o que existe. */
 function opcoesFolha(cxSel, formaSel){
@@ -2708,6 +2733,39 @@ function fimDaCompra(c){ return c.parcelas ? addMonths(c.inicio, c.parcelas - 1)
 function comprasSemCaixinha(){
   const cur = thisMonth();
   return S.compras.filter(c => { if (c.caixinha) return false; const fim = fimDaCompra(c); return fim === null || fim >= cur; });
+}
+/* 2.2: o que veio da 2.1 e pode ser arrumado (só lê; nada aqui grava). Cada item só muda quando a pessoa toca na ação dele.
+   semCx: compras ativas sem caixinha. credito: gastos lançados como Crédito (sem fixo) do mês atual e do anterior, cópias com
+   k (o mês), cartoes (os cartões cuja fatura pela data não é de antes do mês de corte) e parece (id de uma compra com o valor igual
+   à parcela ou ao total e a fatura igual à da data do gasto: aí não se oferece mover). Sem cartão cadastrado, crédito continua
+   gasto comum (decisão da 2.2) e não há para onde mover: as duas listas ficam vazias. antes/agora: o "sobram" do mês atual sem e com as parcelas.
+   Dados de exemplo (ex) não são da pessoa: não entram (senão quem só abriu o exemplo veria "Arrumar para a 2.2"). */
+function pendenciasArrumar(){
+  const cur = thisMonth(), corte = S.cartaoNoPlanoDesde, credito = [];
+  if (S.cartoes.length) [addMonths(cur, -1), cur].forEach(k => gastos(k).forEach(g => {
+    if (g.forma !== 'Crédito' || g.fixoId || g.ex) return;
+    // fatura de antes do mês de corte não pesa em caixinha: mover tiraria o gasto do mês dele sem pôr em lugar nenhum
+    const cartoes = S.cartoes.filter(ct => faturaDefault(g.data, ct) >= corte).map(ct => ct.id);
+    if (!cartoes.length) return;
+    const pc = S.compras.find(c => {
+      const ct = S.cartoes.find(x => x.id === c.cartao); if (!ct || c.inicio !== faturaDefault(g.data, ct)) return false;
+      const total = c.parcelas > 0 ? c.valorParcela * c.parcelas : c.valorParcela;
+      return Math.abs(c.valorParcela - g.valor) < 0.005 || Math.abs(total - g.valor) < 0.005;
+    });
+    credito.push(Object.assign({}, g, { k, cartoes, parece: pc ? pc.id : null })); // cópia: o gasto guardado não ganha campo nenhum
+  }));
+  const R = resumoMes(cur), parc = parcelasDoMes(cur).reduce((a, i) => a + i.eu, 0);
+  return { semCx: comprasSemCaixinha().filter(c => !c.ex), credito, fixosCredito: S.cartoes.length ? S.fixos.filter(f => f.forma === 'Crédito') : [], antes: r2(R.sobra + parc), agora: R.sobra };
+}
+/* sugestão de caixinha para uma compra sem caixinha: a que tem mais gastos no crédito com alguma palavra do nome da compra; senão, a primeira */
+function sugestaoCx(c){
+  const pal = t => normTxt(t).split(/[^a-z0-9]+/).filter(w => w.length >= 3);
+  const da = new Set(pal(c.desc)), n = Object.create(null);
+  if (da.size) Object.values(S.meses).forEach(m => (m.gastos || []).forEach(g => {
+    if (g.forma === 'Crédito' && S.caixinhas.some(x => x.id === g.caixinha) && pal(g.descricao).some(w => da.has(w))) n[g.caixinha] = (n[g.caixinha] || 0) + 1;
+  }));
+  const melhor = Object.keys(n).sort((a, b) => n[b] - n[a])[0];
+  return melhor || (S.caixinhas[0] || {}).id;
 }
 /* ---------- Pessoas (2.1) ----------
    A pessoa é guardada pelo nome (como o "dono" das compras desde a 1.x): S.pessoas guarda só a cor e quem ainda não tem compra.
@@ -3008,6 +3066,7 @@ function renderCartao(){
       <span class="act"><button class="link ${UI.armed === 'k:' + c.id ? 'armed' : ''}" type="button" data-act="del-cartao" data-id="${esc(c.id)}">${UI.armed === 'k:' + c.id ? 'Toque de novo para apagar' : 'Apagar'}</button></span>
     </div>`).join('') : '<p class="empty">Nenhum cartão ainda.</p>';
   if (!S.cartoes.length) $('dCartoes').open = true;
+  renderArrumar();
   renderComprasCartao();
   previewGasto();
 }
@@ -3880,6 +3939,46 @@ document.addEventListener('click', e => {
       break;
     }
     case 'ini-ok': avisoContasOk(); renderInicio(); break;
+    /* 2.2: Arrumar para a 2.2. Cada ação muda só o que a pessoa tocou e nada some: a compra ganha a caixinha;
+       o gasto vira compra com os mesmos dados; o fixo vira assinatura (o que ele já lançou fica). */
+    case 'cx-escolher': case 'cx-todas': {
+      const box = b.closest('.n-arrumar'), sel = b.closest('.n-arr-linha').querySelector('select'), cid = sel && sel.value;
+      if (!cid || !S.caixinhas.some(c => c.id === cid)) break;
+      const alvo = act === 'cx-todas' ? pendenciasArrumar().semCx : S.compras.filter(c => c.id === id && !c.caixinha); // "todas" = as da lista que a pessoa vê
+      if (!alvo.length) break;
+      alvo.forEach(c => { c.caixinha = cid; });
+      persist({ estado: true }); renderAll(); if (box) focoArrumar(box.id);
+      toast(alvo.length === 1 ? `${alvo[0].desc || 'Compra'} agora pesa em ${cx(cid).nome}` : `${alvo.length} compras agora pesam em ${cx(cid).nome}`);
+      break;
+    }
+    case 'mover-fatura': {
+      const box = b.closest('.n-arrumar'), a = achaGasto(id), P = pendenciasArrumar().credito.find(x => x.id === id);
+      if (!a || !P || P.parece) break;
+      const sel = b.closest('.n-arr-linha').querySelector('select[data-cartao-de]'), ctId = sel ? sel.value : P.cartoes[0];
+      const ct = P.cartoes.includes(ctId) ? S.cartoes.find(x => x.id === ctId) : null; if (!ct) break;
+      const g = a.g, inicio = faturaDefault(g.data, ct);
+      const c = { id: uid(), cartao: ct.id, desc: g.descricao || '', valorParcela: g.valor, parcelas: 1, inicio, data: g.data, dono: '', criado: g.criado || Date.now() };
+      if (S.caixinhas.some(x => x.id === g.caixinha)) c.caixinha = g.caixinha;
+      if (g.ex) c.ex = true;
+      S.meses[a.k].gastos = S.meses[a.k].gastos.filter(x => x.id !== id); // no lugar do gasto, para não contar duas vezes
+      S.compras.push(c);
+      persist({ estado: true }); renderAll(); if (box) focoArrumar(box.id);
+      toast(`Movido para a fatura de ${soMes(inicio)}`);
+      break;
+    }
+    case 'fixo-assinatura': {
+      const box = b.closest('.n-arrumar'), f = S.fixos.find(x => x.id === id); if (!f || f.forma !== 'Crédito') break;
+      const sel = b.closest('.n-arr-linha').querySelector('select[data-cartao-de]'), ct = S.cartoes.find(x => x.id === (sel ? sel.value : (S.cartoes[0] || {}).id)); if (!ct) break;
+      const c = { id: uid(), cartao: ct.id, desc: f.desc, valorParcela: f.valor, parcelas: 0, inicio: addMonths(thisMonth(), 1), dono: '', criado: Date.now() };
+      if (S.caixinhas.some(x => x.id === f.caixinha)) c.caixinha = f.caixinha;
+      S.compras.push(c); S.fixos = S.fixos.filter(x => x.id !== id); // os gastos que o fixo já lançou ficam como estão
+      persist({ estado: true }); renderAll(); if (box) focoArrumar(box.id);
+      toast(`${f.desc || 'Fixo'} virou assinatura do cartão a partir de ${soMes(c.inicio)}`);
+      break;
+    }
+    case 'arrumar-depois': UI.arrDepois = true; renderArrumar(); focoArrumar('inArrumar'); break;
+    case 'arrumar-ver': UI.arrDepois = false; renderArrumar(); focoArrumar('inArrumar'); break;
+    case 'fixo-para-ass': abrirFolha({ credito: true, assinatura: true, caixinha: $('xCx').value, valor: $('xValor').value.trim(), desc: $('xDesc').value.trim() }); break;
     case 'ini-conferir': {
       const c = contasNovasConsideradas()[0]; if (!c) break;
       const kc = monthOf(c.vence); if (kc !== UI.mes) { irMes(kc); fecharAjudasInicio(); renderMes(); }
@@ -4244,13 +4343,16 @@ $('mesBoxes').addEventListener('click', e => {
   const bx = e.target.closest('.box[data-cx]'); if (bx) abrirCaixinha(bx.dataset.cx, UI.mes, bx.querySelector('[data-act="cx-abrir"]'));
 });
 function abaAtual(){ return TABS.find(x => !$('v-' + x).hidden) || 'inicio'; }
-/* opt.credito: abre já em Crédito; opt.compraId: abre a compra no cartão para editar */
+/* opt.credito: abre já em Crédito (opt.caixinha, opt.valor e opt.desc preenchem; opt.assinatura marca "Assinatura"); opt.compraId: abre a compra no cartão para editar */
 function abrirFolha(opt){
   opt = opt || {};
   if (opt.compraId) { const c = S.compras.find(x => x.id === opt.compraId); if (!c) return; if (UI.editG) sairEdicaoGasto(); preencherCompra(c); }
   else if (!UI.editG && !UI.editC) {
     $('gData').value = abaAtual() === 'mes' && UI.mes !== thisMonth() ? UI.mes + '-01' : today();
-    if (opt.credito) opcoesFolha(undefined, 'Crédito');
+    if (opt.credito) opcoesFolha(opt.caixinha, 'Crédito');
+    if (opt.assinatura) $('gAss').checked = true;
+    if (opt.valor) $('gValor').value = opt.valor;
+    if (opt.desc) $('gDesc').value = opt.desc;
     previewGasto();
   }
   if (folhaAberta()) return;
@@ -4864,8 +4966,8 @@ document.addEventListener('click', e => {
    ATENÇÃO: a condição abaixo repete as duas media queries do CSS que põem .n-cols em grade ("@media (min-width:900px)" e a do
    celular deitado, "(min-width:600px) and (max-width:899px) and (max-height:500px)"). Mudou uma, mude a outra. */
 const MQ_COLS = window.matchMedia ? window.matchMedia('(min-width:900px), (min-width:600px) and (max-height:500px)') : null;
-const COLUNAS = { esq: ['inResumo', 'inRitmo', 'inMetas', 'atalhos'], dir: ['inCx', 'inContas', 'inUltimos'] };
-const ORDEM_CEL = ['inResumo', 'inCx', 'inContas', 'inRitmo', 'inMetas', 'inUltimos', 'atalhos'];
+const COLUNAS = { esq: ['inResumo', 'inRitmo', 'inMetas', 'atalhos'], dir: ['inArrumar', 'inCx', 'inContas', 'inUltimos'] };
+const ORDEM_CEL = ['inResumo', 'inArrumar', 'inCx', 'inContas', 'inRitmo', 'inMetas', 'inUltimos', 'atalhos'];
 function arrumarColunas(){
   const raiz = $('inCols'), peca = id => id === 'atalhos' ? raiz.querySelector('.atalhos') : $(id), foco = document.activeElement;
   const col = { esq: raiz.querySelector('[data-col="esq"]'), dir: raiz.querySelector('[data-col="dir"]') };
@@ -5148,6 +5250,47 @@ function renderContas(k){
   if (aviso && UI.avisoChave !== avisoChave) anima(aviso, [{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' }); // o aviso entra uma vez; com "reduzir movimento" já aparece pronto
   UI.avisoChave = aviso ? avisoChave : '';
 }
+/* 2.2: "Arrumar para a 2.2", no Início (acima das caixinhas) e no Cartão. Só mostra: os seletores já vêm com uma sugestão,
+   mas nada é gravado até a pessoa tocar no botão da linha. "Agora não" esconde o do Início até o app abrir de novo
+   (fica só o aviso das compras sem caixinha); o do Cartão continua. */
+function arrumarAviso(n){ return `${n} ${n === 1 ? 'compra' : 'compras'} do cartão ainda sem caixinha: o plano não conta com ${n === 1 ? 'ela' : 'elas'}`; }
+function cxOpcoes(sel){ return S.caixinhas.map(c => `<option value="${esc(c.id)}"${c.id === sel ? ' selected' : ''}>${esc(c.nome)}</option>`).join(''); }
+function arrumarHtml(P, noInicio){
+  const cur = thisMonth(), nomeCt = id => (S.cartoes.find(x => x.id === id) || {}).nome || '';
+  const selCt = (ids, rot) => ids.length > 1 ? `<select data-cartao-de aria-label="${esc(rot)}">${ids.map(id => `<option value="${esc(id)}">${esc(nomeCt(id))}</option>`).join('')}</select>` : '';
+  const linha = (attr, desc, sub, valor, acao) => `<div class="n-arr-linha"${attr}><span class="txt"><span class="desc">${esc(desc)}</span><small>${esc(sub)}</small></span><span class="num">${fmt(valor)}</span>${acao ? `<span class="n-arr-acao">${acao}</span>` : ''}</div>`;
+  let h = `<div class="n-sec"><h3>Arrumar para a 2.2</h3>${noInicio ? '<button class="link" type="button" data-act="arrumar-depois">Agora não</button>' : ''}</div>
+    <p class="hint">Na 2.2 o cartão entra no plano: cada parcela pesa na caixinha no mês da fatura. Nada muda até você tocar.</p>
+    <p class="n-arr-sobra">Sobram em ${esc(soMes(cur))}: antes <b class="num">${fmt(P.antes)}</b> · agora <b class="num${P.agora < 0 ? ' neg' : ''}">${fmt(P.agora)}</b> <button class="link" type="button" data-go="mes" data-open="dLim">Ajustar limites</button></p>`;
+  if (P.semCx.length) h += `<div class="n-arr-bloco"><p class="n-arr-tit">${esc(arrumarAviso(P.semCx.length))}</p>` + P.semCx.map(c => {
+      const p = parcelaNoMes(c, cur), sub = (c.parcelas > 0 ? (p ? `parcela ${p.n}/${p.N}` : 'começa em ' + monthLabel(c.inicio, true)) : 'assinatura') + (nomeCt(c.cartao) ? ' · ' + nomeCt(c.cartao) : '');
+      return linha('', c.desc, sub, c.valorParcela, `<select data-compra="${esc(c.id)}" aria-label="${esc('Caixinha de ' + c.desc)}">${cxOpcoes(sugestaoCx(c))}</select><button class="ghost" type="button" data-act="cx-escolher" data-id="${esc(c.id)}">Pôr</button>`);
+    }).join('')
+    + (P.semCx.length > 1 ? `<div class="n-arr-linha"><span class="txt"><span class="desc">Pôr todas em…</span></span><span class="n-arr-acao"><select data-todas aria-label="Caixinha para todas as compras sem caixinha">${cxOpcoes((S.caixinhas[0] || {}).id)}</select><button class="ghost" type="button" data-act="cx-todas">Pôr todas</button></span></div>` : '') + '</div>';
+  if (P.credito.length) h += `<div class="n-arr-bloco"><p class="n-arr-tit">Gastos no crédito fora da fatura</p><p class="hint">Lançados como Crédito, pesam na caixinha do mês do gasto. Mover apaga o gasto e cria a compra no cartão, na fatura pela data.</p>` + P.credito.map(g => {
+      const pc = g.parece ? S.compras.find(c => c.id === g.parece) : null, um = g.cartoes.length === 1 ? S.cartoes.find(x => x.id === g.cartoes[0]) : null;
+      const sub = ddmm(g.data) + ' · ' + cx(g.caixinha).nome + ' · ' + (pc ? 'parece ser a compra ' + pc.desc : um ? 'vai para a fatura de ' + soMes(faturaDefault(g.data, um)) : 'vai para a fatura do cartão escolhido');
+      return linha(` data-gasto="${esc(g.id)}"`, g.descricao, sub, g.valor, pc ? `<button class="link" type="button" data-act="ed-gasto" data-id="${esc(g.id)}">Abrir o gasto</button>`
+        : selCt(g.cartoes, 'Cartão de ' + g.descricao) + `<button class="ghost" type="button" data-act="mover-fatura" data-id="${esc(g.id)}">Mover para a fatura</button>`);
+    }).join('') + '</div>';
+  if (P.fixosCredito.length) h += `<div class="n-arr-bloco"><p class="n-arr-tit">Gastos fixos no crédito</p><p class="hint">Na prática são assinaturas do cartão. Virar assinatura encerra o fixo (o que já foi lançado fica) e a assinatura começa na fatura de ${esc(soMes(addMonths(cur, 1)))}.</p>`
+    + P.fixosCredito.map(f => linha(` data-fixo="${esc(f.id)}"`, f.desc, 'todo dia ' + Number(f.dia) + ' · ' + cx(f.caixinha).nome, f.valor,
+      selCt(S.cartoes.map(x => x.id), 'Cartão de ' + f.desc) + `<button class="ghost" type="button" data-act="fixo-assinatura" data-id="${esc(f.id)}">Virar assinatura</button>`)).join('') + '</div>';
+  return h;
+}
+function renderArrumar(){
+  const P = pendenciasArrumar(), tem = P.semCx.length + P.credito.length + P.fixosCredito.length > 0;
+  // refaz só quando o conteúdo muda: a caixinha escolhida num seletor (e o foco) ficam até a pessoa tocar
+  const pintar = (id, html) => { const box = $(id); box.hidden = !html; if (UI.arrH[id] === html) return; UI.arrH[id] = html; box.innerHTML = html; };
+  pintar('inArrumar', !tem ? '' : !UI.arrDepois ? arrumarHtml(P, true)
+    : P.semCx.length ? `<div class="n-arr-aviso" role="status"><span>${esc(arrumarAviso(P.semCx.length))}</span><button class="link" type="button" data-act="arrumar-ver">Escolher as caixinhas</button></div>` : '');
+  pintar('cartArrumar', tem ? arrumarHtml(P, false) : '');
+}
+/* depois de uma ação do Arrumar: o foco vai para a próxima coisa a resolver no mesmo cartão (ou fica onde o navegador deixar, se ele sumiu) */
+function focoArrumar(id){
+  const box = $(id), el = box && !box.hidden && box.querySelector('.n-arr-acao select, .n-arr-acao button, [data-act="arrumar-ver"]');
+  if (el) el.focus({ preventScroll: true });
+}
 /* caixinha que só tem gasto fixo no mês e ainda cabe no limite: "reservado para contas · N de M pagas" (null para as outras) */
 function reservaDe(c, k, R, gs, cs){
   const p = R.por[c.id]; if (!p || !(p.gasto > 0) || p.gasto > p.limite + 0.004) return null;
@@ -5218,6 +5361,7 @@ function renderInicio(){
   Graf.linha($('ritmoIni'), { serie: rt.acumulado, ideal: rt.ideal, total: rt.base, rotuloTotal: rt.base < rt.limite ? 'dia a dia' : 'limite', alto: 96, marca: ate ? (k === cur ? 'hoje · ' : 'total · ') + fmt0(rt.acumulado[ate - 1]) : '', vazio: 'Ainda sem gastos neste mês.',
     resumo: ate ? `Gasto do dia a dia acumulado de ${fmt(rt.acumulado[ate - 1])} até o dia ${ate}; no ritmo ideal seriam ${fmt(rt.ideal[ate - 1])}.` : 'Ritmo do mês ainda sem dias.' });
   renderContas(k);
+  renderArrumar();
   const ms = S.metas.slice(0, 3);
   $('inMetas').innerHTML = `<div class="vhead"><h3>Metas</h3><button class="link" type="button" data-go="metas">${S.metas.length ? 'Ver todas' : 'Criar'}</button></div>` + (ms.length ? ms.map(m => {
     const p = m.alvo > 0 ? Math.min(100, m.atual / m.alvo * 100) : 0;
@@ -5350,7 +5494,7 @@ if (!window.Capacitor && 'serviceWorker' in navigator && /^https?:$/.test(locati
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 /* gancho de teste (só os testes usam): as contas do mês, para a tela da T6 e os testes conferirem */
-window.__cx = { contasDoMes, marcarConta, limparConta, contasNovasConsideradas, avisoContasOk, naConta };
+window.__cx = { contasDoMes, marcarConta, limparConta, contasNovasConsideradas, avisoContasOk, naConta, pendenciasArrumar };
 })();
 </script>
 </body></html>
