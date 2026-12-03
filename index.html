@@ -1949,6 +1949,17 @@ function contasLimpas(o){
   });
   return r;
 }
+/* 2.3: renda (número >= 0, até 2 casas) e fatias ({ idDaCaixinha: 0 a 100 }). Texto numérico vira número; o que não serve sai. */
+function rendaLimpa(v){
+  const n = typeof v === 'string' ? parseNum(v) : v;
+  return typeof n === 'number' && Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : undefined;
+}
+function fatiasLimpas(o){
+  if (!ehObj(o)) return undefined;
+  const r = {};
+  Object.keys(o).forEach(k => { if (k === '__proto__') return; const n = typeof o[k] === 'string' ? parseNum(o[k]) : o[k]; if (typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= 100) r[k] = n; });
+  return r;
+}
 function normalize(o){
   const s = Object.assign(defaults(), ehObj(o) ? semProto(o) : {});
   s.caixinhas = (Array.isArray(s.caixinhas) ? s.caixinhas : []).filter(ehObj).map(c => {
@@ -2008,6 +2019,8 @@ function normalize(o){
     if ('limites' in m) { if (ehObj(m.limites)) m.limites = limitesLimpos(m.limites); else delete m.limites; }
     if ('saldoInicial' in m && !Number.isFinite(m.saldoInicial)) delete m.saldoInicial;
     if ('contas' in m) { if (ehObj(m.contas)) m.contas = contasLimpas(m.contas); else delete m.contas; }
+    if ('renda' in m) { const r = rendaLimpa(m.renda); if (r === undefined) delete m.renda; else m.renda = r; }
+    if ('fatias' in m) { const r = fatiasLimpas(m.fatias); if (r === undefined) delete m.fatias; else m.fatias = r; }
     meses[k] = m;
   });
   s.meses = meses;
@@ -2018,6 +2031,9 @@ function normalize(o){
   if ('avisoContas' in s && !(typeof s.avisoContas === 'string' && DATA_RE.test(s.avisoContas))) delete s.avisoContas;
   // 2.2: ids (compra, gasto, fixo) que já estavam no "Arrumar para a 2.2" quando a pessoa tocou em "Agora não". Opcional; sem ele, nada foi visto
   if ('arrumarVisto' in s) { if (Array.isArray(s.arrumarVisto)) s.arrumarVisto = s.arrumarVisto.filter(x => typeof x === 'string').slice(0, 5000); else delete s.arrumarVisto; }
+  if ('renda' in s) { const r = rendaLimpa(s.renda); if (r === undefined) delete s.renda; else s.renda = r; } // 2.3
+  if ('rendaDesde' in s && !(typeof s.rendaDesde === 'string' && MES_RE.test(s.rendaDesde) && +s.rendaDesde.slice(5) >= 1 && +s.rendaDesde.slice(5) <= 12)) delete s.rendaDesde;
+  if ('fatias' in s) { const r = fatiasLimpas(s.fatias); if (r === undefined) delete s.fatias; else s.fatias = r; }
   if (typeof s.onboarded !== 'boolean') s.onboarded = hasData(s);
   if (typeof s.guiaVisto !== 'boolean') s.guiaVisto = false;
   return s;
@@ -2300,6 +2316,8 @@ function persistAll(oldKeys){
 function hasData(s){ return Object.values(s.meses).some(m => (m.gastos||[]).length || (m.entradas||[]).length) || s.compras.length || s.metas.length || (s.fixos||[]).length || (s.dividas||[]).length; }
 
 /* ---------- Regras do mês ---------- */
+/* 2.3: a renda dividida em fatias vale do mês rendaDesde em diante */
+function modoRenda(k){ return typeof S.renda === 'number' && !!S.rendaDesde && k >= S.rendaDesde; }
 function limites(k){ return Object.assign({}, S.limitesPadrao, (S.meses[k] && S.meses[k].limites) || {}); }
 function gastos(k){ return (S.meses[k] && S.meses[k].gastos) || []; }
 function entradas(k){ return (S.meses[k] && S.meses[k].entradas) || []; }
@@ -5577,7 +5595,7 @@ if (!window.Capacitor && 'serviceWorker' in navigator && /^https?:$/.test(locati
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 /* gancho de teste: só existe no navegador automatizado dos testes (navigator.webdriver); no app e no site de quem usa, não */
-if (navigator.webdriver) window.__cx = { contasDoMes, marcarConta, limparConta, contasNovasConsideradas, avisoContasOk, naConta, pendenciasArrumar, aVencer };
+if (navigator.webdriver) window.__cx = { modoRenda, contasDoMes, marcarConta, limparConta, contasNovasConsideradas, avisoContasOk, naConta, pendenciasArrumar, aVencer };
 })();
 </script>
 </body></html>

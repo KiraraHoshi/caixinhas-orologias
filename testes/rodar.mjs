@@ -5011,6 +5011,76 @@ Object.assign(TESTES, {
     igual((await guardado(p)).compras[0].fim, "2027-02", "encerra a partir da fatura do mês atual, não da que se via");
   },
 });
+// 2.3: renda e fatias (campos novos, lidos com segurança)
+Object.assign(TESTES, {
+  "2.3: dados da 2.2 abrem sem gravar campo novo": async (p) => {
+    const dados = Object.assign({ cartaoNoPlanoDesde: "2027-03", meses: { "2027-03": { gastos: [] }, "2027-04": { gastos: [], limites: { lazer: 400 } } } }, LAZER);
+    await comPessoas(p, dados);
+    const sem = (s) => ["renda", "rendaDesde", "fatias"].filter((c) => c in s).join(",") + Object.keys(s.meses).filter((k) => "renda" in s.meses[k] || "fatias" in s.meses[k]).join(",");
+    igual(sem(await guardado(p)), "", "o que estava guardado não ganhou campo");
+    await importarBackup(p, Object.assign({ onboarded: true, guiaVisto: true, cartoes: [] }, dados));
+    const s = await guardado(p);
+    igual(sem(s), "", "importar dados da 2.2 não cria renda, rendaDesde nem fatias");
+    igual(Object.keys(s.meses).sort().join(","), "2027-03,2027-04", "os meses ficaram");
+  },
+  "2.3: backup com renda e fatias adulteradas é limpo": async (p) => {
+    const lido = async (extra) => {
+      await importarBackup(p, JSON.stringify(Object.assign({ onboarded: true, guiaVisto: true, ...LAZER }, extra)));
+      return guardado(p);
+    };
+    igual("renda" in (await lido({ renda: -5 })), false, "renda negativa é descartada");
+    igual("renda" in (await lido({ renda: "abc" })), false, "renda em texto não numérico é descartada");
+    igual("renda" in (await lido({ renda: null })), false, "renda nula é descartada");
+    igual((await lido({ renda: "3000" })).renda, 3000, "renda em texto numérico vira número");
+    igual((await lido({ renda: 1234.5678 })).renda, 1234.57, "renda com até 2 casas");
+    const a = await lido({ renda: 3000, rendaDesde: "2027-13" });
+    igual(a.renda + "|" + ("rendaDesde" in a), "3000|false", "mês inválido some, a renda fica");
+    igual(await p.avaliar(() => window.__cx.modoRenda("2027-03")), false, "sem mês, o modo não vale em mês nenhum");
+    const b = await lido({ renda: 3000, rendaDesde: "2027-03" });
+    igual(await p.avaliar(() => window.__cx.modoRenda("2027-02") + "|" + window.__cx.modoRenda("2027-03") + "|" + window.__cx.modoRenda("2027-04")), "false|true|true", "modoRenda vale do mês de início em diante");
+    certo(b.rendaDesde === "2027-03", "rendaDesde válido fica");
+    const fat = () => JSON.parse('{"lazer":150,"x":-1,"y":"20","__proto__":50,"z":"abc","w":0,"v":100}');
+    const c = await lido({ renda: 3000, rendaDesde: "2027-03", fatias: fat(), meses: { "2027-03": { gastos: [], fatias: fat(), renda: null } } });
+    igual(canon(c.fatias), canon({ v: 100, w: 0, y: 20 }), "fatias: fora de 0-100 e lixo saem, texto numérico vira número");
+    igual(Object.getPrototypeOf(c.fatias) === Object.prototype, true, "__proto__ não vira protótipo");
+    igual(canon(c.meses["2027-03"].fatias), canon({ v: 100, w: 0, y: 20 }), "fatias do mês limpas igual");
+    igual("renda" in c.meses["2027-03"], false, "renda nula do mês é descartada");
+    const d = await lido({ meses: { "2027-03": { gastos: [], renda: "2500", fatias: [1, 2] } } });
+    igual(d.meses["2027-03"].renda, 2500, "renda do mês em texto numérico vira número");
+    igual("fatias" in d.meses["2027-03"], false, "fatias que não é objeto é descartada");
+    igual(p.erros.length, 0, "sem erro na página: " + p.erros.join(" | "));
+  },
+  "2.3: a 2.2 lê um backup da 2.3": async (p) => {
+    const arq = join(RAIZ, "testes", "tmp-versao-2-2.html");
+    const env = { ...process.env }; for (const v of ["GIT_DIR", "GIT_INDEX_FILE", "GIT_WORK_TREE"]) delete env[v];
+    const r = spawnSync("git", ["show", "f22aaee:index.html"], { cwd: RAIZ, env, maxBuffer: 64 * 1024 * 1024 });
+    certo(r.status === 0, "git show f22aaee:index.html falhou (o commit da 2.2 precisa existir; no CI, checkout com fetch-depth: 0): " + String(r.stderr));
+    certo(/const VERSION = '2\.2\.\d+'/.test(String(r.stdout)), "o arquivo extraído devia ser a 2.2");
+    await writeFile(arq, r.stdout);
+    try {
+      await p.avaliar(() => { location.href = "/testes/tmp-versao-2-2.html"; }); await p.espera(700);
+      certo(await p.ate(() => location.pathname.endsWith("tmp-versao-2-2.html") && document.readyState === "complete" && !!window.TemaCx), "a 2.2 não abriu");
+      const novos = { renda: 3000, rendaDesde: "2027-03", fatias: { lazer: 40 } };
+      const bkp = { onboarded: true, guiaVisto: true, ...LAZER, cartaoNoPlanoDesde: "2027-03", ...novos,
+        meses: { "2027-03": { gastos: [], renda: 3500, fatias: { lazer: 25 } } } };
+      await importarBackup(p, bkp);
+      const s = await guardado(p);
+      igual(canon({ renda: s.renda, rendaDesde: s.rendaDesde, fatias: s.fatias }), canon(novos), "a 2.2 guarda os campos novos");
+      igual(s.meses["2027-03"].renda + "|" + canon(s.meses["2027-03"].fatias), '3500|{"lazer":25}', "a 2.2 guarda os campos novos do mês");
+      igual(s.limitesPadrao.lazer, 500, "os limites do plano continuam");
+      await p.aba("mes");
+      certo((await p.avaliar(() => document.body.innerText)).includes("500"), "a 2.2 mostra o limite padrão (R$ 500)");
+      await p.avaliar(() => { const o = URL.createObjectURL; window.__blobs = []; URL.createObjectURL = (b) => { window.__blobs.push(b); return o.call(URL, b); }; HTMLAnchorElement.prototype.click = function () {}; });
+      await p.aba("ajustes/dados"); await p.avaliar(() => { const b = document.querySelector('[data-act="exp"]'); if (b) b.click(); }); await p.espera(300);
+      const txt = await p.avaliar(async () => { const b = (window.__blobs || []).pop(); return b ? await b.text() : null; });
+      certo(txt && txt.includes("caixinha"), "a 2.2 devia exportar o backup");
+      const e = JSON.parse(txt);
+      igual(canon({ renda: e.renda, rendaDesde: e.rendaDesde, fatias: e.fatias }), canon(novos), "exportar de volta mantém os campos novos");
+      igual(e.meses["2027-03"].renda + "|" + canon(e.meses["2027-03"].fatias), '3500|{"lazer":25}', "exportar de volta mantém os campos novos do mês");
+      igual(p.erros.length, 0, "sem erro na página: " + p.erros.join(" | "));
+    } finally { await rm(arq, { force: true }); }
+  },
+});
 const srv = await servir();
 const base = `http://127.0.0.1:${srv.address().port}`;
 let cr;
