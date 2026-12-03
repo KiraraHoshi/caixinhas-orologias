@@ -20,7 +20,7 @@ Em 01/12/2026 o Jo-ah conferiu no app as faturas de dezembro e janeiro do cartã
    → Na fatura aberta, um campo **"valor no banco hoje"** que mostra a diferença para o total do app.
 
 5. **Assinatura não tem dia de cobrança.** Hoje ela só tem o mês de início, então:
-   - o app conta Netflix e Claude Pro na fatura aberta antes de o banco cobrar;
+   - o app conta Netflix e outras assinaturas na fatura aberta antes de o banco cobrar;
    - não sabe que uma cobrança no dia do fechamento (o Discord do dia 29) vai para a fatura seguinte.
 
    → A assinatura ganha um **"dia da cobrança"**, opcional. Com ele, o app escolhe a fatura certa (cobrança no dia do fechamento ou depois vai para a próxima) e mostra o que **já foi cobrado** e o que **ainda é previsto**.
@@ -29,7 +29,7 @@ Em 01/12/2026 o Jo-ah conferiu no app as faturas de dezembro e janeiro do cartã
 
 1. **A. Automático pela data.** Até o dia da cobrança a assinatura é "prevista"; depois, "cobrada". Não exige nada da pessoa, mas erra quando o banco atrasa a cobrança (fim de semana, como o Discord num domingo).
 2. **B. Marcar na mão (escolhida pelo Jo-ah).** Cada item da fatura aberta tem um "já apareceu no banco". O topo mostra "já no banco R$ X · previsto até o fechamento R$ Y". É sempre exato, ao custo de marcar os itens.
-3. **C. A + campo de conferência.** Automático pela data, e o campo do item 4 aponta quais itens previstos explicam a diferença. Foi a sugestão do Claude; fica registrada como alternativa.
+3. **C. A + campo de conferência.** Automático pela data, e o campo do item 4 aponta quais itens previstos explicam a diferença. Fica registrada como alternativa.
 
 O dia da cobrança continua útil na B: decide a fatura certa e pode deixar pré-marcado o que já passou do dia, para a pessoa só confirmar. Isso fica para quem construir decidir.
 
