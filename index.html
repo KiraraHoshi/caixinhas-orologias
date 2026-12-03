@@ -732,6 +732,8 @@ input:hover,select:hover,textarea:hover{border-color:color-mix(in srgb,var(--fg)
 #mesBoxes .box{cursor:pointer}
 #mesBoxes .box .meta .link{font-size:.8rem}
 #cLista{max-height:34dvh;overflow:auto;padding-right:2px}
+.n-proprio{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.n-proprio .hint{margin:0}
 .box{--c:var(--accent);padding:12px 14px;border-radius:18px;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 18%,transparent),color-mix(in srgb,var(--c) 2%,transparent) 70%),var(--glass);border:1px solid color-mix(in srgb,var(--c) 26%,var(--glass-line))}
 .box .bar{background:color-mix(in srgb,var(--fg) 9%,transparent);box-shadow:none;height:7px}
 .box .left{font-size:1.02rem}
@@ -1694,6 +1696,7 @@ input:hover,select:hover,textarea:hover{border-color:color-mix(in srgb,var(--fg)
       <input type="radio" name="cEsc" id="cS1" value="mes" checked><label for="cS1">Só este mês</label>
       <input type="radio" name="cEsc" id="cS2" value="padrao"><label for="cS2">Padrão (meses sem ajuste)</label>
     </div>
+    <div class="n-proprio" id="cProprio" hidden><p class="hint" id="cProprioTxt"></p><button class="ghost" type="button" data-act="cx-padrao-mes">Voltar ao padrão neste mês</button></div>
     <button class="primary" type="submit">Salvar limite</button>
   </form>
 </div>
@@ -3851,6 +3854,12 @@ document.addEventListener('click', e => {
     case 'pag-fechar': fecharPagamento(); break;
     case 'cx-abrir': abrirCaixinha(id, UI.mes, b); break;
     case 'cx-fechar': fecharCaixinha(); break;
+    case 'cx-padrao-mes': {
+      const k = Cxf.k, cid = Cxf.id, m = S.meses[k];
+      if (m && m.limites && cid) { delete m.limites[cid]; if (!Object.keys(m.limites).length) delete m.limites; persist({ meses: [k] }); }
+      renderAll(); abrirCaixinha(cid, k); toast('Limite de ' + cx(cid).nome + ' em ' + soMes(k) + ' voltou ao padrão');
+      break;
+    }
     case 'pag-desfazer': { const k = Pag.k, cid = Pag.id; limparConta(k, cid); fecharPagamento(); atualizarContas(cid); break; }
     case 'pag-naopaguei': { const k = Pag.k, cid = Pag.id; marcarConta(k, cid, { pago: false }); fecharPagamento(); atualizarContas(cid); break; }
     case 'filtro-dia-tirar': UI.filtroDia = null; renderLista(UI.mes); $('mesLista').focus({ preventScroll: true }); break; // o × sumiu: o foco vai para a lista
@@ -4067,7 +4076,7 @@ function folhaAberta(){ return !$('folhaGasto').hidden; }
 const Pag = { k: null, id: null, c: null, hist: false, antes: null };
 function pagAberta(){ return !$('folhaPag').hidden; }
 /* 2.2: folha da caixinha num mês (Início e Mês). Mesmo molde: fundo e × fecham, Esc e o voltar do Android fecham pelo passo do histórico, o foco volta a quem abriu. */
-const Cxf = { k: null, id: null, hist: false, antes: null, onde: '' };
+const Cxf = { k: null, id: null, hist: false, antes: null, onde: '', mesVal: '' };
 function cxAberta(){ return !$('folhaCx').hidden; }
 function algumaFolha(){ return folhaAberta() || pagAberta() || cxAberta(); }
 const soMes = k => monthLabel(k).split(' de ')[0].toLowerCase();
@@ -4140,6 +4149,9 @@ function abrirCaixinha(id, k, de){
   $('cProx').textContent = 'Mês seguinte: ' + (jaProx > 0 ? 'já tem ' + fmt(jaProx) + ' em ' + soMes(prox) + '.' : 'ainda nada em ' + soMes(prox) + '.');
   $('cLimRot').textContent = 'Limite de ' + soMes(k) + ' (R$)';
   $('cLim').value = numStr(p.limite); $('cS1').checked = true;
+  const proprio = S.meses[k] && S.meses[k].limites && Object.prototype.hasOwnProperty.call(S.meses[k].limites, id) ? numOr(S.meses[k].limites[id], 0) : null;
+  Cxf.mesVal = numStr(p.limite);
+  $('cProprio').hidden = proprio === null; $('cProprioTxt').textContent = proprio === null ? '' : 'Este mês tem limite próprio de ' + fmt(proprio) + '.';
   if (cxAberta()) return;
   Cxf.antes = de || document.activeElement; Cxf.onde = Cxf.antes && Cxf.antes.closest && Cxf.antes.closest('#inCx') ? 'inicio' : 'mes';
   $('folhaCx').hidden = false; document.documentElement.setAttribute('data-folha', '');
@@ -4172,6 +4184,11 @@ $('fCaixa').addEventListener('submit', e => {
     toast('Limite de ' + nome + ' em ' + soMes(k) + ' salvo');
   }
   renderAll(); fecharCaixinha();
+});
+// "Padrão" mostra o limite padrão no campo (o valor ajustado do mês não vira padrão sem a pessoa ver); "Só este mês" volta ao valor do mês
+$('fCaixa').addEventListener('change', e => {
+  if (e.target.name !== 'cEsc' || !Cxf.id) return;
+  $('cLim').value = e.target.value === 'padrao' ? numStr(numOr(S.limitesPadrao[Cxf.id], 0)) : Cxf.mesVal;
 });
 $('mesBoxes').addEventListener('click', e => {
   if (e.target.closest('button, a, .help')) return;

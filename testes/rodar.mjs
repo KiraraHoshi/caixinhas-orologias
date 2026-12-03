@@ -2322,7 +2322,7 @@ const TESTES = {
     igual(await p.abaAtual(), "inicio", "o segundo Esc volta um passo");
     await p.aba("mes");
     await p.avaliar(() => document.querySelector("#fBusca").focus());
-    await p.avaliar(() => document.querySelector("#fCaixa").focus());
+    await p.avaliar(() => document.querySelector("#fCx").focus());
     await tecla(p, "3");
     igual(await p.abaAtual(), "mes", "uma tecla numa lista de escolha não troca de aba");
     // caixa de marcar não é campo de texto: com o foco nela os atalhos continuam valendo
@@ -4350,8 +4350,37 @@ Object.assign(TESTES, {
     await p.aba("inicio");
     const t = await p.texto("#inUltimos");
     certo(t.includes("Cinema") && !t.includes("Aluguel futuro"), "só até hoje: " + t);
-    await p.clicar('#inResumo [data-act="ini-next"]'); await p.clicar('#inResumo [data-act="ini-prev"]'); await p.clicar('#inResumo [data-act="ini-prev"]');
-    certo(true, "navega");
+    await p.clicar('#inResumo [data-act="ini-prev"]'); // mês passado: todos os lançamentos aparecem, inclusive os do fim do mês
+    await comPessoas(p, CX7({ meses: { "2027-02": { gastos: [
+      { id: "g1", valor: 50, descricao: "Cinema", caixinha: "lazer", forma: "Pix", data: "2027-02-02", criado: 1 },
+      { id: "g2", valor: 99, descricao: "Fim do mês", caixinha: "lazer", forma: "Pix", data: "2027-02-27", criado: 2 }] } } }));
+    await p.aba("inicio"); await p.clicar('#inResumo [data-act="ini-prev"]');
+    const t2 = await p.texto("#inUltimos");
+    certo(t2.includes("Cinema") && t2.includes("Fim do mês"), "mês passado mostra tudo: " + t2);
+  },
+  "2.2: Padrão na folha da caixinha não leva o ajuste do mês": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, CX7({ meses: { "2027-03": { limites: { lazer: 300 }, gastos: [] } } }));
+    await p.aba("inicio");
+    await p.clicar('#inCx .n-bloco[data-cx="lazer"]');
+    igual(await p.avaliar(() => document.querySelector("#cLim").value), "300", "o campo vem com o limite do mês");
+    certo((await p.texto("#folhaCx")).includes("Este mês tem limite próprio de R$ 300,00"), "o aviso fixo: " + await p.texto("#folhaCx"));
+    igual(await p.visivel('#folhaCx [data-act="cx-padrao-mes"]'), true, "o botão aparece");
+    await p.clicar("#cS2 + label");
+    igual(await p.avaliar(() => document.querySelector("#cLim").value), "500", "Padrão traz o limite padrão, não o do mês");
+    await p.clicar("#cS1 + label");
+    igual(await p.avaliar(() => document.querySelector("#cLim").value), "300", "Só este mês volta ao valor do mês");
+    await p.clicar("#cS2 + label"); await enviar(p, "#fCaixa"); // salvar sem mexer: o padrão continua 500
+    const g = await guardado(p);
+    igual(g.limitesPadrao.lazer, 500, "o ajuste do mês não virou padrão");
+    igual(JSON.stringify(g.meses["2027-03"].limites), JSON.stringify({ lazer: 300 }), "o ajuste do mês continua");
+    await p.clicar('#inCx .n-bloco[data-cx="lazer"]'); await p.clicar('#folhaCx [data-act="cx-padrao-mes"]');
+    const g2 = await guardado(p);
+    igual(g2.meses["2027-03"].limites, undefined, "só o ajuste desta caixinha neste mês saiu");
+    igual(g2.limitesPadrao.lazer, 500, "o padrão não mudou");
+    igual(await p.avaliar(() => document.querySelector("#cLim").value), "500", "a folha mostra o padrão");
+    igual(await p.visivel('#folhaCx [data-act="cx-padrao-mes"]'), false, "sem ajuste, o aviso e o botão somem");
+    igual((await gastoDe(p, "2027-03"))[1], 500 - 100, "março voltou a 500 (menos a parcela)");
   },
   "2.2: resumo falado do ritmo nos Gráficos diz dia a dia": async (p) => {
     await fixarHoje(p, "2027-03-10");
