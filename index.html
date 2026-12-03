@@ -734,6 +734,17 @@ input:hover,select:hover,textarea:hover{border-color:color-mix(in srgb,var(--fg)
 #cLista{max-height:34dvh;overflow:auto;padding-right:2px}
 .n-proprio{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 .n-proprio .hint{margin:0}
+/* 2.3: Ajustar limites com a renda dividida: uma linha por caixinha (nome, fatia em %, valor em reais) */
+#limInputs.n-lr{display:flex;flex-direction:column;gap:8px}
+.n-lr-cx,.n-lr-linha{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(6.2em,auto);align-items:center;gap:8px;font-size:.88rem;color:var(--fg);font-weight:500;letter-spacing:0}
+.n-lr-linha{grid-template-columns:minmax(0,1fr) auto;color:var(--muted)}
+.n-lr-linha.warn{color:var(--warn)}
+.n-lr-nome{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0;overflow-wrap:anywhere}
+.n-lr-nome::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c);flex:none}
+.n-lr-pct{display:flex;align-items:center;gap:4px}
+.n-lr-pct input{width:4.4em;text-align:right}
+.n-lr-cx .num,.n-lr-linha .num{text-align:right}
+#limPassou{margin:0}
 .box{--c:var(--accent);padding:12px 14px;border-radius:18px;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 18%,transparent),color-mix(in srgb,var(--c) 2%,transparent) 70%),var(--glass);border:1px solid color-mix(in srgb,var(--c) 26%,var(--glass-line))}
 .box .bar{background:color-mix(in srgb,var(--fg) 9%,transparent);box-shadow:none;height:7px}
 .box .left{font-size:1.02rem}
@@ -1241,7 +1252,7 @@ details.n-quit{box-shadow:none}
     <details id="dRem">
       <summary><span class="n-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/></svg></span>Remanejar entre caixinhas</summary>
       <form class="inner" id="fRem">
-        <p class="hint">Passa limite de uma caixinha para outra só neste mês. O total do mês não muda.</p>
+        <p class="hint" id="remDica">Passa limite de uma caixinha para outra só neste mês. O total do mês não muda.</p>
         <div class="row">
           <label>De<select id="remDe"></select></label>
           <label>Para<select id="remPara"></select></label>
@@ -1254,8 +1265,10 @@ details.n-quit{box-shadow:none}
     <details id="dLim">
       <summary><span class="n-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 6h9M18 6h1M5 12h3M12 12h7M5 18h11M20 18h-1"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></span>Ajustar limites</summary>
       <form class="inner" id="fLim">
+        <div class="vhead qh"><label class="check"><input type="checkbox" id="limRenda" role="switch"> Dividir a minha renda</label><button class="qm" type="button" data-act="qm" data-id="limites" aria-expanded="false" aria-label="Ajuda sobre esta seção">?</button></div>
+        <p class="hint" id="limRendaTxt" aria-live="polite" hidden></p>
         <div class="row" id="limInputs"></div>
-        <div class="chips" role="radiogroup" aria-label="Valer para">
+        <div class="chips" id="limEsc" role="radiogroup" aria-label="Valer para">
           <input type="radio" name="limScope" id="limS1" value="mes" checked><label for="limS1">Só este mês</label>
           <input type="radio" name="limScope" id="limS2" value="padrao"><label for="limS2">Padrão (meses sem ajuste)</label>
         </div>
@@ -1738,6 +1751,7 @@ details.n-quit{box-shadow:none}
     <div class="n-linhas" id="cLista"></div>
     <p class="hint" id="cProx" aria-live="polite"></p>
     <label><span id="cLimRot">Limite do mês (R$)</span><input id="cLim" inputmode="decimal" placeholder="0,00"></label>
+    <p class="hint" id="cLimDica" aria-live="polite" hidden></p>
     <div class="chips" role="radiogroup" aria-label="Valer para">
       <input type="radio" name="cEsc" id="cS1" value="mes" checked><label for="cS1">Só este mês</label>
       <input type="radio" name="cEsc" id="cS2" value="padrao"><label for="cS2">Padrão (meses sem ajuste)</label>
@@ -1766,6 +1780,7 @@ const AJUDAS = {
   sobra: 'Sobra do mês é a soma dos limites das caixinhas menos o que já pesou nelas: os gastos à vista, os gastos fixos (reservados desde o dia 1) e a sua parte da fatura do cartão que vence no mês. O valor “por dia” divide a sobra pelos dias que faltam no mês: é quanto dá para gastar por dia sem estourar. No arco do Início, cada pedaço colorido é uma caixinha: o tamanho é o quanto ela já gastou do limite total do mês, e o que passou do limite da caixinha fica em vermelho. O marcador dourado mostra em que ponto do mês estamos, e a etiqueta do ritmo compara o que você gastou até hoje com o ritmo ideal (limite dividido pelos dias do mês).',
   gasto: 'Digite o valor, escolha a caixinha e diga o que foi: o app mostra na hora se cabe. Em Crédito, com um cartão cadastrado, o app lança uma compra na fatura (parcelas, assinatura e de quem é) e a sua parte pesa na caixinha no mês da fatura. Se uma caixinha estourar, dá para remanejar limite de outra, em “Remanejar entre caixinhas”.',
   atencao: 'Caixinhas que já usaram 80% ou mais do limite, ou que já estouraram.',
+  limites: 'Sem a renda dividida, cada caixinha tem um limite em reais. Com “Dividir a minha renda”, você diz quanto ganha por mês e o app faz a conta: primeiro saem as contas fixas do mês, pelo valor exato; o que sobra é dividido em fatias, uma porcentagem para cada caixinha. O limite de cada caixinha é a fatia dela mais as contas fixas dela. O que as fatias não somam até 100% fica em “Sem caixinha”: dinheiro livre, que conta como sobra do mês. “Só este mês” muda a renda ou as fatias só no mês que você está vendo (hora extra, 13º, mês fraco); “Padrão” vale do mês atual em diante, sem mexer nos meses que já passaram. Desligar volta aos limites de antes, em reais.',
   contas: 'As faturas dos cartões e os gastos fixos à vista do mês. Toque numa conta a pagar para marcar que pagou hoje. Conta que venceu sem marca vale como paga (“considerada paga”): toque nela para confirmar ou dizer que ainda não pagou. Pagar não muda o plano: o valor já pesava nas caixinhas. Só muda o “na conta”. Fatura paga com valor menor mostra quanto faltou: esse resto não entra no “depois das contas”. Se já pagou junto, ou quando pagar, corrija o valor pago tocando na conta.',
   proximas: 'Quanto deve vir nas próximas faturas, com as parcelas e assinaturas que você já cadastrou. A sua parte de cada fatura já pesa nas caixinhas do mês em que ela vence, então o que vem pela frente aparece como comprometido nos meses seguintes.',
   terceiros: 'Compras no seu cartão que são de outras pessoas. Marque como recebido quando a pessoa te pagar.',
@@ -2300,7 +2315,7 @@ function confirmarImport(o){
   const ng = Object.values(o.meses && typeof o.meses === 'object' ? o.meses : {}).reduce((a,m)=>a+n(m && m.gastos),0);
   $('impConfirm').innerHTML = `<div class="banner"><span>Backup com ${ng} gastos, ${n(o.compras)} compras e ${n(o.metas)} metas. Importar substitui tudo o que está aqui.</span><span class="btns"><button class="primary" type="button" data-act="imp-ok">Substituir</button><button class="ghost" type="button" data-act="imp-no">Cancelar</button></span></div>`;
 }
-const UI = { mes: thisMonth(), cart: thisMonth(), armed: null, armedT: null, editMeta: null, editC: null, editP: null, pCor: null, pRasc: null, ren: null, calc: 'liq', cxDraft: null, imp: null, editG: null, onb: 0, onbVals: null, onbReplay: false, onbCx: null, cxMoves: {}, cxPend: null, arrH: {}, arrVer: false };
+const UI = { mes: thisMonth(), cart: thisMonth(), armed: null, armedT: null, editMeta: null, editC: null, editP: null, pCor: null, pRasc: null, ren: null, calc: 'liq', cxDraft: null, imp: null, editG: null, onb: 0, onbVals: null, onbReplay: false, onbCx: null, cxMoves: {}, cxPend: null, arrH: {}, arrVer: false, limLigar: false };
 
 /* ---------- Armazenamento: tudo fica neste aparelho ---------- */
 function setSync(state, txt){ $('sync').dataset.s = state; $('syncTxt').textContent = txt; $('sync').title = txt; }
@@ -2317,7 +2332,8 @@ function hasData(s){ return Object.values(s.meses).some(m => (m.gastos||[]).leng
 
 /* ---------- Regras do mês ---------- */
 /* 2.3: a renda dividida em fatias vale do mês rendaDesde em diante */
-function modoRenda(k){ return typeof S.renda === 'number' && !!S.rendaDesde && k >= S.rendaDesde; }
+function modoRenda(k){ return rendaLigada() && k >= S.rendaDesde; }
+function rendaLigada(){ return typeof S.renda === 'number' && !!S.rendaDesde; } // renda sem mês de início (backup) não liga o modo
 /* Com o modo, os limites saem do plano (fixos + fatia de cada caixinha, mais as contas de caixinhas que não existem); sem ele, os digitados */
 function limites(k){
   if (!modoRenda(k)) return Object.assign({}, S.limitesPadrao, (S.meses[k] && S.meses[k].limites) || {});
@@ -2366,9 +2382,10 @@ function fixosDoMes(k){
   return { total: r2(total), por };
 }
 /* Fatias em centavos, para baixo; os centavos que sobram e o que as fatias não somam até 100% ficam em "livre" (sem caixinha).
-   Só as caixinhas que existem levam fatia. Fatias somando mais de 100% (só vindo de backup) não passam do "para dividir". */
-function planoRenda(k){
-  const renda = numOr(rendaDoMes(k), 0), fat = fatiasDoMes(k), F = fixosDoMes(k), fixos = F.total;
+   Só as caixinhas que existem levam fatia. Fatias somando mais de 100% (só vindo de backup) não passam do "para dividir".
+   outra ({ renda, fatias }, opcional): faz a mesma conta com os valores que a pessoa está digitando, sem gravar. */
+function planoRenda(k, outra){
+  const renda = numOr(outra ? outra.renda : rendaDoMes(k), 0), fat = outra ? outra.fatias : fatiasDoMes(k), F = fixosDoMes(k), fixos = F.total;
   const paraDividir = r2(Math.max(0, renda - fixos)), falta = r2(Math.max(0, fixos - renda)), cents = Math.round(paraDividir * 100);
   const por = Object.create(null), ids = new Set(); let usados = 0;
   S.caixinhas.forEach(c => {
@@ -2380,6 +2397,60 @@ function planoRenda(k){
   });
   const contasSemCx = r2(Object.keys(F.por).filter(id => !ids.has(id)).reduce((a, id) => a + F.por[id], 0));
   return { renda, fixos, paraDividir, falta, livre: (cents - usados) / 100, contasSemCx, por };
+}
+/* 2.3: ligar, mudar e desligar a renda dividida. Grava só renda/fatias (limpas por rendaLimpa/fatiasLimpas):
+   limitesPadrao e S.meses[k].limites nunca são tocados aqui, e voltam a valer ao desligar. */
+const temChave = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
+// soma das fatias das caixinhas que existem (uma chave de caixinha que não existe mais não entra na conta, como em planoRenda)
+const somaFatias = f => S.caixinhas.reduce((a, c) => a + (temChave(f, c.id) ? Math.max(0, numOr(f[c.id], 0)) : 0), 0);
+const passouDe100 = f => somaFatias(f) > 100.001; // tolerância: 33,34 + 33,33 + 33,33 = 100
+const mesmasFatias = (a, b) => { const ka = Object.keys(a), kb = Object.keys(b); return ka.length === kb.length && ka.every(k => temChave(b, k) && numOr(a[k], 0) === numOr(b[k], 0)); };
+const fixosPadrao = id => r2(S.fixos.filter(f => f.caixinha === id).reduce((a, f) => a + numOr(f.valor, 0), 0));
+/* Sugestão ao ligar: renda = entradas do mês passado (se houver), senão a soma dos limites padrão.
+   Fatias pelos limites de hoje sem os fixos de cada caixinha, em proporção, para baixo em 2 casas. */
+function sugestaoRenda(){
+  const ent = totalEntradas(addMonths(thisMonth(), -1));
+  const renda = ent > 0 ? ent : r2(Object.values(S.limitesPadrao).reduce((a, v) => a + numOr(v, 0), 0));
+  const base = {}; let soma = 0;
+  S.caixinhas.forEach(c => { base[c.id] = Math.max(0, numOr(S.limitesPadrao[c.id], 0) - fixosPadrao(c.id)); soma += base[c.id]; });
+  const fatias = {};
+  S.caixinhas.forEach(c => { fatias[c.id] = soma > 0 ? Math.floor(base[c.id] * 10000 / soma + 1e-9) / 100 : 0; });
+  return { renda, fatias };
+}
+// o que entra (renda e/ou fatias), já limpo; null se algo não serve (renda inválida, fatias acima de 100%)
+function rendaEntrada(o){
+  const r = {};
+  if (o && o.renda !== undefined) { r.renda = rendaLimpa(o.renda); if (r.renda === undefined) return null; }
+  if (o && o.fatias !== undefined) { r.fatias = fatiasLimpas(o.fatias); if (!r.fatias || passouDe100(r.fatias)) return null; }
+  return r;
+}
+function ligarRenda(o){
+  const e = rendaEntrada(o); if (!e || e.renda === undefined || !e.fatias) return false;
+  S.renda = e.renda; S.fatias = e.fatias; S.rendaDesde = thisMonth();
+  persist({ estado: true }); return true;
+}
+function desligarRenda(){ delete S.renda; delete S.rendaDesde; persist({ estado: true }); } // as fatias ficam guardadas para religar
+/* Decisão 1: o padrão novo vale do mês atual em diante. Antes de mudar, cada mês do modo até o mês passado que não tem
+   renda/fatias próprias guarda as de antes como "só este mês" (só o que muda). */
+function salvarRendaPadrao(o){
+  const e = rendaEntrada(o); if (!e) return false;
+  const cur = thisMonth(), velhaR = S.renda, velhasF = S.fatias || {};
+  if (MES_RE.test(S.rendaDesde || '')) for (let k = S.rendaDesde, i = 0; k < cur && i < 600; k = addMonths(k, 1), i++) {
+    const m = S.meses[k];
+    if (e.renda !== undefined && typeof velhaR === 'number' && velhaR !== e.renda && !(m && typeof m.renda === 'number')) ensureMes(k).renda = velhaR;
+    if (e.fatias && !mesmasFatias(velhasF, e.fatias) && !(m && m.fatias)) ensureMes(k).fatias = Object.assign({}, velhasF);
+  }
+  if (e.renda !== undefined) S.renda = e.renda;
+  if (e.fatias) S.fatias = e.fatias;
+  persist({ estado: true }); return true;
+}
+/* "Só este mês": grava só no mês k (as fatias do mês substituem o mapa padrão inteiro, Decisão 2) */
+function salvarRendaMes(k, o){
+  const e = MES_RE.test(k || '') ? rendaEntrada(o) : null; if (!e) return false;
+  const m = ensureMes(k);
+  if (e.renda !== undefined) m.renda = e.renda;
+  if (e.fatias) m.fatias = e.fatias;
+  persist({ meses: [k] }); return true;
 }
 function cx(id){ return S.caixinhas.find(c => c.id === id) || { id, nome: 'Sem caixinha', cor: '#6F6887', ajuda: '' }; }
 function resumoMes(k){
@@ -2459,15 +2530,65 @@ function renderMes(){
   $('remDe').innerHTML = opts; $('remPara').innerHTML = opts;
   if (de) $('remDe').value = de;
   $('remPara').value = para || (S.caixinhas[1] || S.caixinhas[0]).id;
-  if (!$('fLim').contains(document.activeElement)) {
-    const lim = limites(k);
-    $('limInputs').innerHTML = S.caixinhas.map(c => `<label>${esc(c.nome)}<input id="lim-${esc(c.id)}" data-cx="${esc(c.id)}" inputmode="decimal" value="${numStr(numOr(lim[c.id],0))}"></label>`).join('');
-  }
+  $('remDica').textContent = modoRenda(k) ? 'Passa parte da fatia de uma caixinha para outra só neste mês: o valor vira porcentagem do que sobra da renda depois das contas fixas. A renda do mês não muda.'
+    : 'Passa limite de uma caixinha para outra só neste mês. O total do mês não muda.';
+  renderLim();
   const m = S.meses[k];
   if (!$('fSaldo').contains(document.activeElement)) $('sInicial').value = m && Number.isFinite(m.saldoInicial) ? numStr(m.saldoInicial) : '';
   renderEntradas(k); renderFixos();
   if (!$('v-graficos').hidden) renderGraf(k); // os Gráficos seguem o mesmo mês
   renderSaldo();
+}
+/* 2.3: Mês › Ajustar limites. Sem o modo no mês: um campo em reais por caixinha (como antes). Com o modo no mês, ou ligando
+   (UI.limLigar, antes do "Salvar"): renda do mês, fatia (%) de cada caixinha com o valor ao lado, contas fixas e "Sem caixinha".
+   forcar: refaz os campos mesmo com o foco no formulário (o que a pessoa digita não some num render qualquer). */
+function renderLim(forcar){
+  const k = UI.mes, ligado = rendaLigada(), ligando = !ligado && !!UI.limLigar, tela = modoRenda(k) || ligando, armado = ligado && UI.armed === 'rd';
+  $('limRenda').checked = ligado || ligando;
+  const txt = armado ? 'Desligar faz os meses do modo voltarem aos limites de antes, em reais (as fatias ficam guardadas para religar). Toque de novo para desligar.'
+    : ligando ? 'Confira a renda e as fatias: nada muda até tocar em “Salvar limites”. Vale de ' + soMes(thisMonth()) + ' em diante.'
+    : ligado && !tela ? 'Neste mês ainda valem os limites de antes: a renda dividida vale de ' + soMes(S.rendaDesde) + ' em diante.' : '';
+  $('limRendaTxt').textContent = txt; $('limRendaTxt').hidden = !txt; $('limRendaTxt').classList.toggle('warn', armado);
+  $('limEsc').hidden = ligando; $('fLim').querySelector('[data-act="lim-reset"]').hidden = ligando;
+  const box = $('limInputs'), tipo = tela ? 'renda' : 'lim';
+  if (forcar || box.dataset.tipo !== tipo || !$('fLim').contains(document.activeElement)) {
+    box.dataset.tipo = tipo; box.className = tela ? 'n-lr' : 'row';
+    if (!tela) {
+      const lim = limites(k);
+      box.innerHTML = S.caixinhas.map(c => `<label>${esc(c.nome)}<input id="lim-${esc(c.id)}" data-cx="${esc(c.id)}" inputmode="decimal" value="${numStr(numOr(lim[c.id],0))}"></label>`).join('');
+    } else {
+      // ligando: a sugestão (as fatias guardadas de antes, se a pessoa já usou o modo); no modo: a renda e as fatias do mês
+      const sug = ligando ? sugestaoRenda() : null, renda = ligando ? sug.renda : rendaDoMes(k);
+      const fat = ligando ? (S.fatias && Object.keys(S.fatias).length ? S.fatias : sug.fatias) : fatiasDoMes(k);
+      box.innerHTML = `<label class="n-lr-renda">Renda do mês (R$)<input id="limRendaV" inputmode="decimal" placeholder="0,00" value="${numStr(numOr(renda, 0))}"></label>
+        <div class="n-lr-linha"><span>Contas fixas</span><b class="num" id="limFixos"></b></div>
+        ${S.caixinhas.map(c => `<label class="n-lr-cx"><span class="n-lr-nome" style="--c:${esc(corOk(c.cor))}">${esc(c.nome)}${S.fatias && !temChave(S.fatias, c.id) ? ' <span class="pill p-warn">nova</span>' : ''}</span>`
+          + `<span class="n-lr-pct"><input data-pct="${esc(c.id)}" inputmode="decimal" placeholder="0" value="${numStr(temChave(fat, c.id) ? numOr(fat[c.id], 0) : 0)}" aria-label="Fatia de ${esc(c.nome)} (%)">%</span>`
+          + `<b class="num" data-rs="${esc(c.id)}"></b></label>`).join('')}
+        <div class="n-lr-linha" id="limLivre"></div>
+        <p class="hint bad" id="limPassou" role="alert" hidden></p>`;
+    }
+  }
+  limContas();
+}
+// a renda e as fatias como estão digitadas na tela (campo vazio ou inválido = 0%)
+function lerLimTela(){
+  const fatias = {};
+  $('limInputs').querySelectorAll('input[data-pct]').forEach(i => { const n = parseNum(i.value); fatias[i.dataset.pct] = Number.isFinite(n) ? Math.max(0, n) : 0; });
+  return { renda: parseNum($('limRendaV').value), fatias };
+}
+/* refaz as contas da tela ao digitar: valor de cada fatia, contas fixas, "Sem caixinha" (ou o que falta) e o "passou de 100%" */
+function limContas(){
+  const btn = $('fLim').querySelector('button[type="submit"]');
+  if (!$('limRendaV')) { btn.disabled = false; return; }
+  const T = lerLimTela(), P = planoRenda(UI.mes, { renda: Number.isFinite(T.renda) ? Math.max(0, T.renda) : 0, fatias: T.fatias });
+  $('limFixos').textContent = fmt(P.fixos);
+  $('limInputs').querySelectorAll('[data-rs]').forEach(el => { const p = P.por[el.dataset.rs]; el.textContent = fmt(p ? p.fatia : 0); });
+  $('limLivre').classList.toggle('warn', P.falta > 0);
+  $('limLivre').innerHTML = P.falta > 0 ? `<span>Faltam <b class="num">${fmt(P.falta)}</b> para as contas fixas</span>` : `<span>Sem caixinha</span><b class="num">${fmt(P.livre)}</b>`;
+  const soma = somaFatias(T.fatias), passou = soma > 100.001;
+  $('limPassou').hidden = !passou; $('limPassou').textContent = passou ? 'Passou ' + pct(r2(soma - 100)) + ' de 100%' : '';
+  btn.disabled = passou;
 }
 function normTxt(t){ return String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
 function filtroAtivo(){ return !!($('fBusca').value.trim() || $('fCx').value || $('fForma').value || $('fTodos').checked || UI.filtroDia); }
@@ -4128,6 +4249,8 @@ document.addEventListener('click', e => {
     case 'cx-fechar': fecharCaixinha(); break;
     case 'cx-padrao-mes': {
       const k = Cxf.k, cid = Cxf.id, m = S.meses[k];
+      // 2.3: no modo, o ajuste do mês é o mapa inteiro das fatias (Decisão 2): voltar ao padrão apaga as fatias do mês
+      if (modoRenda(k)) { if (m && m.fatias) { delete m.fatias; persist({ meses: [k] }); } renderAll(); abrirCaixinha(cid, k); toast('As fatias de ' + soMes(k) + ' voltaram ao padrão'); break; }
       if (m && m.limites && cid) { delete m.limites[cid]; if (!Object.keys(m.limites).length) delete m.limites; persist({ meses: [k] }); }
       renderAll(); abrirCaixinha(cid, k); toast('Limite de ' + cx(cid).nome + ' em ' + soMes(k) + ' voltou ao padrão');
       break;
@@ -4151,7 +4274,11 @@ document.addEventListener('click', e => {
       }
       renderMes(); focoNaLista(id); break;
     }
-    case 'lim-reset': { const m = S.meses[UI.mes]; if (m) { delete m.limites; persist({ meses: [UI.mes] }); } renderMes(); toast('Este mês voltou aos limites padrão'); break; }
+    case 'lim-reset': {
+      const m = S.meses[UI.mes], modo = modoRenda(UI.mes);
+      if (m) { delete m.limites; if (modo) { delete m.renda; delete m.fatias; } persist({ meses: [UI.mes] }); } // 2.3: no modo, a renda e as fatias do mês também
+      renderMes(); toast(modo ? 'Este mês voltou à renda e às fatias padrão' : 'Este mês voltou aos limites padrão'); break;
+    }
     case 'saldo-lancar': {
       const v = r2(Number(b.dataset.v)), c = $('sCx').value, k = UI.mes;
       ensureMes(k).gastos.push({ id: uid(), valor: v, descricao: 'Não identificado (ajuste ao saldo real)', caixinha: c, forma: 'Pix', data: k === thisMonth() ? today() : k + '-' + pad(daysInMonth(k)), criado: Date.now() });
@@ -4433,11 +4560,19 @@ function abrirCaixinha(id, k, de){
   $('cLista').innerHTML = ls.length ? ls.map(l => `<div class="n-linha"><span class="txt"><span class="desc">${esc(l.desc)}</span><small>${esc(dayLabel(l.data))}${l.forma ? ' · ' + esc(l.forma) : ''}${l.g && l.g.fixoId ? ' · fixo' : ''}</small></span><span class="num">${fmt(l.valor)}</span></div>`).join('')
     : `<p class="hint">Nada pesou nesta caixinha em ${esc(soMes(k))}.</p>`;
   $('cProx').textContent = 'Mês seguinte: ' + (jaProx > 0 ? 'já tem ' + fmt(jaProx) + ' em ' + soMes(prox) + '.' : 'ainda nada em ' + soMes(prox) + '.');
-  $('cLimRot').textContent = 'Limite de ' + soMes(k) + ' (R$)';
-  $('cLim').value = numStr(p.limite); $('cS1').checked = true;
-  const proprio = S.meses[k] && S.meses[k].limites && Object.prototype.hasOwnProperty.call(S.meses[k].limites, id) ? numOr(S.meses[k].limites[id], 0) : null;
-  Cxf.mesVal = numStr(p.limite);
-  $('cProprio').hidden = proprio === null; $('cProprioTxt').textContent = proprio === null ? '' : 'Este mês tem limite próprio de ' + fmt(proprio) + '.';
+  $('cS1').checked = true; Cxf.modo = modoRenda(k);
+  if (Cxf.modo) { // 2.3: no modo da renda, o campo é a fatia (%) da caixinha; o valor em reais aparece na dica
+    const f = fatiasDoMes(k), v = temChave(f, id) ? numOr(f[id], 0) : 0, proprias = !!(S.meses[k] && S.meses[k].fatias);
+    $('cLimRot').textContent = 'Fatia de ' + soMes(k) + ' (%)'; $('cLim').value = numStr(v); Cxf.mesVal = numStr(v);
+    $('cProprio').hidden = !proprias; $('cProprioTxt').textContent = proprias ? 'Este mês tem fatias próprias (' + pct(v) + ' para ' + c.nome + ').' : '';
+  } else {
+    $('cLimRot').textContent = 'Limite de ' + soMes(k) + ' (R$)';
+    $('cLim').value = numStr(p.limite);
+    const proprio = S.meses[k] && S.meses[k].limites && Object.prototype.hasOwnProperty.call(S.meses[k].limites, id) ? numOr(S.meses[k].limites[id], 0) : null;
+    Cxf.mesVal = numStr(p.limite);
+    $('cProprio').hidden = proprio === null; $('cProprioTxt').textContent = proprio === null ? '' : 'Este mês tem limite próprio de ' + fmt(proprio) + '.';
+  }
+  dicaCx();
   if (cxAberta()) return;
   Cxf.antes = de || document.activeElement; Cxf.onde = Cxf.antes && Cxf.antes.closest && Cxf.antes.closest('#inCx') ? 'inicio' : 'mes';
   $('folhaCx').hidden = false; document.documentElement.setAttribute('data-folha', '');
@@ -4455,10 +4590,31 @@ function fecharCaixinha(peloVoltar){
   if (!el && Cxf.id) el = [...document.querySelectorAll(Cxf.onde === 'inicio' ? '#inCx .n-bloco[data-cx]' : '#mesBoxes [data-act="cx-abrir"]')].find(x => (x.dataset.cx || x.dataset.id) === Cxf.id) || null;
   try { if (el) el.focus({ preventScroll: true }); } catch (err) {}
 }
+/* 2.3: no modo, a dica diz quanto a fatia digitada dá em reais (mais as contas fixas da caixinha) */
+function dicaCx(){
+  const d = $('cLimDica');
+  if (!Cxf.modo) { d.hidden = true; d.textContent = ''; return; }
+  const n = parseNum($('cLim').value), P = planoRenda(Cxf.k), fx = (P.por[Cxf.id] || {}).fixos || 0;
+  const rs = Number.isFinite(n) && n > 0 ? Math.floor(Math.round(P.paraDividir * 100) * Math.min(100, n) / 100 + 1e-9) / 100 : 0;
+  d.textContent = 'Porcentagem do que sobra da renda depois das contas fixas (' + fmt(P.paraDividir) + '): dá ' + fmt(rs) + (fx > 0 ? ', mais ' + fmt(fx) + ' das contas fixas desta caixinha' : '') + '.';
+  d.hidden = false;
+}
+$('cLim').addEventListener('input', dicaCx);
 $('fCaixa').addEventListener('submit', e => {
   e.preventDefault();
   const id = Cxf.id, k = Cxf.k; if (!id) return;
   const v = parseNum($('cLim').value);
+  if (Cxf.modo) { // 2.3: grava a fatia (mapa inteiro do mês, ou o padrão), nunca um limite em reais
+    if (!Number.isFinite(v) || v < 0 || v > 100) { toast('Digite a fatia, de 0 a 100%'); $('cLim').focus(); return; }
+    const padrao = ($('fCaixa').querySelector('input[name="cEsc"]:checked') || {}).value === 'padrao', nome = cx(id).nome;
+    const mapa = Object.assign({}, padrao ? (S.fatias || {}) : fatiasDoMes(k), { [id]: r2(v) });
+    if (passouDe100(mapa)) { toast('Com essa fatia, passou ' + pct(r2(somaFatias(mapa) - 100)) + ' de 100%'); $('cLim').focus(); return; }
+    if (padrao) {
+      const tem = !!(S.meses[k] && S.meses[k].fatias); if (!salvarRendaPadrao({ fatias: mapa })) { toast('Confira a fatia'); return; }
+      toast(tem ? 'Fatia padrão de ' + nome + ' salva. ' + monthLabel(k) + ' tem fatias próprias e continua com elas.' : 'Fatia padrão de ' + nome + ' salva');
+    } else { if (!salvarRendaMes(k, { fatias: mapa })) { toast('Confira a fatia'); return; } toast('Fatia de ' + nome + ' em ' + soMes(k) + ' salva'); }
+    renderAll(); fecharCaixinha(); return;
+  }
   if (!Number.isFinite(v) || v < 0) { toast('Digite o limite (zero é sem limite)'); $('cLim').focus(); return; }
   const val = r2(v), nome = cx(id).nome;
   if (($('fCaixa').querySelector('input[name="cEsc"]:checked') || {}).value === 'padrao') {
@@ -4474,6 +4630,12 @@ $('fCaixa').addEventListener('submit', e => {
 // "Padrão" mostra o limite padrão no campo (o valor ajustado do mês não vira padrão sem a pessoa ver); "Só este mês" volta ao valor do mês
 $('fCaixa').addEventListener('change', e => {
   if (e.target.name !== 'cEsc' || !Cxf.id) return;
+  if (Cxf.modo) { // 2.3: "Padrão" mostra a fatia padrão; "Só este mês", a do mês
+    const f = S.fatias || {};
+    $('cLim').value = e.target.value === 'padrao' ? numStr(temChave(f, Cxf.id) ? numOr(f[Cxf.id], 0) : 0) : Cxf.mesVal;
+    $('cLimRot').textContent = e.target.value === 'padrao' ? 'Fatia padrão (%)' : 'Fatia de ' + soMes(Cxf.k) + ' (%)';
+    dicaCx(); return;
+  }
   $('cLim').value = e.target.value === 'padrao' ? numStr(numOr(S.limitesPadrao[Cxf.id], 0)) : Cxf.mesVal;
   $('cLimRot').textContent = e.target.value === 'padrao' ? 'Limite padrão (R$)' : 'Limite de ' + soMes(Cxf.k) + ' (R$)';
 });
@@ -4638,17 +4800,46 @@ $('fRem').addEventListener('submit', e => {
   const de = $('remDe').value, para = $('remPara').value, v = parseNum($('remValor').value), k = UI.mes;
   if (de === para) { toast('Escolha caixinhas diferentes'); return; }
   if (!Number.isFinite(v) || v <= 0) { toast('Digite um valor'); return; }
+  if (modoRenda(k)) { // 2.3: no modo, o valor vira porcentagem do "para dividir" e mexe nas fatias só deste mês (nunca em limites em reais)
+    const P = planoRenda(k);
+    if (!(P.paraDividir > 0)) { toast('Neste mês não sobra renda para dividir depois das contas fixas'); return; }
+    const pp = Math.round(v / P.paraDividir * 10000) / 100, fat = Object.assign({}, fatiasDoMes(k)), tem = temChave(fat, de) ? Math.max(0, numOr(fat[de], 0)) : 0;
+    if (!(pp > 0) || tem + 0.001 < pp) { toast(`${cx(de).nome} tem ${pct(tem)} neste mês (${fmt(P.por[de] ? P.por[de].fatia : 0)}): não dá para passar ${fmt(v)}`); return; }
+    fat[de] = r2(Math.max(0, tem - pp)); fat[para] = r2(Math.min(100, (temChave(fat, para) ? Math.max(0, numOr(fat[para], 0)) : 0) + pp));
+    if (!salvarRendaMes(k, { fatias: fat })) { toast('Confira as fatias deste mês'); return; }
+    $('remValor').value = ''; renderAll(); toast(`${pct(pp)} de ${cx(de).nome} para ${cx(para).nome} neste mês`); return;
+  }
   const lim = limites(k), m = ensureMes(k);
   m.limites = Object.assign({}, m.limites || {}, { [de]: r2(numOr(lim[de]) - v), [para]: r2(numOr(lim[para]) + v) });
   persist({ meses: [k] }); $('remValor').value = ''; renderMes(); toast(`${fmt(v)} de ${cx(de).nome} para ${cx(para).nome}`);
 });
 $('fLim').addEventListener('submit', e => {
   e.preventDefault();
+  if ($('limRendaV')) { // 2.3: tela da renda (ligando ou no modo): grava renda/fatias, nunca limites em reais
+    const T = lerLimTela(), renda = rendaLimpa(T.renda), m = S.meses[UI.mes];
+    if (renda === undefined) { toast('Digite a renda do mês'); $('limRendaV').focus(); return; }
+    if (passouDe100(T.fatias)) { toast('As fatias passam de 100%'); return; } // o botão já fica desabilitado; isto vale para o Enter
+    const scope = (document.querySelector('input[name="limScope"]:checked') || {}).value;
+    if (!rendaLigada()) { if (!ligarRenda({ renda, fatias: T.fatias })) { toast('Confira a renda e as fatias'); return; } UI.limLigar = false; toast('Renda dividida ligada de ' + soMes(thisMonth()) + ' em diante'); }
+    else if (scope === 'padrao') {
+      const tem = !!(m && (typeof m.renda === 'number' || m.fatias)); if (!salvarRendaPadrao({ renda, fatias: T.fatias })) { toast('Confira a renda e as fatias'); return; }
+      toast(tem ? 'Padrão salvo. ' + monthLabel(UI.mes) + ' tem ajuste próprio e continua com ele.' : 'Renda e fatias padrão salvas');
+    } else { if (!salvarRendaMes(UI.mes, { renda, fatias: T.fatias })) { toast('Confira a renda e as fatias'); return; } toast('Renda e fatias deste mês salvas'); }
+    document.activeElement.blur(); renderAll(); return;
+  }
   const vals = {}; document.querySelectorAll('#limInputs input').forEach(i => { vals[i.dataset.cx] = r2(numOr(i.value, 0)); });
   const scope = (document.querySelector('input[name="limScope"]:checked') || {}).value;
   if (scope === 'padrao') { S.limitesPadrao = Object.assign({}, S.limitesPadrao, vals); UI.cxDraft = null; persist({ estado: true }); toast('Limites padrão salvos'); }
   else { ensureMes(UI.mes).limites = vals; persist({ meses: [UI.mes] }); toast('Limites deste mês salvos'); }
   document.activeElement.blur(); renderAll();
+});
+$('limInputs').addEventListener('input', limContas);
+/* 2.3: "Dividir a minha renda". Ligar só mostra a sugestão (grava no "Salvar"); desligar pede um segundo toque. */
+$('limRenda').addEventListener('change', e => {
+  if (!rendaLigada()) { UI.limLigar = e.target.checked; renderLim(true); return; }
+  if (e.target.checked) { renderLim(true); return; }
+  if (UI.armed !== 'rd') { e.target.checked = true; arm('rd'); renderLim(); return; }
+  disarm(); desligarRenda(); UI.limLigar = false; renderAll(); toast('Renda dividida desligada: os limites de antes voltaram');
 });
 $('fSaldo').addEventListener('input', e => {
   if (e.target.id === 'sInicial') {
@@ -5641,7 +5832,7 @@ if (!window.Capacitor && 'serviceWorker' in navigator && /^https?:$/.test(locati
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 /* gancho de teste: só existe no navegador automatizado dos testes (navigator.webdriver); no app e no site de quem usa, não */
-if (navigator.webdriver) window.__cx = { modoRenda, rendaDoMes, fatiasDoMes, fixosDoMes, planoRenda, limites, resumoMes, contasDoMes, marcarConta, limparConta, contasNovasConsideradas, avisoContasOk, naConta, pendenciasArrumar, aVencer };
+if (navigator.webdriver) window.__cx = { modoRenda, sugestaoRenda, ligarRenda, desligarRenda, salvarRendaPadrao, salvarRendaMes, rendaDoMes, fatiasDoMes, fixosDoMes, planoRenda, limites, resumoMes, contasDoMes, marcarConta, limparConta, contasNovasConsideradas, avisoContasOk, naConta, pendenciasArrumar, aVencer };
 })();
 </script>
 </body></html>
