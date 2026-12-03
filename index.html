@@ -1189,7 +1189,7 @@ input:hover,select:hover,textarea:hover{border-color:color-mix(in srgb,var(--fg)
     <details id="dSaldo">
       <summary><span class="n-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 5l9 5.5M5 10.5V18M9.7 10.5V18M14.3 10.5V18M19 10.5V18M3.5 20h17"/></svg></span>Conferir com o saldo real</summary>
       <form class="inner" id="fSaldo">
-        <p class="hint">Compara o dinheiro nas contas com o esperado: o saldo do início do mês (ou o que ficou do mês passado), mais as entradas, menos os gastos à vista e as contas pagas. Compra no crédito só sai da conta quando a fatura é paga. Sem saldo informado e sem mês anterior para continuar, parte da soma dos limites.</p>
+        <p class="hint">Compara o dinheiro nas contas com o esperado: o saldo do início do mês (ou o que ficou do mês passado), mais as entradas, menos os gastos à vista e as contas pagas. Compra no crédito só sai da conta quando a fatura é paga. Sem nenhum saldo informado (neste mês ou num mês anterior), parte da soma dos limites.</p>
         <div class="row">
           <label>Saldo no início do mês (opcional)<input id="sInicial" inputmode="decimal" placeholder="Usa a soma dos limites"></label>
           <label>Saldo agora (pode somar: 10,64 + 490,32)<input id="sAgora" inputmode="decimal" placeholder="0,00"></label>
@@ -2498,26 +2498,31 @@ function previewGasto(){
 /* 2.2: o dinheiro na conta no mês k (parte 5 do desenho), o mesmo para o Início e para o "Conferir com o saldo real":
    ponto de partida (saldo inicial de k; sem ele, o fim do mês anterior; sem nada antes, 0) + entradas do mês
    + partes de terceiros marcadas como recebidas na fatura de k − gastos à vista lançados à mão até hoje
-   − contas pagas (de qualquer mês) com data de pagamento em k − contas de k consideradas pagas.
-   depois = agora − contas de k a pagar ou atrasadas. fim (o ponto de partida do mês seguinte) = tudo do mês, com as contas a pagar
-   saindo no vencimento; a atrasada só sai no mês em que for paga. null se nenhum mês até k tem entradas nem saldo inicial.
+   − contas pagas (de qualquer mês) com data de pagamento em k até hoje − contas de k consideradas pagas.
+   fim (o ponto de partida do mês seguinte) = tudo do mês, com as contas a pagar saindo no vencimento; a atrasada só sai no mês em que for paga.
+   depois = fim − as atrasadas ainda não pagas (de k e dos meses anteriores). raiz = 'saldo' se a cadeia começou num saldo informado,
+   'zero' se começou do zero. null se nenhum mês até k tem entradas nem saldo inicial.
    O resultado fica guardado por mês até o próximo persist, a troca do estado inteiro (importar, apagar) ou a virada do dia. */
 var NC = null; // var: persist pode rodar antes desta linha na abertura
 function naContaLimpa(){ NC = null; }
 function naContaCache(){
   const dia = today();
   if (NC && NC.S === S && NC.dia === dia) return NC;
-  // contas marcadas como pagas, agrupadas pelo mês do pagamento (a fatura de março paga em abril sai de abril)
-  const pag = Object.create(null);
+  // contas marcadas como pagas, agrupadas pelo mês do pagamento (a fatura de março paga em abril sai de abril),
+  // e as atrasadas ("ainda não paguei"), com o mês da conta: ainda vão sair da conta
+  const pag = Object.create(null), atr = [];
   Object.keys(S.meses).forEach(j => {
     const mc = S.meses[j] && S.meses[j].contas;
-    if (!mc || !Object.values(mc).some(v => v && v.pago)) return;
-    contasDoMes(j).forEach(c => { if (c.estado === 'paga') { const km = monthOf(c.pagoEm); (pag[km] = pag[km] || []).push(c); } });
+    if (!mc || !Object.values(mc).some(v => v && (v.pago || v.pago === false))) return;
+    contasDoMes(j).forEach(c => {
+      if (c.estado === 'paga') { const km = monthOf(c.pagoEm); (pag[km] = pag[km] || []).push(c); }
+      else if (c.estado === 'atrasada') atr.push({ k: j, valor: c.valor });
+    });
   });
-  return NC = { S, dia, pag, meses: Object.create(null) };
+  return NC = { S, dia, pag, atr, meses: Object.create(null) };
 }
-/* o que sai da conta no mês k: gastos à vista lançados à mão (até hoje e no mês todo; o fixo que é conta do mês sai pela conta),
-   contas pagas no mês, contas a pagar e atrasadas de k */
+/* o que sai da conta no mês k: gastos à vista lançados à mão (até hoje e depois de hoje; o fixo que é conta do mês sai pela conta),
+   contas pagas no mês (até hoje e com data depois de hoje), contas a pagar de k e atrasadas de k e dos meses anteriores */
 function saidasDoMes(k, C){
   const hoje = today(), contas = contasDoMes(k), ehConta = new Set(contas.map(c => c.id));
   let avHoje = 0, avMes = 0;
@@ -2525,19 +2530,23 @@ function saidasDoMes(k, C){
     if (g.forma === 'Crédito' || (g.fixoId && ehConta.has('f:' + g.fixoId))) return;
     avMes += g.valor; if ((g.data || '') <= hoje) avHoje += g.valor;
   });
-  const soma = (l, f) => l.reduce((a, c) => a + f(c), 0);
-  const pagas = soma(C.pag[k] || [], c => c.valorPago) + soma(contas.filter(c => c.estado === 'considerada'), c => c.valor);
+  const soma = (l, f) => l.reduce((a, c) => a + f(c), 0), pg = C.pag[k] || [];
+  const consideradas = soma(contas.filter(c => c.estado === 'considerada'), c => c.valor);
+  const pagasHoje = soma(pg.filter(c => c.pagoEm <= hoje), c => c.valorPago) + consideradas, pagasDepois = soma(pg.filter(c => c.pagoEm > hoje), c => c.valorPago);
   const apagar = soma(contas.filter(c => c.estado === 'apagar'), c => c.valor), atrasadas = soma(contas.filter(c => c.estado === 'atrasada'), c => c.valor);
-  return { avHoje, avMes, pagas, apagar, atrasadas };
+  const atrasAntes = soma(C.atr.filter(a => a.k < k), a => a.valor);
+  return { avHoje, avMes, pagasHoje, pagasDepois, pagas: pagasHoje + pagasDepois, apagar, atrasadas, atrasAntes };
 }
 function naContaMes(k, ant, C){
   const m = S.meses[k] || {}, temSaldo = Number.isFinite(m.saldoInicial), s = saidasDoMes(k, C);
   const inicio = temSaldo ? m.saldoInicial : ant ? ant.fim : 0;
   let rec = 0; // a parte de cada pessoa na fatura de k, se marcada como recebida
   fatura(k).itens.forEach(i => partesDe(i.c).forEach(x => { if (x.p && recebeu(k, x.p)) rec += x.v; }));
-  const base = inicio + totalEntradas(k) + rec, agora = r2(base - s.avHoje - s.pagas);
+  const base = inicio + totalEntradas(k) + rec, agora = r2(base - s.avHoje - s.pagasHoje);
+  const fim = r2(base - s.avMes - s.pagas - s.apagar); // a atrasada não sai do fim: sai no mês em que for paga
   const origem = temSaldo ? 'saldo' : ant ? 'anterior' : 'zero';
-  return { agora, depois: r2(agora - s.apagar - s.atrasadas), fim: r2(base - s.avMes - s.pagas - s.apagar), origem, de: origem === 'anterior' ? addMonths(k, -1) : k };
+  // depois = o fim do mês menos o que ainda está atrasado (deste mês e dos anteriores): o que sobra quando tudo for pago
+  return { agora, depois: r2(fim - s.atrasadas - s.atrasAntes), fim, origem, raiz: temSaldo ? 'saldo' : ant ? ant.raiz : 'zero', de: origem === 'anterior' ? addMonths(k, -1) : k };
 }
 function naConta(k){
   const C = naContaCache();
@@ -2554,10 +2563,10 @@ function renderSaldo(){
   const k = UI.mes, out = $('sOut');
   const agora = parseNum($('sAgora').value);
   if (!Number.isFinite(agora)) { out.innerHTML = ''; return; }
-  // 2.2: com saldo informado aqui ou um mês antes com ponto de partida, vale o "na conta";
-  // sem isso, a soma dos limites menos o que já saiu (gastos à vista e contas pagas)
+  // 2.2: com um saldo informado neste mês ou de onde a conta continua, vale o "na conta";
+  // sem isso (a conta começou do zero, ou não há ponto de partida), a soma dos limites menos o que já saiu (gastos à vista e contas pagas)
   const nc = naConta(k), s = saidasDoMes(k, naContaCache());
-  const esperado = nc && nc.origem !== 'zero' ? nc.agora : r2(resumoMes(k).limite - s.avHoje - s.pagas), dif = r2(esperado - agora);
+  const esperado = nc && nc.raiz === 'saldo' ? nc.agora : r2(resumoMes(k).limite - s.avHoje - s.pagasHoje), dif = r2(esperado - agora);
   const cxOpts = S.caixinhas.map(c => `<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join('');
   out.innerHTML = `<div class="out">
       <div class="r"><span>Esperado na conta</span><span class="num">${fmt(esperado)}</span></div>
@@ -2821,9 +2830,11 @@ function contasDoMes(k){
     const valor = r2(F.itens.filter(i => i.c.cartao === ct.id).reduce((a, i) => a + i.valor, 0));
     if (valor > 0) monta('c:' + ct.id, 'fatura', 'Fatura ' + ct.nome, valor, dia(ct.vence || 10));
   });
+  const gs = gastos(k);
   S.fixos.forEach(f => {
     if (f.forma === 'Crédito' || !(f.desde <= k) || (f.pulados || []).includes(k)) return;
-    monta('f:' + f.id, 'fixo', f.desc, f.valor, dia(f.dia));
+    const g = gs.find(x => x.fixoId === f.id); // o gasto do mês pode ter sido corrigido (conta de luz que veio maior): vale o valor dele
+    monta('f:' + f.id, 'fixo', f.desc, g ? g.valor : f.valor, dia(f.dia));
   });
   return r.sort((a, b) => a.vence < b.vence ? -1 : a.vence > b.vence ? 1 : 0);
 }
