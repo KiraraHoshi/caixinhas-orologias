@@ -2315,7 +2315,7 @@ function confirmarImport(o){
   const ng = Object.values(o.meses && typeof o.meses === 'object' ? o.meses : {}).reduce((a,m)=>a+n(m && m.gastos),0);
   $('impConfirm').innerHTML = `<div class="banner"><span>Backup com ${ng} gastos, ${n(o.compras)} compras e ${n(o.metas)} metas. Importar substitui tudo o que está aqui.</span><span class="btns"><button class="primary" type="button" data-act="imp-ok">Substituir</button><button class="ghost" type="button" data-act="imp-no">Cancelar</button></span></div>`;
 }
-const UI = { mes: thisMonth(), cart: thisMonth(), armed: null, armedT: null, editMeta: null, editC: null, editP: null, pCor: null, pRasc: null, ren: null, calc: 'liq', cxDraft: null, imp: null, editG: null, onb: 0, onbVals: null, onbReplay: false, onbCx: null, cxMoves: {}, cxPend: null, arrH: {}, arrVer: false, limLigar: false };
+const UI = { mes: thisMonth(), cart: thisMonth(), armed: null, armedT: null, editMeta: null, editC: null, editP: null, pCor: null, pRasc: null, ren: null, calc: 'liq', cxDraft: null, imp: null, editG: null, onb: 0, onbVals: null, onbReplay: false, onbCx: null, cxMoves: {}, cxSoma: [], cxPend: null, arrH: {}, arrVer: false, limLigar: false };
 
 /* ---------- Armazenamento: tudo fica neste aparelho ---------- */
 function setSync(state, txt){ $('sync').dataset.s = state; $('syncTxt').textContent = txt; $('sync').title = txt; }
@@ -3926,6 +3926,21 @@ function contaDependentes(id){
   // 2.2: as compras no cartão também pesam na caixinha: vão junto (senão ficariam numa caixinha que não existe mais)
   return { g, f: S.fixos.filter(x => alvoFinal(x.caixinha) === id).length, c: S.compras.filter(x => typeof x.caixinha === 'string' && x.caixinha && alvoFinal(x.caixinha) === id).length };
 }
+/* 2.3: caixinha apagada leva a fatia para o destino (se a pessoa deixou "Somar") ou a fatia some (o dinheiro vira "Sem caixinha").
+   Só mexe onde já há fatias guardadas (padrão e meses); sem o modo, nada. A ordem das trocas vale, para caixinha movida mais de uma vez. */
+function fatiasAoApagar(ids){
+  const ap = new Set(S.caixinhas.map(c => c.id).filter(id => !ids.has(id)));
+  if (!ap.size) return;
+  const ajusta = f => {
+    if (!ehObj(f)) return f;
+    const r = Object.assign({}, f);
+    UI.cxSoma.forEach(m => { if (!(m.de in r)) return; if (m.soma && typeof r[m.de] === 'number') r[m.para] = (typeof r[m.para] === 'number' ? r[m.para] : 0) + r[m.de]; delete r[m.de]; });
+    ap.forEach(id => { delete r[id]; });
+    return fatiasLimpas(r);
+  };
+  if ('fatias' in S) S.fatias = ajusta(S.fatias);
+  Object.values(S.meses).forEach(m => { if (ehObj(m) && 'fatias' in m) m.fatias = ajusta(m.fatias); });
+}
 function painelMover(c, idx){
   const n = contaDependentes(c.id), outros = UI.cxDraft.filter(x => x.id !== c.id);
   const ps = [[n.g, 'gasto', 'gastos'], [n.f, 'gasto fixo', 'gastos fixos'], [n.c, 'compra no cartão', 'compras no cartão']].filter(x => x[0]).map(([q, um, varios]) => q + ' ' + (q === 1 ? um : varios));
@@ -3987,7 +4002,7 @@ function renderLembretes(){
 function renderAjustes(){
   renderLembretes();
   const busy = $('v-ajustes').contains(document.activeElement) && document.activeElement.tagName === 'INPUT';
-  if (!UI.cxDraft) { UI.cxDraft = clone(S.caixinhas).map(c => Object.assign(c, { limite: numOr(S.limitesPadrao[c.id], 0) })); UI.cxMoves = {}; UI.cxPend = null; }
+  if (!UI.cxDraft) { UI.cxDraft = clone(S.caixinhas).map(c => Object.assign(c, { limite: numOr(S.limitesPadrao[c.id], 0) })); UI.cxMoves = {}; UI.cxSoma = []; UI.cxPend = null; }
   if (!busy) {
     $('cxList').innerHTML = UI.cxDraft.map((c, idx) => `<div class="cx-row">
       <div class="row tight">
@@ -4382,6 +4397,7 @@ document.addEventListener('click', e => {
       const i = +b.dataset.i, c = UI.cxDraft[i], dest = $('cxmv') && $('cxmv').value, t = UI.cxDraft.find(x => x.id === dest);
       if (!c || !t) break;
       if ($('cxmvLim') && $('cxmvLim').checked) t.limite = numStr(r2(numOr(t.limite, 0) + numOr(c.limite, 0)));
+      UI.cxSoma.push({ de: c.id, para: t.id, soma: !!($('cxmvLim') && $('cxmvLim').checked) }); // 2.3: a fatia segue o limite ao salvar
       UI.cxMoves[c.id] = t.id; UI.cxDraft.splice(i, 1); UI.cxPend = null; renderAjustes();
       toast(`Removida. Os gastos vão para “${t.nome}” ao salvar.`); break;
     }
@@ -4397,6 +4413,7 @@ document.addEventListener('click', e => {
       Object.values(S.meses).forEach(m => (m.gastos || []).forEach(g => { if (!ids.has(g.caixinha)) { const t = dest(g.caixinha); if (t !== g.caixinha) { g.caixinha = t; movidos++; } } }));
       S.fixos.forEach(f => { if (!ids.has(f.caixinha)) { const t = dest(f.caixinha); if (t !== f.caixinha) { f.caixinha = t; movidos++; } } });
       S.compras.forEach(c => { if (typeof c.caixinha === 'string' && c.caixinha && !ids.has(c.caixinha)) { const t = dest(c.caixinha); if (t !== c.caixinha) { c.caixinha = t; movidos++; } } }); // 2.2: a compra vai junto
+      fatiasAoApagar(ids); // 2.3
       const lp = {}; UI.cxDraft.forEach(c => { c.nome = (c.nome || '').trim() || 'Sem nome'; lp[c.id] = numOr(c.limite, 0); });
       S.caixinhas = UI.cxDraft.map(c => ({ id: c.id, nome: c.nome, cor: corOk(c.cor).toUpperCase(), ajuda: c.ajuda || '', icone: iconeDe(c) })); S.limitesPadrao = lp;
       UI.cxDraft = null; if (movidos) persistAll([]); else persist({ estado: true });

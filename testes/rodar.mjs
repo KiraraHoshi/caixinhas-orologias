@@ -5438,6 +5438,40 @@ Object.assign(TESTES, {
     igual(s.meses["2027-01"].renda, 1234, "mês antes do novo rendaDesde não é tocado");
   },
 });
+// 2.3 T4: as fatias acompanham as caixinhas novas e as apagadas
+const GASTOT4 = (cx, k) => ({ id: "g" + cx + k, valor: 10, descricao: "x", caixinha: cx, forma: "Pix", data: k + "-02" });
+const apagarC23 = async (p, somar) => {
+  await p.aba("ajustes");
+  await p.clicar('[data-act="cx-del"][data-i="2"]'); await p.clicar('[data-act="cx-del"][data-i="2"]');
+  await escolher(p, "#cxmv", "a");
+  if (!somar) await p.avaliar(() => { document.querySelector("#cxmvLim").checked = false; });
+  await p.clicar('[data-act="cx-move-ok"]'); await p.clicar('[data-act="cx-save"]');
+  await p.recarregar();
+};
+Object.assign(TESTES, {
+  "2.3: caixinha nova entra com 0%": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, RENDAT23());
+    await p.aba("ajustes"); await p.clicar('[data-act="cx-add"]'); await p.clicar('[data-act="cx-save"]');
+    const s = await guardado(p);
+    igual(s.caixinhas.length, 4, "a caixinha nova foi salva");
+    igual(canon(s.fatias), canon({ a: 50, b: 30, c: 20 }), "nenhuma chave nova nas fatias");
+    await abrirLimites(p);
+    certo(await p.avaliar(() => [...document.querySelectorAll("#limInputs input[data-pct]")].some((i) => i.value === "0" || i.value === "")), "a nova mostra 0%");
+  },
+  "2.3: apagar caixinha soma a fatia no destino": async (p) => {
+    for (const somar of [true, false]) {
+      await fixarHoje(p, "2027-03-10");
+      await comPessoas(p, RENDAT23({ meses: { "2027-03": { gastos: [GASTOT4("c", "2027-03")] }, "2027-02": { gastos: [], fatias: { a: 60, c: 40 } }, "2027-01": { gastos: [], fatias: { a: 100 } } } }));
+      await apagarC23(p, somar);
+      const s = await guardado(p);
+      igual(s.caixinhas.map((c) => c.id).join(","), "a,b", "a caixinha saiu");
+      igual(canon(s.fatias), canon(somar ? { a: 70, b: 30 } : { a: 50, b: 30 }), "fatias padrão, somar=" + somar);
+      igual(canon(s.meses["2027-02"].fatias), canon(somar ? { a: 100 } : { a: 60 }), "fatias de fevereiro, somar=" + somar);
+      igual(canon(s.meses["2027-01"].fatias), canon({ a: 100 }), "janeiro, sem a apagada, não muda");
+    }
+  },
+});
 const srv = await servir();
 const base = `http://127.0.0.1:${srv.address().port}`;
 let cr;
