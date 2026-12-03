@@ -1949,7 +1949,7 @@ function contasLimpas(o){
   });
   return r;
 }
-/* 2.3: renda (número >= 0, até 2 casas) e fatias ({ idDaCaixinha: 0 a 100 }). Texto numérico vira número; o que não serve sai. */
+/* 2.3: renda (número >= 0, até 2 casas) e fatias ({ idDaCaixinha: 0 a 100, até 2 casas }). Texto numérico vira número; o que não serve sai. */
 function rendaLimpa(v){
   const n = typeof v === 'string' ? parseNum(v) : v;
   return typeof n === 'number' && Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : undefined;
@@ -1957,7 +1957,7 @@ function rendaLimpa(v){
 function fatiasLimpas(o){
   if (!ehObj(o)) return undefined;
   const r = {};
-  Object.keys(o).forEach(k => { if (k === '__proto__') return; const n = typeof o[k] === 'string' ? parseNum(o[k]) : o[k]; if (typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= 100) r[k] = n; });
+  Object.keys(o).forEach(k => { if (k === '__proto__') return; let n = typeof o[k] === 'string' ? parseNum(o[k]) : o[k]; if (typeof n !== 'number' || !Number.isFinite(n)) return; n = Math.round(n * 100) / 100 || 0; if (n >= 0 && n <= 100) r[k] = n; });
   return r;
 }
 function normalize(o){
@@ -2318,7 +2318,14 @@ function hasData(s){ return Object.values(s.meses).some(m => (m.gastos||[]).leng
 /* ---------- Regras do mês ---------- */
 /* 2.3: a renda dividida em fatias vale do mês rendaDesde em diante */
 function modoRenda(k){ return typeof S.renda === 'number' && !!S.rendaDesde && k >= S.rendaDesde; }
-function limites(k){ return Object.assign({}, S.limitesPadrao, (S.meses[k] && S.meses[k].limites) || {}); }
+/* Com o modo, os limites saem do plano (fixos + fatia de cada caixinha, mais as contas de caixinhas que não existem); sem ele, os digitados */
+function limites(k){
+  if (!modoRenda(k)) return Object.assign({}, S.limitesPadrao, (S.meses[k] && S.meses[k].limites) || {});
+  const P = planoRenda(k), F = fixosDoMes(k), r = {};
+  Object.keys(P.por).forEach(id => { r[id] = P.por[id].limite; });
+  Object.keys(F.por).forEach(id => { if (!(id in P.por) && id !== '__proto__') r[id] = F.por[id]; });
+  return r;
+}
 function gastos(k){ return (S.meses[k] && S.meses[k].gastos) || []; }
 function entradas(k){ return (S.meses[k] && S.meses[k].entradas) || []; }
 function totalEntradas(k){ return r2(entradas(k).reduce((a,e) => a + e.valor, 0)); }
@@ -2341,16 +2348,55 @@ function aplicarFixos(){
   });
   if (mudados.size) persist({ meses: [...mudados] });
 }
+/* 2.3: a conta da renda. Renda do mês − contas fixas do mês = "para dividir", repartido em fatias (porcentagens) por caixinha.
+   Renda e fatias "só este mês" valem só no mês delas (o mapa de fatias do mês substitui o padrão inteiro). */
+function rendaDoMes(k){ const m = S.meses[k]; return m && typeof m.renda === 'number' ? m.renda : S.renda; }
+function fatiasDoMes(k){ const m = S.meses[k]; return m && m.fatias ? m.fatias : (S.fatias || {}); }
+/* Contas fixas do mês, por caixinha. Vale o gasto lançado pelo fixo no mês (valor corrigido, caixinha trocada); sem ele, o valor do fixo.
+   Mesma regra de mês de aplicarFixos (a partir de "desde", menos os pulados). Gasto de um fixo que já foi apagado continua contando. */
+function fixosDoMes(k){
+  const por = Object.create(null), gs = gastos(k), soma = (id, v) => { por[id] = (por[id] || 0) + v; };
+  S.fixos.forEach(f => {
+    if (!MES_RE.test(f.desde || '') || f.desde > k || (f.pulados || []).includes(k)) return;
+    const lanc = gs.filter(g => g.fixoId === f.id);
+    if (lanc.length) lanc.forEach(g => soma(g.caixinha, g.valor)); else soma(f.caixinha, f.valor);
+  });
+  gs.forEach(g => { if (g.fixoId && !S.fixos.some(f => f.id === g.fixoId)) soma(g.caixinha, g.valor); });
+  let total = 0; Object.keys(por).forEach(id => { por[id] = r2(por[id]); total += por[id]; });
+  return { total: r2(total), por };
+}
+/* Fatias em centavos, para baixo; os centavos que sobram e o que as fatias não somam até 100% ficam em "livre" (sem caixinha).
+   Só as caixinhas que existem levam fatia. Fatias somando mais de 100% (só vindo de backup) não passam do "para dividir". */
+function planoRenda(k){
+  const renda = numOr(rendaDoMes(k), 0), fat = fatiasDoMes(k), F = fixosDoMes(k), fixos = F.total;
+  const paraDividir = r2(Math.max(0, renda - fixos)), falta = r2(Math.max(0, fixos - renda)), cents = Math.round(paraDividir * 100);
+  const por = Object.create(null), ids = new Set(); let usados = 0;
+  S.caixinhas.forEach(c => {
+    ids.add(c.id);
+    const pct = Object.prototype.hasOwnProperty.call(fat, c.id) ? Math.min(100, Math.max(0, numOr(fat[c.id], 0))) : 0;
+    const fc = Math.min(Math.floor(cents * pct / 100 + 1e-9), cents - usados); usados += fc;
+    const fx = F.por[c.id] || 0, fatia = fc / 100;
+    por[c.id] = { pct, fatia, fixos: fx, limite: r2(fx + fatia) };
+  });
+  const contasSemCx = r2(Object.keys(F.por).filter(id => !ids.has(id)).reduce((a, id) => a + F.por[id], 0));
+  return { renda, fixos, paraDividir, falta, livre: (cents - usados) / 100, contasSemCx, por };
+}
 function cx(id){ return S.caixinhas.find(c => c.id === id) || { id, nome: 'Sem caixinha', cor: '#6F6887', ajuda: '' }; }
 function resumoMes(k){
-  const lim = limites(k), gs = gastos(k);
+  const lim = limites(k), gs = gastos(k), modo = modoRenda(k);
+  // só no modo: sem ele, um limite guardado para uma caixinha apagada (S.meses[k].limites) mudaria o total de meses antigos
+  const limDe = id => modo && Object.prototype.hasOwnProperty.call(lim, id) ? numOr(lim[id], 0) : 0;
   const por = Object.create(null); // sem protótipo: uma caixinha "__proto__" vinda de um backup não grava em Object.prototype
   S.caixinhas.forEach(c => por[c.id] = { limite: numOr(lim[c.id], 0), gasto: 0 });
-  gs.forEach(g => { if (!por[g.caixinha]) por[g.caixinha] = { limite: 0, gasto: 0 }; por[g.caixinha].gasto += g.valor; });
-  parcelasDoMes(k).forEach(i => { if (!por[i.caixinha]) por[i.caixinha] = { limite: 0, gasto: 0 }; por[i.caixinha].gasto += i.eu; }); // 2.2: a sua parte da parcela pesa na caixinha
+  // linha de uma caixinha que não existe mais: no modo da renda, o limite dela é o das contas fixas dela (limites(k) traz)
+  gs.forEach(g => { if (!por[g.caixinha]) por[g.caixinha] = { limite: limDe(g.caixinha), gasto: 0 }; por[g.caixinha].gasto += g.valor; });
+  parcelasDoMes(k).forEach(i => { if (!por[i.caixinha]) por[i.caixinha] = { limite: limDe(i.caixinha), gasto: 0 }; por[i.caixinha].gasto += i.eu; }); // 2.2: a sua parte da parcela pesa na caixinha
   let limite = 0, gasto = 0;
   Object.values(por).forEach(p => { p.gasto = r2(p.gasto); p.sobra = r2(p.limite - p.gasto); limite += p.limite; gasto += p.gasto; });
-  return { por, limite: r2(limite), gasto: r2(gasto), sobra: r2(limite - gasto) };
+  if (!modo) return { por, limite: r2(limite), gasto: r2(gasto), sobra: r2(limite - gasto), livre: 0, renda: null };
+  // 2.3 (Decisão 5): com o modo, o total do mês é a renda; o que ficou sem caixinha conta como sobra
+  const P = planoRenda(k);
+  return { por, limite: P.renda, gasto: r2(gasto), sobra: r2(P.renda - gasto), livre: P.livre, renda: P.renda };
 }
 function ensureMes(k){ if (!S.meses[k]) S.meses[k] = { gastos: [] }; if (!S.meses[k].gastos) S.meses[k].gastos = []; return S.meses[k]; }
 function status(p){
@@ -5595,7 +5641,7 @@ if (!window.Capacitor && 'serviceWorker' in navigator && /^https?:$/.test(locati
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 /* gancho de teste: só existe no navegador automatizado dos testes (navigator.webdriver); no app e no site de quem usa, não */
-if (navigator.webdriver) window.__cx = { modoRenda, contasDoMes, marcarConta, limparConta, contasNovasConsideradas, avisoContasOk, naConta, pendenciasArrumar, aVencer };
+if (navigator.webdriver) window.__cx = { modoRenda, rendaDoMes, fatiasDoMes, fixosDoMes, planoRenda, limites, resumoMes, contasDoMes, marcarConta, limparConta, contasNovasConsideradas, avisoContasOk, naConta, pendenciasArrumar, aVencer };
 })();
 </script>
 </body></html>
