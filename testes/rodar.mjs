@@ -3773,6 +3773,71 @@ Object.assign(TESTES, {
   },
 });
 
+/* 2.2 (tarefa 4): contas do mês, lidas pelo gancho de teste window.__cx (só leitura/gravação das marcas) */
+const FIXO22 = (extra = {}) => Object.assign({ id: "f1", desc: "Aluguel", valor: 1000, caixinha: "a", forma: "Pix", dia: 5, desde: "2027-01", pulados: [] }, extra);
+const contasDe = (p, k = "2027-03") => p.avaliar((k) => JSON.parse(JSON.stringify(window.__cx.contasDoMes(k))), k);
+const baseContas = (extra = {}) => Object.assign({ cartaoNoPlanoDesde: "2027-03", fixos: [FIXO22()], compras: [COMPRA22()] }, extra);
+const doTipo = (l, id) => l.find((c) => c.id === id);
+Object.assign(TESTES, {
+  "2.2: conta vencida sem marca é considerada paga": async (p) => {
+    await fixarHoje(p, "2027-03-06");
+    await comPessoas(p, baseContas());
+    const l = await contasDe(p), al = doTipo(l, "f:f1"), ft = doTipo(l, "c:k1");
+    igual(al.estado, "considerada", "Aluguel venceu dia 5"); igual(al.pagoEm, "2027-03-05", "pagoEm"); igual(al.vence, "2027-03-05", "vence");
+    igual(ft.estado, "apagar", "a fatura vence dia 10"); igual(ft.valor, 100, "valor da fatura"); igual(ft.pagoEm, null, "fatura sem pagoEm");
+    igual(JSON.stringify(l.map((c) => c.vence)), JSON.stringify(["2027-03-05", "2027-03-10"]), "ordem por vencimento");
+  },
+  "2.2: ainda não paguei vira atrasada": async (p) => {
+    await fixarHoje(p, "2027-03-06");
+    await comPessoas(p, baseContas());
+    await p.avaliar(() => window.__cx.marcarConta("2027-03", "f:f1", { pago: false }));
+    igual(doTipo(await contasDe(p), "f:f1").estado, "atrasada", "marcada como não paga");
+    igual(JSON.stringify((await guardado(p)).meses["2027-03"].contas["f:f1"]), JSON.stringify({ pago: false }), "gravada");
+    await p.avaliar(() => window.__cx.limparConta("2027-03", "f:f1"));
+    igual(doTipo(await contasDe(p), "f:f1").estado, "considerada", "desfazer volta a considerada");
+    // a marca antes do vencimento não vira atrasada
+    await p.avaliar(() => window.__cx.marcarConta("2027-03", "c:k1", { pago: false }));
+    igual(doTipo(await contasDe(p), "c:k1").estado, "apagar", "ainda não venceu");
+  },
+  "2.2: fatura paga com valor menor mostra quanto faltou": async (p) => {
+    await fixarHoje(p, "2027-03-06");
+    await comPessoas(p, baseContas());
+    await p.avaliar(() => window.__cx.marcarConta("2027-03", "c:k1", { pago: "2027-03-06", valor: 80 }));
+    const ft = doTipo(await contasDe(p), "c:k1");
+    igual(ft.estado, "paga", "estado"); igual(ft.valorPago, 80, "valorPago"); igual(ft.valor, 100, "valor"); igual(ft.pagoEm, "2027-03-06", "pagoEm");
+  },
+  "2.2: fatura zerada não é conta": async (p) => {
+    await fixarHoje(p, "2027-03-06");
+    await comPessoas(p, baseContas());
+    certo(!doTipo(await contasDe(p, "2027-06"), "c:k1"), "junho não tem parcela: sem fatura");
+    certo(!!doTipo(await contasDe(p, "2027-05"), "c:k1"), "maio ainda tem");
+  },
+  "2.2: fixo pulado ou removido some das contas": async (p) => {
+    await fixarHoje(p, "2027-03-06");
+    await comPessoas(p, baseContas());
+    await p.avaliar(() => window.__cx.marcarConta("2027-03", "f:f1", { pago: "2027-03-05" }));
+    await p.avaliar(() => { const s = JSON.parse(localStorage.getItem("caixinhas-orologia-v1")); s.fixos[0].pulados = ["2027-03"]; localStorage.setItem("caixinhas-orologia-v1", JSON.stringify(s)); });
+    await p.recarregar();
+    certo(!doTipo(await contasDe(p), "f:f1"), "fixo pulado some");
+    await p.avaliar(() => { const s = JSON.parse(localStorage.getItem("caixinhas-orologia-v1")); s.fixos = []; localStorage.setItem("caixinhas-orologia-v1", JSON.stringify(s)); });
+    await p.recarregar();
+    certo(!doTipo(await contasDe(p), "f:f1"), "fixo removido some");
+    certo(!!(await guardado(p)).meses["2027-03"].contas["f:f1"], "a marca gravada antes não é apagada");
+  },
+  "2.2: fixo no crédito não é conta": async (p) => {
+    await fixarHoje(p, "2027-03-06");
+    await comPessoas(p, baseContas({ fixos: [FIXO22({ forma: "Crédito" })] }));
+    certo(!doTipo(await contasDe(p), "f:f1"), "fixo no crédito");
+  },
+  "2.2: contas novas consideradas pagas": async (p) => {
+    await fixarHoje(p, "2027-03-06");
+    await comPessoas(p, baseContas());
+    igual(JSON.stringify((await p.avaliar(() => window.__cx.contasNovasConsideradas())).map((c) => c.vence)), JSON.stringify(["2027-02-05", "2027-03-05"]), "sem aviso anterior: o mês passado e o atual");
+    await p.avaliar(() => window.__cx.avisoContasOk());
+    igual((await guardado(p)).avisoContas, "2027-03-06", "o Ok grava a data de hoje");
+    igual((await p.avaliar(() => window.__cx.contasNovasConsideradas())).length, 0, "depois do Ok não há novas");
+  },
+});
 const srv = await servir();
 const base = `http://127.0.0.1:${srv.address().port}`;
 let cr;

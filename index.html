@@ -2747,6 +2747,50 @@ function aVencer(dias, de){
   }
   return saida;
 }
+/* 2.2: as contas do mês k, uma lista só: a fatura de cada cartão (se não for zero) e os fixos à vista ativos no mês.
+   id = a chave da marca ("c:<cartão>" ou "f:<fixo>"). Estado: marca { pago: data } -> paga; { pago: false } -> atrasada (se já venceu) ou a pagar;
+   sem marca -> considerada paga no dia do vencimento (se já venceu) ou a pagar. Marca de conta que não existe mais é ignorada (e fica guardada). */
+function contasDoMes(k){
+  const hoje = today(), marcas = (S.meses[k] && S.meses[k].contas) || {}, ult = daysInMonth(k), r = [];
+  const dia = x => k + '-' + pad(Math.min(ult, Math.max(1, x || 1)));
+  const monta = (id, tipo, nome, valor, vence) => {
+    const m = Object.prototype.hasOwnProperty.call(marcas, id) ? marcas[id] : null;
+    let estado, pagoEm = null, valorPago = null;
+    if (m && m.pago) { estado = 'paga'; pagoEm = m.pago; valorPago = m.valor > 0 ? m.valor : valor; }
+    else if (m) estado = vence < hoje ? 'atrasada' : 'apagar';
+    else if (vence < hoje) { estado = 'considerada'; pagoEm = vence; }
+    else estado = 'apagar';
+    r.push({ id, tipo, nome, valor, vence, estado, pagoEm, valorPago });
+  };
+  const F = fatura(k);
+  S.cartoes.forEach(ct => {
+    const valor = r2(F.itens.filter(i => i.c.cartao === ct.id).reduce((a, i) => a + i.valor, 0));
+    if (valor > 0) monta('c:' + ct.id, 'fatura', 'Fatura ' + ct.nome, valor, dia(ct.vence || 10));
+  });
+  S.fixos.forEach(f => {
+    if (f.forma === 'Crédito' || !(f.desde <= k) || (f.pulados || []).includes(k)) return;
+    monta('f:' + f.id, 'fixo', f.desc, f.valor, dia(f.dia));
+  });
+  return r.sort((a, b) => a.vence < b.vence ? -1 : a.vence > b.vence ? 1 : 0);
+}
+function marcarConta(k, id, o){
+  const m = ensureMes(k); if (!m.contas) m.contas = Object.create(null);
+  const v = { pago: o.pago === false ? false : o.pago };
+  if (o.pago && o.valor > 0) v.valor = r2(o.valor);
+  m.contas[id] = v;
+  persist({ meses: [k] });
+}
+function limparConta(k, id){
+  const m = S.meses[k]; if (!m || !m.contas || !(id in m.contas)) return;
+  delete m.contas[id];
+  persist({ meses: [k] });
+}
+/* as consideradas pagas do mês atual e do anterior que o aviso ainda não mostrou (todas, se nunca houve aviso) */
+function contasNovasConsideradas(){
+  const cur = thisMonth();
+  return [addMonths(cur, -1), cur].flatMap(contasDoMes).filter(c => c.estado === 'considerada' && (!S.avisoContas || c.vence > S.avisoContas));
+}
+function avisoContasOk(){ S.avisoContas = today(); persist(); }
 const quandoTxt = n => n === 0 ? 'hoje' : n === 1 ? 'amanhã' : 'em ' + n + ' dias';
 function faturaDefault(dataIso, cartao){
   if (!dataIso || !cartao) return addMonths(thisMonth(), 1);
@@ -4908,6 +4952,8 @@ mandarWidget(); ouvirWidget(); // no app: valores frescos para o widget (o mês 
 if (!window.Capacitor && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol) && document.querySelector('link[rel="manifest"]')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
+/* gancho de teste (só os testes usam): as contas do mês, para a tela da T6 e os testes conferirem */
+window.__cx = { contasDoMes, marcarConta, limparConta, contasNovasConsideradas, avisoContasOk };
 })();
 </script>
 </body></html>
