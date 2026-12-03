@@ -13,6 +13,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # o teste da 2.1 lê o index.html do commit 0bad2d6
 
       - uses: actions/setup-node@v5
         with:

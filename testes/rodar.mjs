@@ -3524,12 +3524,14 @@ Object.assign(TESTES, {
   "2.2: a 2.1 lê um backup da 2.2": async (p) => {
     const arq = join(RAIZ, "testes", "tmp-versao-2-1.html");
     const env = { ...process.env }; for (const v of ["GIT_DIR", "GIT_INDEX_FILE", "GIT_WORK_TREE"]) delete env[v];
-    const r = spawnSync("git", ["show", "main:index.html"], { cwd: RAIZ, env, maxBuffer: 64 * 1024 * 1024 });
-    certo(r.status === 0, "git show main:index.html falhou: " + String(r.stderr));
+    const r = spawnSync("git", ["show", "0bad2d6:index.html"], { cwd: RAIZ, env, maxBuffer: 64 * 1024 * 1024 });
+    certo(r.status === 0, "git show 0bad2d6:index.html falhou (o commit da 2.1 precisa existir; no CI, checkout com fetch-depth: 0): " + String(r.stderr));
+    certo(/const VERSION = '2\.1\.\d+'/.test(String(r.stdout)), "o arquivo extraído devia ser a 2.1");
     await writeFile(arq, r.stdout);
     try {
       await p.avaliar(() => { location.href = "/testes/tmp-versao-2-1.html"; }); await p.espera(700);
-      certo(await p.ate(() => document.readyState === "complete" && !!window.TemaCx && !/^\d+\.2\./.test(String(window.VERSION || "")) ), "a 2.1 não abriu");
+      certo(await p.ate(() => location.pathname.endsWith("tmp-versao-2-1.html") && document.readyState === "complete" && !!window.TemaCx), "a 2.1 não abriu");
+      certo(await p.avaliar(() => !!document.querySelector("#fCompra")), "a página devia ser a 2.1 (tem o formulário #fCompra, que a 2.2 tira)");
       const bkp = { onboarded: true, guiaVisto: true, ...LAZER, cartoes: [{ id: "k1", nome: "Nubank", fecha: 1, vence: 10 }],
         compras: [COMPRA22({ data: "2027-03-02" })], cartaoNoPlanoDesde: "2027-03", avisoContas: "2027-03-09",
         meses: { "2027-03": { gastos: [], contas: { "f:a": { pago: "2027-03-05" } } } } };
