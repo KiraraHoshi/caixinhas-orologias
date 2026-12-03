@@ -1941,6 +1941,22 @@ const TESTES = {
     await codigo();
     igual(await folha(), true, "depois do código, a folha abre");
   } },
+  "Android: o toque no widget com o app travado não abre a folha de lançar por cima da folha da caixinha": { nativo: true, fn: async (p) => {
+    await comExemplo(p);
+    const folha = () => p.avaliar(() => !document.querySelector("#folhaGasto").hidden);
+    await p.aba("ajustes/pin"); await p.digitar("#pinNovo", "1234"); await p.digitar("#pinRep", "1234"); await p.clicar('[data-pin="ativar"]'); await p.espera(400);
+    await p.aba("inicio");
+    await p.clicar("#inCx .n-bloco[data-cx]");
+    igual(await abertaCx(p), true, "a folha da caixinha abriu");
+    await p.avaliar(() => document.querySelector('[data-pin="agora"]').click()); await p.espera(300);
+    certo(await p.visivel("#trava"), "o PIN travou o app");
+    await p.avaliar(() => window.__nativo.urlAberta({ url: "caixinhas://lancar" })); await p.espera(300);
+    for (const d of "1234") await p.clicar(`#trava [data-tk="${d}"]`);
+    await p.espera(600);
+    igual(await p.visivel("#trava"), false, "o código destrava");
+    igual(await folha(), false, "a folha de lançar não abre por cima da folha da caixinha");
+    igual(await abertaCx(p), true, "e a folha da caixinha continua aberta");
+  } },
   "Android: os ícones da barra de status seguem o tema (claros no escuro, escuros no claro), desde a abertura": { nativo: true, fn: async (p) => {
     // estilo do plugin SystemBars do Capacitor: "DARK" = ícones claros (para fundo escuro); "LIGHT" = ícones escuros (para fundo claro)
     const ultimo = () => p.avaliar(() => { const b = window.__nativo.barras; return b.length ? b[b.length - 1].style : null; });
@@ -4240,8 +4256,12 @@ Object.assign(TESTES, {
     await p.avaliar(() => window.__cx.marcarConta("2027-03", "c:k1", { pago: "2027-03-06", valor: 80 }));
     await p.recarregar(); await p.aba("inicio");
     certo((await linhaConta(p, "c:k1")).includes("faltou R$ 20,00"), "na lista: " + await linhaConta(p, "c:k1"));
+    await p.clicar('#inContas [data-act="qm"]');
+    certo((await p.texto("#inContas .qmtxt")).includes("Se já pagou junto, ou quando pagar, corrija o valor pago"), "a ajuda das contas: " + await p.texto("#inContas .qmtxt"));
+    await p.clicar('#inContas [data-act="qm"]');
     await p.clicar('#inContas [data-id="c:k1"]');
     certo((await p.texto("#folhaPag")).includes("faltou R$ 20,00 da fatura"), "na folha: " + await p.texto("#folhaPag"));
+    certo((await p.texto("#folhaPag")).includes("Se já pagou junto, ou quando pagar, corrija aqui o valor pago."), "a orientação do faltou: " + await p.texto("#folhaPag"));
     igual(await p.avaliar(() => document.querySelector("#pValor").value), "80", "o valor pago vem preenchido");
     await p.digitar("#pValor", "100");
     certo(!(await p.texto("#folhaPag")).includes("faltou"), "pagando tudo não falta nada: " + await p.texto("#folhaPag"));
@@ -4546,7 +4566,7 @@ Object.assign(TESTES, {
     await p.avaliar(() => { document.querySelector("#dCartoes").open = true; });
     await p.clicar('#cartList [data-act="del-cartao"]');
     const aviso = await p.texto("#cartList");
-    certo(aviso.includes("as parcelas saem das caixinhas de todos os meses") && aviso.includes("pagamentos já registrados continuam"), "o aviso diz a verdade: " + aviso);
+    certo(aviso.includes("as parcelas saem das caixinhas de todos os meses") && aviso.includes("faturas que já venceram continuam") && aviso.includes("consideradas pagas ficam marcadas"), "o aviso diz a verdade: " + aviso);
     igual((await guardado(p)).compras.length, 2, "o primeiro toque não apaga");
     await p.clicar('#cartList [data-act="del-cartao"]');
     const s = await guardado(p);
@@ -4827,6 +4847,38 @@ Object.assign(TESTES, {
     await mexer(p, (s) => { s.compras = []; }); await p.recarregar();
     igual(await agoraDe(p, "2027-04"), abr, "a compra quitada saiu, o pagamento de março não");
   },
+  "2.2: fatura considerada paga fica no na conta ao apagar o cartão, apagar a compra ou editá-la": async (p) => {
+    // hoje 12/04: as faturas de março e de abril (250 cada, vencem dia 10) venceram sem marca: consideradas pagas
+    const base = () => baseSaldo({ compras: [COMPRA22({ valorParcela: 250, parcelas: 2, inicio: "2027-03", caixinha: "a", partes: undefined })] });
+    const marcas = async () => { const s = await guardado(p); return ["2027-03", "2027-04"].map((k) => JSON.stringify(((s.meses[k] || {}).contas || {})["c:k1"] || null)).join(" "); };
+    const esperado = JSON.stringify({ pago: "2027-03-10", valor: 250 }) + " " + JSON.stringify({ pago: "2027-04-10", valor: 250 });
+    // 1) apagar o cartão
+    await fixarHoje(p, "2027-04-12");
+    await comPessoas(p, base());
+    const abr = await agoraDe(p, "2027-04");
+    igual(abr, 500, "abril: 3000 − Aluguel e fatura de março (1250) − Aluguel e fatura de abril (1250)");
+    await p.avaliar(() => { document.querySelector("#dCartoes").open = true; });
+    await p.clicar('#cartList [data-act="del-cartao"]'); await p.clicar('#cartList [data-act="del-cartao"]');
+    igual((await guardado(p)).cartoes.length, 0, "o cartão foi apagado");
+    igual(await agoraDe(p, "2027-04"), abr, "apagar o cartão não muda o na conta de abril");
+    igual(await marcas(), esperado, "as faturas consideradas pagas viram pagas pelo valor de antes");
+    // 2) apagar a compra (o cartão fica)
+    await comPessoas(p, base());
+    await p.clicar('[data-act="compra-edit"][data-id="c1"]');
+    await p.clicar('[data-act="del-compra"][data-id="c1"]'); await p.clicar('[data-act="del-compra"][data-id="c1"]');
+    igual((await guardado(p)).compras.length, 0, "a compra foi apagada");
+    igual(await agoraDe(p, "2027-04"), abr, "apagar a compra não muda o na conta de abril");
+    igual(await marcas(), esperado, "as marcas guardam o valor de antes");
+    const contas = await p.avaliar(() => window.__cx.contasDoMes("2027-03").filter((c) => c.id === "c:k1").length);
+    igual(contas, 0, "com a fatura zerada, a conta some da lista (e o valor guardado entra uma vez só no na conta)");
+    // 3) editar a compra mudando o valor das parcelas que já venceram
+    await comPessoas(p, base());
+    await p.clicar('[data-act="compra-edit"][data-id="c1"]');
+    await p.digitar("#gValor", "1000"); await enviar(p, "#fGasto");
+    certo((await guardado(p)).compras[0].valorParcela !== 250, "a compra mudou: " + (await guardado(p)).compras[0].valorParcela);
+    igual(await agoraDe(p, "2027-04"), abr, "editar a compra não muda o na conta de abril");
+    igual(await marcas(), esperado, "as marcas guardam o valor de antes");
+  },
   "2.2: valor pago acompanha a fatura": async (p) => {
     await fixarHoje(p, "2027-03-12");
     await comPessoas(p, baseSaldo());
@@ -4865,6 +4917,26 @@ Object.assign(TESTES, {
     await escolher(p, '#inArrumar select[data-compra="c1"]', "casa");
     await p.clicar('#inArrumar [data-act="cx-escolher"][data-id="c1"]');
     igual((await guardado(p)).compras.find((x) => x.id === "c1").caixinha, "casa", "pôr a caixinha mesmo assim continua possível, uma a uma");
+  },
+  "2.2: caixinha \"__proto__\" num backup não mexe no protótipo dos objetos": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03", compras: [COMPRA22({ caixinha: "__proto__", partes: undefined })],
+      meses: { "2027-03": { gastos: [GCRED("g1", 50, "2027-03-02", { caixinha: "__proto__", forma: "Pix" })] } } }, LAZER));
+    await p.aba("inicio"); await p.aba("mes");
+    const r = await p.avaliar(() => ({ limpo: !("gasto" in {}) && !("limite" in {}) && !("sobra" in {}), proto: Object.getOwnPropertyNames(Object.prototype).filter((n) => ["gasto", "limite", "sobra"].includes(n)).join(",") }));
+    igual(r.limpo, true, "Object.prototype não ganhou campo: " + r.proto);
+  },
+  "2.2: gasto que uma compra já marca como lançado não oferece Mover para a fatura": async (p) => {
+    // compra de abril (fatura pela data do gasto seria março): só a marca jaLancada liga os dois
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03", compras: [VELHA("c1", { valorParcela: 300, parcelas: 1, inicio: "2027-04" })],
+      meses: { "2027-02": { gastos: [GCRED("g1", 300, "2027-02-20", { descricao: "Fone" })] } } }, DUAS));
+    const P = await p.avaliar(() => { const P = window.__cx.pendenciasArrumar(); return { ja: P.semCx.map((c) => c.id + ":" + (c.jaLancada ? c.jaLancada.gastoId : "-")).join(","), parece: P.credito.map((g) => g.id + ":" + g.parece).join(",") }; });
+    igual(P.ja, "c1:g1", "a compra aponta para o gasto");
+    igual(P.parece, "g1:c1", "o gasto conta como parece ser a compra");
+    await p.aba("inicio");
+    const linha = await p.avaliar(() => { const e = document.querySelector('#inArrumar [data-gasto="g1"]'); return e ? { txt: e.textContent.replace(/\s+/g, " "), mover: !!e.querySelector('[data-act="mover-fatura"]'), abrir: !!e.querySelector('[data-act="ed-gasto"]') } : null; });
+    certo(linha && !linha.mover && linha.abrir && linha.txt.includes("parece ser a compra Fone"), "a linha do gasto não oferece mover: " + JSON.stringify(linha));
   },
   "2.2: Agora não vale até surgir pendência nova": async (p) => {
     await fixarHoje(p, "2027-03-10");
