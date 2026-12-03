@@ -3837,6 +3837,139 @@ Object.assign(TESTES, {
     igual((await guardado(p)).avisoContas, "2027-03-06", "o Ok grava a data de hoje");
     igual((await p.avaliar(() => window.__cx.contasNovasConsideradas())).length, 0, "depois do Ok não há novas");
   },
+  "2.2: conta que vence hoje fica a pagar": async (p) => {
+    await fixarHoje(p, "2027-03-05");
+    await comPessoas(p, baseContas());
+    const al = doTipo(await contasDe(p), "f:f1");
+    igual(al.vence, "2027-03-05", "vence hoje"); igual(al.estado, "apagar", "no dia do vencimento ainda está a pagar"); igual(al.pagoEm, null, "sem pagoEm");
+  },
+  "2.2: fixo no dia 31 vence no último dia de fevereiro": async (p) => {
+    await fixarHoje(p, "2027-01-10");
+    await comPessoas(p, baseContas({ fixos: [FIXO22({ dia: 31 })] }));
+    igual(doTipo(await contasDe(p, "2027-02"), "f:f1").vence, "2027-02-28", "fevereiro de 2027");
+    igual(doTipo(await contasDe(p, "2027-04"), "f:f1").vence, "2027-04-30", "abril");
+    igual(doTipo(await contasDe(p, "2027-03"), "f:f1").vence, "2027-03-31", "março");
+  },
+  "2.2: aviso só traz consideradas depois do último Ok": async (p) => {
+    // Ok ontem (dia 10): o Aluguel (dia 9) já era considerada e foi visto; a fatura (dia 10) ainda estava a pagar no dia do Ok
+    await fixarHoje(p, "2027-03-11");
+    await comPessoas(p, baseContas({ fixos: [FIXO22({ dia: 9, desde: "2027-03" })], avisoContas: "2027-03-10" }));
+    igual(JSON.stringify((await p.avaliar(() => window.__cx.contasNovasConsideradas())).map((c) => c.id)), JSON.stringify(["c:k1"]), "só a que venceu no dia do Ok");
+  },
+});
+
+/* 2.2 (tarefa 5): dinheiro na conta (window.__cx.naConta) e "Conferir com o saldo real" */
+const naContaDe = (p, k) => p.avaliar((k) => JSON.parse(JSON.stringify(window.__cx.naConta(k))), k);
+const ENTRADA = (valor, data) => ({ id: "e" + valor + data, valor, descricao: "Salário", data, criado: 1 });
+// março: saldo inicial 1000, salário 2000, Aluguel 1000 (dia 5) e fatura de 500 (dia 10): contas de 1500
+const baseSaldo = (extra = {}) => baseContas(Object.assign({ fixos: [FIXO22({ desde: "2027-03" })], compras: [COMPRA22({ valorParcela: 500, parcelas: 1, partes: [{ p: "", v: 500 }] })],
+  meses: { "2027-03": { gastos: [], saldoInicial: 1000, entradas: [ENTRADA(2000, "2027-03-01")] } } }, extra));
+Object.assign(TESTES, {
+  "2.2: na conta desconta a fatura paga e soma o recebido": async (p) => {
+    await fixarHoje(p, "2027-03-12");
+    await comPessoas(p, baseContas({ fixos: [FIXO22({ valor: 500, dia: 20, desde: "2027-03" })], compras: [COMPRA22({ valorParcela: 1000, parcelas: 1, partes: [{ p: "", v: 700 }, { p: "Ana", v: 300 }] })],
+      recebidos: { "2027-03": { Ana: true } }, meses: { "2027-03": { gastos: [], entradas: [ENTRADA(4000, "2027-03-01")], contas: { "c:k1": { pago: "2027-03-10" } } } } }));
+    const n = await naContaDe(p, "2027-03");
+    igual(n.agora, 3300, "4000 − fatura 1000 + 300 recebidos"); igual(n.depois, 2800, "menos o fixo de 500 a pagar");
+    igual(n.origem, "zero", "primeiro mês com entradas"); igual(n.de, "2027-03", "de");
+    // sem o recebido, a parte da Ana não volta
+    await p.avaliar(() => { const s = JSON.parse(localStorage.getItem("caixinhas-orologia-v1")); s.recebidos = {}; localStorage.setItem("caixinhas-orologia-v1", JSON.stringify(s)); });
+    await p.recarregar();
+    igual((await naContaDe(p, "2027-03")).agora, 3000, "sem marcar recebido");
+  },
+  "2.2: saldo passa de um mês para o outro": async (p) => {
+    await fixarHoje(p, "2027-03-06");
+    await comPessoas(p, baseSaldo());
+    const mar = await naContaDe(p, "2027-03");
+    igual(mar.agora, 2000, "março agora: 1000 + 2000 − Aluguel (considerado pago dia 5)"); igual(mar.depois, 1500, "depois da fatura a pagar"); igual(mar.origem, "saldo", "origem de março");
+    const abr = await naContaDe(p, "2027-04");
+    igual(abr.agora, 1500, "abril começa no fim de março (as contas a pagar contam no vencimento)"); igual(abr.origem, "anterior", "origem de abril"); igual(abr.de, "2027-03", "continua de março");
+    igual(abr.depois, 500, "abril depois do Aluguel");
+    igual((await naContaDe(p, "2027-05")).agora, 500, "maio continua de abril");
+    // fatura de março paga só em abril: sai de abril, não de março
+    await p.avaliar(() => window.__cx.marcarConta("2027-03", "c:k1", { pago: "2027-04-02" }));
+    igual((await naContaDe(p, "2027-03")).depois, 2000, "março: a fatura paga em abril não está mais a pagar");
+    igual((await naContaDe(p, "2027-04")).agora, 1500, "abril: começa em 2000 e a fatura sai em 02/04");
+    // atrasada (dia 12, a fatura venceu dia 10) não sai do fim do mês: só no mês em que for paga
+    await fixarHoje(p, "2027-03-12");
+    await p.avaliar(() => window.__cx.marcarConta("2027-03", "c:k1", { pago: false }));
+    const mar2 = await naContaDe(p, "2027-03");
+    igual(mar2.agora, 2000, "março com a fatura atrasada"); igual(mar2.depois, 1500, "a atrasada ainda vai sair");
+    igual((await naContaDe(p, "2027-04")).agora, 2000, "abril: fatura de março atrasada ainda não saiu");
+    // saldo informado em abril manda
+    await p.avaliar(() => { const s = JSON.parse(localStorage.getItem("caixinhas-orologia-v1")); s.meses["2027-04"] = { gastos: [], saldoInicial: 700 }; localStorage.setItem("caixinhas-orologia-v1", JSON.stringify(s)); });
+    await p.recarregar();
+    const abr2 = await naContaDe(p, "2027-04");
+    igual(abr2.agora, 700, "abril com saldo informado"); igual(abr2.origem, "saldo", "origem"); igual(abr2.de, "2027-04", "de");
+  },
+  "2.2: gastos à vista saem da conta, crédito e fixos não em dobro": async (p) => {
+    await fixarHoje(p, "2027-03-06");
+    await comPessoas(p, baseSaldo());
+    await p.avaliar(() => { const s = JSON.parse(localStorage.getItem("caixinhas-orologia-v1")); s.meses["2027-03"].gastos = [
+      { id: "g1", valor: 100, descricao: "Mercado", caixinha: "a", forma: "Pix", data: "2027-03-02", criado: 1 },
+      { id: "g2", valor: 40, descricao: "Jogo", caixinha: "a", forma: "Crédito", data: "2027-03-03", criado: 2 },
+      { id: "g3", valor: 60, descricao: "Farmácia", caixinha: "a", forma: "Débito", data: "2027-03-20", criado: 3 }];
+      localStorage.setItem("caixinhas-orologia-v1", JSON.stringify(s)); });
+    await p.recarregar(); // ao abrir, o Aluguel de março vira gasto (fixoId): sai pela conta, não de novo como gasto
+    certo((await guardado(p)).meses["2027-03"].gastos.some((g) => g.fixoId === "f1"), "o fixo foi lançado como gasto");
+    const mar = await naContaDe(p, "2027-03");
+    igual(mar.agora, 1900, "1000 + 2000 − Aluguel 1000 − Mercado 100 (o crédito e o gasto do dia 20 ainda não)");
+    igual((await naContaDe(p, "2027-04")).agora, 1340, "abril parte do fim de março: 3000 − 1500 − 100 − 60");
+  },
+  "2.2: virada do mês com o app aberto": async (p) => {
+    await p.injetar(`(() => { const R = Date; window.__T = new R(2027, 2, 31, 12).getTime();
+      class D extends R { constructor(...a) { if (a.length) super(...a); else super(window.__T); } static now() { return window.__T; } } window.Date = D;
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => !!window.__oculto }); })();`);
+    await p.recarregar();
+    // Aluguel no dia 31: no dia 31 ainda está a pagar; a fatura (dia 10) foi paga
+    const base = baseSaldo({ fixos: [FIXO22({ dia: 31, desde: "2027-03" })] });
+    base.meses["2027-04"] = { gastos: [{ id: "g4", valor: 50, descricao: "Mercado", caixinha: "a", forma: "Pix", data: "2027-04-02", criado: 1 }] };
+    await comPessoas(p, base);
+    await p.avaliar(() => window.__cx.marcarConta("2027-03", "c:k1", { pago: "2027-03-10" }));
+    igual((await naContaDe(p, "2027-03")).agora, 2500, "31/03: 1000 + 2000 − fatura 500");
+    igual((await naContaDe(p, "2027-04")).agora, 1500, "31/03: abril já conta o Aluguel no vencimento");
+    await p.avaliar(() => {
+      window.__oculto = true; document.dispatchEvent(new Event("visibilitychange"));
+      window.__T = new Date(2027, 3, 1, 9).getTime();
+      window.__oculto = false; document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await p.espera(200);
+    igual((await naContaDe(p, "2027-03")).agora, 1500, "01/04: o Aluguel de março virou considerado pago (o cálculo não ficou guardado do dia 31)");
+    const abr = await naContaDe(p, "2027-04");
+    igual(abr.agora, 1500, "abril parte do fim de março"); igual(abr.origem, "anterior", "origem"); igual(abr.de, "2027-03", "de");
+    igual(JSON.stringify((await p.avaliar(() => window.__cx.contasNovasConsideradas())).map((c) => c.id + "@" + c.vence)), JSON.stringify(["f:f1@2027-03-31"]), "o aviso traz o Aluguel de março (a fatura foi marcada como paga)");
+    // outro dia sem nada gravado: o cálculo guardado não vale mais
+    await p.avaliar(() => { window.__T = new Date(2027, 3, 2, 9).getTime(); });
+    igual((await naContaDe(p, "2027-04")).agora, 1450, "02/04: o Mercado do dia 2 já saiu da conta");
+  },
+  "2.2: sem ponto de partida não mostra na conta": async (p) => {
+    await fixarHoje(p, "2027-03-06");
+    await comPessoas(p, baseContas({ meses: { "2027-03": { gastos: [{ id: "g1", valor: 100, descricao: "Mercado", caixinha: "a", forma: "Pix", data: "2027-03-02", criado: 1 }] } } }));
+    igual(await naContaDe(p, "2027-03"), null, "sem entradas nem saldo inicial");
+    await p.avaliar(() => { const s = JSON.parse(localStorage.getItem("caixinhas-orologia-v1")); s.meses["2027-04"] = { gastos: [], entradas: [{ id: "e1", valor: 300, descricao: "Pix", data: "2027-04-02", criado: 1 }] }; localStorage.setItem("caixinhas-orologia-v1", JSON.stringify(s)); });
+    await p.recarregar();
+    igual(await naContaDe(p, "2027-03"), null, "a entrada de abril não vale para março");
+    igual((await naContaDe(p, "2027-04")).origem, "zero", "abril começa do zero");
+  },
+  "2.2: Conferir bate depois de pagar a fatura": async (p) => {
+    await fixarHoje(p, "2027-03-12");
+    await comPessoas(p, baseSaldo());
+    await p.avaliar(() => window.__cx.marcarConta("2027-03", "c:k1", { pago: "2027-03-11" }));
+    const conferir = async (v) => {
+      await p.aba("mes"); await p.clicar('#v-mes [data-act="mes-hoje"]');
+      await p.avaliar(() => { document.querySelector("#dSaldo").open = true; });
+      await p.digitar("#sAgora", v);
+      return p.texto("#sOut");
+    };
+    const t = (await conferir("1500")).replace(/\s+/g, " ");
+    certo(t.includes("Bate certinho"), "1000 + 2000 − Aluguel 1000 − fatura 500 = 1500: " + t);
+    certo(/Esperado na conta\s*R\$ 1\.500,00/.test(t), "esperado: " + t);
+    // sem saldo inicial nem entradas: a soma dos limites (1000) menos as contas pagas (1500)
+    await p.avaliar(() => { const s = JSON.parse(localStorage.getItem("caixinhas-orologia-v1")); delete s.meses["2027-03"].saldoInicial; s.meses["2027-03"].entradas = []; localStorage.setItem("caixinhas-orologia-v1", JSON.stringify(s)); });
+    await p.recarregar();
+    const t2 = (await conferir("-500")).replace(/\s+/g, " ");
+    certo(t2.includes("Bate certinho"), "limites 1000 − contas pagas 1500 = −500: " + t2);
+  },
 });
 const srv = await servir();
 const base = `http://127.0.0.1:${srv.address().port}`;
