@@ -4473,12 +4473,24 @@ Object.assign(TESTES, {
     certo(!(await p.texto("#cartFaturas")).includes("✓ paga em"), "desfeita: " + await p.texto("#cartFaturas"));
     // o atalho leva a quem te deve
     await p.clicar(bt); await p.clicar('#folhaPag [data-act="pag-pessoas"]'); await p.espera(400);
-    igual(await p.avaliar(() => document.querySelector("#dPessoas").open), true, "o atalho abre Pessoas e quem te deve");
+    igual(await p.avaliar(() => document.activeElement && document.activeElement.id), "cartTerceiros", "o atalho leva a Quem te deve nesta fatura");
+    igual(await p.avaliar(() => document.querySelector("#dPessoas").open), false, "sem abrir Pessoas");
     igual(await p.visivel("#folhaPag"), false, "e fecha a folha");
     // quem já recebeu tudo não aparece no aviso
     await p.avaliar(() => { document.querySelector('#cartTerceiros [data-act="rec-toggle"]').click(); });
     await p.clicar(bt);
     certo(!(await p.texto("#folhaPag")).includes("ainda a receber"), "sem terceiros a receber, sem aviso: " + await p.texto("#folhaPag"));
+  },
+  "2.2: parcela futura diz quando começa e o total não conta assinatura futura": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03", compras: [
+      COMPRA22({ id: "c1", desc: "Sofá", parcelas: 4, inicio: "2027-04", partes: undefined }),
+      COMPRA22({ id: "a1", desc: "Streaming", valorParcela: 50, parcelas: 0, inicio: "2027-03", partes: undefined }),
+      COMPRA22({ id: "a2", desc: "Futura", valorParcela: 30, parcelas: 0, inicio: "2027-05", partes: undefined }),
+      COMPRA22({ id: "a3", desc: "Torta", valorParcela: 20, parcelas: 0, inicio: "2027-03", partes: [{ p: "Ana", v: 35 }] })] }, LAZER));
+    const par = await p.texto("#cartParcelas"), ass = await p.texto("#cartAssin");
+    certo(par.includes("começa em abr/27") && !par.includes("0/4"), "parcela futura: " + par);
+    igual(await p.texto("#cartAssin .n-chip"), "R$ 50,00 por mês", "a futura não entra no total e a parte negativa vira zero: " + ass);
   },
   "2.2: apagar cartão avisa que as parcelas saem das caixinhas": async (p) => {
     await fixarHoje(p, "2027-03-10");

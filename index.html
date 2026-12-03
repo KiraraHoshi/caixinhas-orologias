@@ -766,6 +766,8 @@ input:hover,select:hover,textarea:hover{border-color:color-mix(in srgb,var(--fg)
 .n-compras .item:last-child{border-bottom:0}
 .n-compras .n-sem{color:var(--over)}
 details.n-quit{box-shadow:none}
+@media (max-width:520px){.n-compras .item .act{grid-column:2/-1;justify-self:start;flex-wrap:wrap;margin-top:4px}}
+#cartTerceiros:focus{outline:none}
 .n-quit .item{opacity:.85}
 .n-kt-aviso{color:var(--over)}
 .n-pterc{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;margin:0}
@@ -3012,7 +3014,7 @@ function renderCartao(){
 /* 2.2: parcelas e assinaturas em listas próprias (saíram de "Todas as compras e assinaturas"). A compra e a assinatura são as mesmas de sempre (S.compras):
    parcelada tem parcelas > 0; assinatura tem parcelas 0. "Sua parte" = o valor sem as partes de terceiros. */
 function renderComprasCartao(){
-  const cur = thisMonth(), suaParte = c => r2(c.valorParcela - partesDe(c).reduce((a, x) => a + (x.p ? x.v : 0), 0));
+  const cur = thisMonth(), suaParte = c => Math.max(0, r2(c.valorParcela - partesDe(c).reduce((a, x) => a + (x.p ? x.v : 0), 0)));
   const abertoQuit = !!$('cartParcelas').querySelector('details[open]'), abertoEnc = !!$('cartAssin').querySelector('details[open]');
   const bts = c => `<button class="link" type="button" data-act="compra-edit" data-id="${esc(c.id)}">Editar</button>` + (!c.parcelas ? `<button class="link" type="button" data-act="ass-end" data-id="${esc(c.id)}">${c.fim ? 'Reativar' : 'Encerrar'}</button>` : '')
     + `<button class="link ${UI.armed === 'c:' + c.id ? 'armed' : ''}" type="button" data-act="del-compra" data-id="${esc(c.id)}">${UI.armed === 'c:' + c.id ? 'Toque de novo' : 'Apagar'}</button>`;
@@ -3032,11 +3034,11 @@ function renderComprasCartao(){
   const quitadas = par.filter(c => fimDaCompra(c) < cur).sort((a, b) => fimDaCompra(b).localeCompare(fimDaCompra(a)));
   const suas = ativas.filter(c => suaParte(c) > 0), ultima = suas.length ? suas.map(fimDaCompra).sort().pop() : null;
   $('cartParcelas').innerHTML = `<div class="n-sec"><h3>Parcelas</h3>${ultima ? `<span class="n-chip">acabam em ${esc(monthLabel(ultima, true))}/${ultima.slice(0, 4)}</span>` : ''}</div>`
-    + lista(ativas, c => { const n = Math.min(c.parcelas, Math.max(0, monthDiff(c.inicio, cur) + 1)); return linha(c, `${n}/${Number(c.parcelas)} · acaba em ${rotuloFim(fimDaCompra(c))} · ${caixa(c)}`); }, 'Nenhuma parcela em andamento. Para lançar, use o botão “Lançar compra no cartão”.') + quit(quitadas);
+    + lista(ativas, c => { const n = Math.min(c.parcelas, monthDiff(c.inicio, cur) + 1); return linha(c, `${n < 1 ? 'começa em ' + rotuloFim(c.inicio) : n + '/' + Number(c.parcelas)} · acaba em ${rotuloFim(fimDaCompra(c))} · ${caixa(c)}`); }, 'Nenhuma parcela em andamento. Para lançar, use o botão “Lançar compra no cartão”.') + quit(quitadas);
   // assinaturas
   const ass = S.compras.filter(c => !(c.parcelas > 0)), vivas = ass.filter(c => !c.fim || c.fim >= cur).sort((a, b) => (a.desc || '').localeCompare(b.desc || '', 'pt-BR'));
   const enc = ass.filter(c => c.fim && c.fim < cur).sort((a, b) => b.fim.localeCompare(a.fim));
-  const total = r2(vivas.reduce((a, c) => a + suaParte(c), 0));
+  const total = r2(vivas.filter(c => c.inicio <= cur).reduce((a, c) => a + suaParte(c), 0));
   $('cartAssin').innerHTML = `<div class="n-sec"><h3>Assinaturas</h3>${vivas.length ? `<span class="n-chip">${fmt(total)} por mês</span>` : ''}</div>`
     + lista(vivas, c => linha(c, `por mês · ${caixa(c)} · desde ${esc(monthLabel(c.inicio, true))}/${c.inicio.slice(2, 4)}${c.fim ? ' · até ' + rotuloFim(c.fim) : ''}`), 'Nenhuma assinatura no cartão.')
     + (enc.length ? `<details class="plain n-quit"${abertoEnc ? ' open' : ''}><summary>ver encerradas (${enc.length})</summary><div class="inner"><div class="list">${enc.map(c => linha(c, `encerrada em ${rotuloFim(c.fim)} · ${caixa(c)}`)).join('')}</div></div></details>` : '');
@@ -3930,7 +3932,7 @@ document.addEventListener('click', e => {
     case 'cart-pagar': abrirPagamento(UI.cart, id, b); break;
     case 'pag-pessoas': { // atalho da folha de pagamento: quem ainda deve da fatura
       const k = Pag.k; fecharPagamento();
-      setTimeout(() => { if (abaAtual() !== 'cartao') go('cartao'); UI.cart = k; renderCartao(); $('dPessoas').open = true; $('dPessoas').scrollIntoView({ block: 'start', behavior: movLigado() ? 'smooth' : 'instant' }); $('dPessoas').querySelector('summary').focus({ preventScroll: true }); }, 150);
+      setTimeout(() => { if (abaAtual() !== 'cartao') go('cartao'); UI.cart = k; renderCartao(); const el = $('cartTerceiros'); el.tabIndex = -1; el.scrollIntoView({ block: 'start', behavior: movLigado() ? 'smooth' : 'instant' }); el.focus({ preventScroll: true }); }, 150);
       break;
     }
     case 'compra-nova':
