@@ -3449,6 +3449,99 @@ const TESTES = {
   },
 };
 
+/* ---------- 2.2: contas do mês ---------- */
+// fixa o "hoje" da página (ao meio-dia): new Date() e Date.now() sem argumento devolvem essa data; depois recarrega
+const fixarHoje = async (p, iso) => {
+  await p.injetar(`(() => { const R = Date, [y, m, d] = ${JSON.stringify(iso)}.split("-").map(Number), T = new R(y, m - 1, d, 12).getTime();
+    class D extends R { constructor(...a) { if (a.length) super(...a); else super(T); } static now() { return T; } } window.Date = D; })();`);
+  await p.recarregar();
+};
+const LAZER = { caixinhas: [{ id: "lazer", nome: "Lazer", cor: "#E3C98A" }], limitesPadrao: { lazer: 500 } };
+const COMPRA22 = (extra = {}) => Object.assign({ id: "c1", cartao: "k1", desc: "Fone", valorParcela: 100, parcelas: 3, inicio: "2027-03", caixinha: "lazer", partes: [{ p: "", v: 60 }, { p: "Ana", v: 40 }] }, extra);
+// vai ao mês k na aba Mês (a partir do mês de hoje) e lê o gasto e a sobra da caixinha Lazer, como a pessoa vê
+const gastoDe = async (p, k) => {
+  await p.aba("mes"); await p.clicar('#v-mes [data-act="mes-hoje"]');
+  const hoje = await p.avaliar(() => { const d = new Date(); return d.getFullYear() * 12 + d.getMonth(); }), [y, m] = k.split("-").map(Number), dif = y * 12 + (m - 1) - hoje;
+  for (let i = 0; i < Math.abs(dif); i++) await p.clicar('#v-mes [data-act="' + (dif > 0 ? "mes-next" : "mes-prev") + '"]');
+  const n = (s) => Number(s.replace(/[^\d,]/g, "").replace(",", "."));
+  const g = n((await p.texto('#mesBoxes .box[data-cx="lazer"] small')).split(" de ")[0]), s = n(await p.texto('#mesBoxes .box[data-cx="lazer"] .left'));
+  return [g, s];
+};
+Object.assign(TESTES, {
+  "2.2: a parcela pesa na caixinha no mês da fatura": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03", compras: [COMPRA22()] }, LAZER));
+    for (const [k, g] of [["2027-03", 60], ["2027-04", 60], ["2027-05", 60], ["2027-06", 0]]) igual((await gastoDe(p, k))[0], g, "gasto de Lazer em " + k);
+    igual((await gastoDe(p, "2027-03"))[1], 440, "sobra de março (limite 500 menos a sua parte, 60)");
+  },
+  "2.2: antes do mês de corte as parcelas não pesam": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03", compras: [COMPRA22({ inicio: "2027-01" })] }, LAZER));
+    igual(JSON.stringify(await gastoDe(p, "2027-01")), JSON.stringify([0, 500]), "janeiro");
+    igual(JSON.stringify(await gastoDe(p, "2027-02")), JSON.stringify([0, 500]), "fevereiro");
+    igual((await gastoDe(p, "2027-03"))[0], 60, "março (a 3ª parcela, depois do corte) pesa");
+  },
+  "2.2: compra sem caixinha não pesa": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    const sem = COMPRA22(); delete sem.caixinha;
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03", compras: [sem] }, LAZER));
+    igual(JSON.stringify(await gastoDe(p, "2027-03")), JSON.stringify([0, 500]), "março sem caixinha na compra");
+  },
+  "2.2: backup adulterado nos campos novos": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    const contas = JSON.parse('{"f:a":{"pago":5},"c:k1":{"pago":"2027-03-10","valor":-3},"f:b":{"pago":false},"x:z":{"pago":"2027-03-10"},"__proto__":{"pago":"2027-03-10"}}');
+    const mal = { onboarded: true, guiaVisto: true, ...LAZER, cartoes: [{ id: "k1", nome: "Nubank", fecha: 1, vence: 10 }],
+      compras: [COMPRA22({ caixinha: "nao-existe", data: "x" })], cartaoNoPlanoDesde: "ontem", avisoContas: 7, meses: { "2027-03": { gastos: [], contas } } };
+    await importarBackup(p, mal);
+    const s = await guardado(p), c = s.compras[0], m = s.meses["2027-03"];
+    certo(!("caixinha" in c), "caixinha que não existe devia sair");
+    certo(!("data" in c), "data inválida devia sair");
+    certo(/^\d{4}-\d{2}$/.test(s.cartaoNoPlanoDesde) && s.cartaoNoPlanoDesde === "2027-03", "o mês de corte inválido devia virar o mês de hoje: " + s.cartaoNoPlanoDesde);
+    certo(!("avisoContas" in s), "avisoContas inválido devia sair");
+    igual(JSON.stringify(Object.keys(m.contas).sort()), JSON.stringify(["c:k1", "f:b"]), "marcas que sobram");
+    igual(JSON.stringify(m.contas["c:k1"]), JSON.stringify({ pago: "2027-03-10" }), "valor negativo sai, a marca fica");
+    igual(JSON.stringify(m.contas["f:b"]), JSON.stringify({ pago: false }), "marca de atrasada");
+    // dados bons passam intactos
+    await importarBackup(p, { ...mal, compras: [COMPRA22({ data: "2027-03-02" })], cartaoNoPlanoDesde: "2027-02", avisoContas: "2027-03-09", meses: { "2027-03": { gastos: [], contas: { "f:a": { pago: "2027-03-05", valor: 12.5 } } } } });
+    const b = await guardado(p);
+    igual(JSON.stringify(b.compras[0].caixinha) + b.compras[0].data + b.cartaoNoPlanoDesde + b.avisoContas, '"lazer"2027-03-022027-022027-03-09', "campos bons");
+    igual(JSON.stringify(b.meses["2027-03"].contas), JSON.stringify({ "f:a": { pago: "2027-03-05", valor: 12.5 } }), "marca boa");
+  },
+  "2.2: backup da 2.1 abre igual": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    const velho = { onboarded: true, guiaVisto: true, ...LAZER, cartoes: [{ id: "k1", nome: "Nubank", fecha: 1, vence: 10 }],
+      compras: [{ id: "c1", cartao: "k1", desc: "Fone", valorParcela: 100, parcelas: 3, inicio: "2027-03", dono: "" }],
+      meses: { "2027-03": { gastos: [{ id: "g1", valor: 50, descricao: "Cinema", caixinha: "lazer", forma: "Pix", data: "2027-03-02" }] } } };
+    await p.avaliar((e) => localStorage.setItem("caixinhas-orologia-v1", JSON.stringify(e)), velho);
+    await p.recarregar();
+    igual(JSON.stringify(await gastoDe(p, "2027-03")), JSON.stringify([50, 450]), "sobra como na 2.1");
+    igual((await guardado(p)).cartaoNoPlanoDesde, "2027-03", "a primeira abertura da 2.2 grava o mês de corte");
+    await fixarHoje(p, "2027-06-10"); // outro mês depois: o corte não anda
+    igual((await guardado(p)).cartaoNoPlanoDesde, "2027-03", "o mês de corte fica");
+    await importarBackup(p, velho);
+    igual(JSON.stringify(await gastoDe(p, "2027-03")), JSON.stringify([50, 450]), "sobra depois de importar um backup da 2.1");
+  },
+  "2.2: a 2.1 lê um backup da 2.2": async (p) => {
+    const arq = join(RAIZ, "testes", "tmp-versao-2-1.html");
+    const env = { ...process.env }; for (const v of ["GIT_DIR", "GIT_INDEX_FILE", "GIT_WORK_TREE"]) delete env[v];
+    const r = spawnSync("git", ["show", "main:index.html"], { cwd: RAIZ, env, maxBuffer: 64 * 1024 * 1024 });
+    certo(r.status === 0, "git show main:index.html falhou: " + String(r.stderr));
+    await writeFile(arq, r.stdout);
+    try {
+      await p.avaliar(() => { location.href = "/testes/tmp-versao-2-1.html"; }); await p.espera(700);
+      certo(await p.ate(() => document.readyState === "complete" && !!window.TemaCx && !/^\d+\.2\./.test(String(window.VERSION || "")) ), "a 2.1 não abriu");
+      const bkp = { onboarded: true, guiaVisto: true, ...LAZER, cartoes: [{ id: "k1", nome: "Nubank", fecha: 1, vence: 10 }],
+        compras: [COMPRA22({ data: "2027-03-02" })], cartaoNoPlanoDesde: "2027-03", avisoContas: "2027-03-09",
+        meses: { "2027-03": { gastos: [], contas: { "f:a": { pago: "2027-03-05" } } } } };
+      await importarBackup(p, bkp);
+      const s = await guardado(p);
+      igual(s.compras.length, 1, "a compra veio");
+      igual(s.compras[0].caixinha, "lazer", "a caixinha sobrevive à ida e volta");
+      igual(p.erros.length, 0, "sem erro na página: " + p.erros.join(" | "));
+    } finally { await rm(arq, { force: true }); }
+  },
+});
+
 const srv = await servir();
 const base = `http://127.0.0.1:${srv.address().port}`;
 let cr;

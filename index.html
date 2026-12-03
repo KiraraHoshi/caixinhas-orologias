@@ -1804,6 +1804,7 @@ function defaults(){
     formas: ['Pix','Débito','Crédito','Dinheiro'],
     cartoes: [], compras: [], recebidos: {}, fixos: [], pessoas: [], dividas: [],
     metas: [], taxaRef: 13.75,
+    cartaoNoPlanoDesde: thisMonth(), // 2.2: as parcelas do cartão só pesam nas caixinhas a partir da fatura deste mês
     tabelas: clone(T2026),
     meses: {}
   };
@@ -1831,6 +1832,18 @@ function lancLimpo(g, k, campos){
   if (!DATA_RE.test(g.data)) g.data = k + '-01';
   return g;
 }
+/* 2.2: marcas de pagamento de um mês. Chaves "f:<id>" (gasto fixo) ou "c:<id>" (fatura do cartão); valor { pago: 'AAAA-MM-DD' | false, valor? }.
+   Mapa sem protótipo: nenhuma chave vinda de fora vira propriedade herdada. */
+function contasLimpas(o){
+  const r = Object.create(null);
+  Object.keys(o).forEach(k => {
+    const v = o[k]; if (!/^[fc]:/.test(k) || !ehObj(v)) return;
+    if (v.pago !== false && !(typeof v.pago === 'string' && DATA_RE.test(v.pago))) return;
+    const m = { pago: v.pago }, val = numero(v.valor, NaN); if (val > 0) m.valor = val;
+    r[k] = m;
+  });
+  return r;
+}
 function normalize(o){
   const s = Object.assign(defaults(), ehObj(o) ? semProto(o) : {});
   s.caixinhas = (Array.isArray(s.caixinhas) ? s.caixinhas : []).filter(ehObj).map(c => {
@@ -1848,6 +1861,8 @@ function normalize(o){
     c.valorParcela = numero(c.valorParcela, 0); c.parcelas = Math.min(1200, Math.max(0, Math.round(numero(c.parcelas, 0))));
     if (!MES_RE.test(c.inicio)) c.inicio = thisMonth();
     if ('fim' in c && !MES_RE.test(c.fim)) delete c.fim;
+    if ('caixinha' in c && !(typeof c.caixinha === 'string' && s.caixinhas.some(x => x.id === c.caixinha))) delete c.caixinha; // 2.2: a caixinha da compra
+    if ('data' in c && !DATA_RE.test(c.data)) delete c.data; // 2.2: o dia da compra
     if ('partes' in c) { // 2.1: compra dividida ([{ p: pessoa ('' = você), v: valor por parcela }])
       const ps = (Array.isArray(c.partes) ? c.partes : []).filter(ehObj).map(x => { x = semProto(x); textos(x, ['p']); if (typeof x.p !== 'string') x.p = ''; x.v = numero(x.v, 0); return x; });
       if (ps.length) c.partes = ps; else delete c.partes;
@@ -1887,12 +1902,15 @@ function normalize(o){
     if ('entradas' in m) m.entradas = (Array.isArray(m.entradas) ? m.entradas : []).map(e => lancLimpo(e, k, ['descricao'])).filter(Boolean);
     if ('limites' in m) { if (ehObj(m.limites)) m.limites = limitesLimpos(m.limites); else delete m.limites; }
     if ('saldoInicial' in m && !Number.isFinite(m.saldoInicial)) delete m.saldoInicial;
+    if ('contas' in m) { if (ehObj(m.contas)) m.contas = contasLimpas(m.contas); else delete m.contas; }
     meses[k] = m;
   });
   s.meses = meses;
   const rec = {}; if (ehObj(s.recebidos)) Object.keys(s.recebidos).forEach(k => { if (k !== '__proto__' && ehObj(s.recebidos[k])) rec[k] = semProto(s.recebidos[k]); });
   s.recebidos = rec;
   s.limitesPadrao = ehObj(s.limitesPadrao) ? limitesLimpos(s.limitesPadrao) : {};
+  if (!(typeof s.cartaoNoPlanoDesde === 'string' && MES_RE.test(s.cartaoNoPlanoDesde))) s.cartaoNoPlanoDesde = thisMonth();
+  if ('avisoContas' in s && !(typeof s.avisoContas === 'string' && DATA_RE.test(s.avisoContas))) delete s.avisoContas;
   if (typeof s.onboarded !== 'boolean') s.onboarded = hasData(s);
   if (typeof s.guiaVisto !== 'boolean') s.guiaVisto = false;
   return s;
@@ -1911,7 +1929,10 @@ function backupBanner(exN){
   return `<div class="banner"><span>${d === null ? 'Você ainda não fez backup dos seus dados.' : 'Seu último backup foi há ' + d + ' dias.'} Se o navegador for limpo ou o aparelho se perder, tudo se perde.</span><button class="ghost" type="button" data-act="exp">Fazer backup</button></div>`;
 }
 
-let S = normalize(lsGet(LS_KEY));
+const guardadoAoAbrir = lsGet(LS_KEY);
+let S = normalize(guardadoAoAbrir);
+// 2.2: dados de antes da 2.2 ganham o mês de corte na primeira abertura e o guardam (senão ele andaria com o mês de hoje)
+if (ehObj(guardadoAoAbrir) && !(typeof guardadoAoAbrir.cartaoNoPlanoDesde === 'string' && MES_RE.test(guardadoAoAbrir.cartaoNoPlanoDesde))) lsSet(LS_KEY, S);
 
 /* ---------- Movimento ----------
    Tudo o que se move sai de números animados por tween(); desenharInicio() aplica esses números na tela.
@@ -2200,6 +2221,7 @@ function resumoMes(k){
   const por = {};
   S.caixinhas.forEach(c => por[c.id] = { limite: numOr(lim[c.id], 0), gasto: 0 });
   gs.forEach(g => { if (!por[g.caixinha]) por[g.caixinha] = { limite: 0, gasto: 0 }; por[g.caixinha].gasto += g.valor; });
+  parcelasDoMes(k).forEach(i => { if (!por[i.caixinha]) por[i.caixinha] = { limite: 0, gasto: 0 }; por[i.caixinha].gasto += i.eu; }); // 2.2: a sua parte da parcela pesa na caixinha
   let limite = 0, gasto = 0;
   Object.values(por).forEach(p => { p.gasto = r2(p.gasto); p.sobra = r2(p.limite - p.gasto); limite += p.limite; gasto += p.gasto; });
   return { por, limite: r2(limite), gasto: r2(gasto), sobra: r2(limite - gasto) };
@@ -2468,6 +2490,25 @@ function fatura(k){
   itens.forEach(i => { const outros = partesDe(i.c).reduce((a, x) => a + (x.p ? x.v : 0), 0); terc += outros; eu += i.valor - outros; });
   eu = r2(eu); terc = r2(terc);
   return { itens, eu, terc, total: r2(eu + terc) };
+}
+/* 2.2: a fatura do mês k que pesa nas caixinhas: só compras com caixinha e só a partir do mês de corte. "eu" = a parcela sem as partes de terceiros. */
+function parcelasDoMes(k){
+  if (k < S.cartaoNoPlanoDesde) return [];
+  const r = [];
+  S.compras.forEach(c => {
+    if (!c.caixinha) return;
+    const p = parcelaNoMes(c, k); if (!p) return;
+    const outros = partesDe(c).reduce((a, x) => a + (x.p ? x.v : 0), 0);
+    r.push({ c, n: p.n, N: p.N, valor: p.valor, eu: r2(p.valor - outros), caixinha: c.caixinha });
+  });
+  return r;
+}
+/* a última fatura da compra ('AAAA-MM'); null para assinatura sem fim */
+function fimDaCompra(c){ return c.parcelas ? addMonths(c.inicio, c.parcelas - 1) : (c.fim || null); }
+/* compras ainda ativas (neste mês ou depois) sem caixinha: não pesam em nenhuma */
+function comprasSemCaixinha(){
+  const cur = thisMonth();
+  return S.compras.filter(c => { if (c.caixinha) return false; const fim = fimDaCompra(c); return fim === null || fim >= cur; });
 }
 /* ---------- Pessoas (2.1) ----------
    A pessoa é guardada pelo nome (como o "dono" das compras desde a 1.x): S.pessoas guarda só a cor e quem ainda não tem compra.
