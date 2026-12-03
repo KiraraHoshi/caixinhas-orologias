@@ -3168,7 +3168,7 @@ const TESTES = {
     igual((await guardado(p)).compras.length, 1, "compra sem o nome da pessoa nova não devia salvar");
   },
   "Pessoas: editar uma compra troca o dono sem criar outra": async (p) => {
-    await comPessoas(p, { pessoas: [{ nome: "Ana", cor: "#C9A6F5" }], compras: [{ id: "c1", cartao: "k1", desc: "Fone", valorParcela: 50, parcelas: 2, inicio: mesAtual(), dono: "", criado: 5 }] });
+    await comPessoas(p, { pessoas: [{ nome: "Ana", cor: "#C9A6F5" }], compras: [{ id: "c1", cartao: "k1", desc: "Fone", valorParcela: 50, parcelas: 2, inicio: mesAtual(), caixinha: "a", dono: "", criado: 5 }] });
     // cancelar não muda nada
     await p.clicar('[data-act="compra-edit"][data-id="c1"]');
     igual(await p.avaliar(() => document.querySelector("#gDesc").value), "Fone", "a compra devia voltar à folha");
@@ -3382,7 +3382,7 @@ const TESTES = {
   "Pessoas (revisão): editar compra dividida, trocar para assinatura e apagar a compra em edição": async (p) => {
     const cur = mesAtual();
     await comPessoas(p, { pessoas: [{ nome: "Ana", cor: "#C9A6F5" }],
-      compras: [{ id: "c1", cartao: "k1", desc: "Mercado", valorParcela: 20, parcelas: 2, inicio: cur, dono: "", partes: [{ p: "", v: 8 }, { p: "Ana", v: 12 }], ex: true },
+      compras: [{ id: "c1", cartao: "k1", desc: "Mercado", valorParcela: 20, parcelas: 2, inicio: cur, caixinha: "a", dono: "", partes: [{ p: "", v: 8 }, { p: "Ana", v: 12 }], ex: true },
         { id: "c2", cartao: "k1", desc: "Rep", valorParcela: 10, parcelas: 1, inicio: cur, dono: "", partes: [{ p: "Ana", v: 4 }, { p: "Ana", v: 6 }] }] });
     await p.clicar('[data-act="compra-edit"][data-id="c1"]');
     igual((await partesNaTela(p)).join("|"), "8|12", "as partes da compra voltam ao formulário");
@@ -3640,6 +3640,47 @@ Object.assign(TESTES, {
       certo(sw2 <= 0, `a folha dividida estoura a largura em ${w}px: ${sw2}`);
     }
   },
+  "2.2: editar compra sem caixinha pede a caixinha": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    const sem = COMPRA22({ partes: undefined }); delete sem.caixinha;
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03", pessoas: [{ nome: "Ana", cor: "#C9A6F5" }], compras: [sem] }, LAZER));
+    await p.clicar('[data-act="compra-edit"][data-id="c1"]');
+    igual(await p.avaliar(() => document.querySelectorAll('input[name="gCx"]:checked').length), 0, "nenhuma caixinha devia vir marcada");
+    const prev = await p.texto("#gPrev");
+    certo(!prev.includes("Cabe no") && prev.includes("escolha uma"), "o aviso não devia dizer Cabe: " + prev);
+    const antes = canon((await guardado(p)).compras);
+    await escolher(p, "#gDono", "p:Ana"); await enviar(p, "#fGasto");
+    certo(await p.visivel("#folhaGasto"), "a folha devia ficar aberta");
+    certo((await p.texto("#toast")).includes("Escolha a caixinha"), "devia recusar: " + await p.texto("#toast"));
+    igual(canon((await guardado(p)).compras), antes, "nada devia mudar no estado");
+    await marcar(p, 'input[name="gCx"][value="lazer"]'); await enviar(p, "#fGasto");
+    const c = (await guardado(p)).compras[0];
+    igual(c.caixinha + "|" + c.dono + "|" + (await guardado(p)).compras.length, "lazer|Ana|1", "salvou com a caixinha escolhida");
+  },
+  "2.2: atualizar da 2.1 não perde compra": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    // compras como a 2.1 gravava (com o #fCompra): parcelada, assinatura com e sem fim, dividida, de outra pessoa, exemplo
+    const compras = [
+      { id: "c1", cartao: "k1", desc: "Fone", valorParcela: 100, parcelas: 3, inicio: "2027-03", dono: "", criado: 11 },
+      { id: "c2", cartao: "k1", desc: "Streaming", valorParcela: 30, parcelas: 0, inicio: "2027-01", dono: "", criado: 12 },
+      { id: "c3", cartao: "k1", desc: "Revista", valorParcela: 20, parcelas: 0, inicio: "2026-10", dono: "", fim: "2027-02", criado: 13 },
+      { id: "c4", cartao: "k1", desc: "Mercado", valorParcela: 50, parcelas: 2, inicio: "2027-04", dono: "", partes: [{ p: "", v: 20 }, { p: "Ana", v: 30 }], criado: 14 },
+      { id: "c5", cartao: "k1", desc: "Livro da Ana", valorParcela: 40, parcelas: 1, inicio: "2027-03", dono: "Ana", criado: 15 },
+      { id: "c6", cartao: "k1", desc: "Exemplo", valorParcela: 10, parcelas: 1, inicio: "2027-03", dono: "", ex: true, criado: 16 },
+    ];
+    const velho = { onboarded: true, guiaVisto: true, ...LAZER, pessoas: [{ nome: "Ana", cor: "#C9A6F5" }], cartoes: [{ id: "k1", nome: "Nubank", fecha: 1, vence: 10 }], compras };
+    await p.avaliar((e) => localStorage.setItem("caixinhas-orologia-v1", JSON.stringify(e)), velho);
+    await p.recarregar();
+    const depois = (await guardado(p)).compras;
+    igual(depois.length, compras.length, "quantidade de compras");
+    for (const c of compras) { const d = depois.find((x) => x.id === c.id); certo(d, "sumiu a compra " + c.id); igual(canon(d), canon(c), "a compra " + c.id + " mudou ao abrir na 2.2"); }
+    // e continua igual depois de abrir e salvar uma compra pela folha, sem tocar nas outras
+    await p.aba("cartao"); await p.clicar('[data-act="compra-edit"][data-id="c4"]'); await marcar(p, 'input[name="gCx"][value="lazer"]'); await enviar(p, "#fGasto");
+    const fim = (await guardado(p)).compras;
+    for (const c of compras.filter((x) => x.id !== "c4")) igual(canon(fim.find((x) => x.id === c.id)), canon(c), "a compra " + c.id + " mudou sem ser editada");
+    const c4 = fim.find((x) => x.id === "c4");
+    igual(canon(c4.partes) + c4.dono + c4.valorParcela + c4.parcelas + c4.criado, canon(compras[3].partes) + "" + 50 + 2 + 14, "a compra editada guarda partes, valor, parcelas e criado");
+  },
   "2.2: a 2.1 lê um backup da 2.2": async (p) => {
     const arq = join(RAIZ, "testes", "tmp-versao-2-1.html");
     const env = { ...process.env }; for (const v of ["GIT_DIR", "GIT_INDEX_FILE", "GIT_WORK_TREE"]) delete env[v];
@@ -3650,7 +3691,7 @@ Object.assign(TESTES, {
     try {
       await p.avaliar(() => { location.href = "/testes/tmp-versao-2-1.html"; }); await p.espera(700);
       certo(await p.ate(() => location.pathname.endsWith("tmp-versao-2-1.html") && document.readyState === "complete" && !!window.TemaCx), "a 2.1 não abriu");
-      certo(await p.avaliar(() => !!document.querySelector("#fGasto")), "a página devia ser a 2.1 (tem o formulário #fGasto, que a 2.2 tira)");
+      certo(await p.avaliar(() => !!document.querySelector("#fCompra")), "a página devia ser a 2.1 (tem o formulário #fCompra, que a 2.2 tira)");
       const bkp = { onboarded: true, guiaVisto: true, ...LAZER, cartoes: [{ id: "k1", nome: "Nubank", fecha: 1, vence: 10 }],
         compras: [COMPRA22({ data: "2027-03-02" })], cartaoNoPlanoDesde: "2027-03", avisoContas: "2027-03-09",
         meses: { "2027-03": { gastos: [], contas: { "f:a": { pago: "2027-03-05" } } } } };

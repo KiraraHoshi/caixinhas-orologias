@@ -2436,7 +2436,7 @@ function opcoesFolha(cxSel, formaSel){
   if (cxSel === undefined) cxSel = (document.querySelector('input[name="gCx"]:checked') || {}).value;
   if (formaSel === undefined) formaSel = $('gForma').value;
   const orfa = (UI.editG || UI.editC) && cxSel && !S.caixinhas.some(c => c.id === cxSel);
-  const sel = orfa || S.caixinhas.some(c => c.id === cxSel) ? cxSel : (S.caixinhas[0] || {}).id;
+  const sel = orfa || S.caixinhas.some(c => c.id === cxSel) ? cxSel : UI.editC ? undefined : (S.caixinhas[0] || {}).id; // compra antiga sem caixinha: abre sem nenhuma marcada, para a pessoa escolher
   $('gCats').innerHTML = S.caixinhas.map((c,i) => `<input type="radio" name="gCx" id="gCx${i}" value="${esc(c.id)}" ${c.id === sel ? 'checked' : ''}><label for="gCx${i}">${cxi(c, 'xs')}${esc(c.nome)}</label>`).join('')
     + (orfa ? `<input type="radio" name="gCx" id="gCxOrfa" value="${esc(cxSel)}" checked><label for="gCxOrfa" class="n-orfa">Caixinha apagada</label>` : '');
   const formasG = (UI.editG || UI.editC || formaSel === 'Crédito') && formaSel && !S.formas.includes(formaSel) ? S.formas.concat([formaSel]) : S.formas;
@@ -2467,7 +2467,8 @@ function previewCred(){
   const ct = S.cartoes.find(c => c.id === $('gCartao').value);
   if (!$('gFatura').dataset.manual) $('gFatura').value = faturaDefault($('gData').value, ct);
   if (id && !S.caixinhas.some(c => c.id === id)) { el.className = 'hint warn'; el.textContent = 'A caixinha desta compra foi apagada. Salvar deixa a compra nela; para mudar, escolha outra.'; return; }
-  if (!Number.isFinite(v) || v <= 0 || !id) { el.className = 'hint'; el.textContent = 'Digite o valor para ver se cabe.'; return; }
+  if (!id) { el.className = 'hint warn'; el.textContent = 'Esta compra ainda não tem caixinha: escolha uma para ela pesar no plano.'; return; }
+  if (!Number.isFinite(v) || v <= 0) { el.className = 'hint'; el.textContent = 'Digite o valor para ver se cabe.'; return; }
   const parc = ass ? v : ($('gTipo').value === 'total' ? v / n : v), k = $('gFatura').value || faturaDefault($('gData').value, ct), mes = monthLabel(k).toLowerCase();
   const resto = ass ? ' Cobra todo mês, até você encerrar.' : n > 1 ? ` ${n}× de ${fmt(parc)}, até ${monthLabel(addMonths(k, n - 1)).toLowerCase()}.` : '';
   const eu = minhaParcela(parc, n, ass);
@@ -3903,7 +3904,7 @@ $('fGasto').addEventListener('submit', e => {
 /* abre a compra no cartão na folha, já preenchida (como "Editar gasto"); o valor é o da parcela */
 function preencherCompra(c){
   UI.editC = c.id;
-  opcoesFolha(c.caixinha, 'Crédito'); $('gForma').disabled = true; // editar uma compra não troca a forma
+  opcoesFolha(c.caixinha || '', 'Crédito'); $('gForma').disabled = true; // editar uma compra não troca a forma
   renderOpcoesCred(); $('gCartao').value = c.cartao;
   $('gValor').value = numStr(c.valorParcela); $('gDesc').value = c.desc; $('gData').value = c.data || '';
   $('gAss').checked = !c.parcelas; $('gParc').value = String(c.parcelas || 1); $('gTipo').value = 'parcela';
@@ -3922,6 +3923,7 @@ function sairEdicaoCompra(){
 }
 /* grava (ou atualiza) a compra no cartão: no lugar do gasto, para ela não contar duas vezes */
 function salvarCompra(v, desc, caixinha){
+  if (!caixinha) { toast('Escolha a caixinha'); return; }
   const ct = $('gCartao').value; if (!ct) { toast('Escolha o cartão'); return; }
   const ass = $('gAss').checked, n = ass ? 0 : Math.max(1, Math.round(numOr($('gParc').value, 1)));
   const parc = r2(ass ? v : ($('gTipo').value === 'total' ? v / n : v));
