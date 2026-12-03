@@ -3702,6 +3702,75 @@ Object.assign(TESTES, {
       igual(p.erros.length, 0, "sem erro na página: " + p.erros.join(" | "));
     } finally { await rm(arq, { force: true }); }
   },
+  "2.2: parcela aparece no Mês e na busca": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03", compras: [COMPRA22()],
+      meses: { "2027-03": { gastos: [{ id: "g1", valor: 40, descricao: "Cinema", caixinha: "lazer", forma: "Pix", data: "2027-03-02" }] } } }, LAZER));
+    await p.aba("mes");
+    let lista = await p.texto("#mesLista");
+    certo(lista.includes("Fone · parcela 1/3") && lista.includes("Cinema"), "o Mês devia listar a parcela e o gasto: " + lista);
+    certo(lista.includes("R$ 60,00"), "a parcela mostra a sua parte (60): " + lista);
+    igual(await p.texto("#mesCount"), "2 lançamentos", "a contagem soma a parcela");
+    await p.digitar("#fBusca", "Fone");
+    lista = await p.texto("#mesLista");
+    certo(lista.includes("Fone · parcela 1/3") && !lista.includes("Cinema"), "a busca por Fone acha só a parcela: " + lista);
+    await p.digitar("#fBusca", "");
+    await escolher(p, "#fForma", "Crédito");
+    lista = await p.texto("#mesLista");
+    certo(lista.includes("Fone · parcela 1/3") && !lista.includes("Cinema"), "Forma=Crédito mostra a parcela: " + lista);
+    await escolher(p, "#fForma", "Pix");
+    certo(!(await p.texto("#mesLista")).includes("Fone"), "Forma=Pix não mostra a parcela");
+    await escolher(p, "#fForma", "");
+    // tocar na parcela abre a compra na folha
+    await p.avaliar(() => document.querySelector('#mesLista [data-act="ed-parcela"]').click()); await p.espera(150);
+    certo(await p.visivel("#folhaGasto"), "a folha devia abrir");
+    igual(await p.texto("#gHead"), "Editar compra no cartão", "abre a compra");
+    igual(await p.avaliar(() => document.querySelector("#gDesc").value), "Fone", "com a compra preenchida");
+  },
+  "2.2: CSV tem a parcela": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03", compras: [COMPRA22()] }, LAZER));
+    await p.aba("mes");
+    await p.clicar('[data-act="csv-lista"]'); await p.espera(200);
+    const lista = await p.avaliar(() => document.querySelector("#csvBoxLista textarea").value);
+    certo(lista.split(/\r?\n/).includes("10/03/2027;Parcela;Fone · parcela 1/3;Lazer;Crédito;60,00;"), "a lista exportada: " + JSON.stringify(lista));
+    await p.aba("ajustes/dados");
+    await p.clicar('[data-act="csv-tudo"]'); await p.espera(200);
+    const tudo = await p.avaliar(() => document.querySelector("#expBox textarea").value);
+    certo(tudo.split(/\r?\n/).includes("10/03/2027;Parcela;Fone · parcela 1/3;Lazer;Crédito;60,00;"), "a planilha toda: " + JSON.stringify(tudo));
+    certo(tudo.includes("10/04/2027;Parcela;Fone · parcela 2/3;"), "as outras parcelas também: " + JSON.stringify(tudo));
+  },
+  "2.2: calendário põe a parcela no dia do vencimento": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03", compras: [COMPRA22()] }, LAZER));
+    await p.aba("graficos");
+    const dica = (n) => p.avaliar((n) => { const e = document.querySelector('#gDias .g-pt[data-dia="' + n + '"]'); return e ? e.getAttribute("data-dica").replace(/\s+/g, " ") + (e.hasAttribute("data-tem") ? "|tem" : "") : null; }, n);
+    const d10 = await dica(10);
+    certo(d10 && d10.includes("R$ 60,00") && d10.endsWith("|tem"), "o dia 10 devia mostrar a sua parte: " + d10);
+    certo((await dica(9)).includes("nenhum gasto"), "o dia 9 fica vazio: " + await dica(9));
+    // só com parcelas o mês não cai no convite a lançar
+    certo(!(await p.visivel("#gConvite")) && (await p.visivel("#gDias")), "mês só com parcela mostra os gráficos");
+  },
+  "2.2: rosca e 6 meses batem com o resumo": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03", compras: [COMPRA22()],
+      meses: { "2027-03": { gastos: [{ id: "g1", valor: 40, descricao: "Cinema", caixinha: "lazer", forma: "Pix", data: "2027-03-02" }] } } }, LAZER));
+    await p.aba("mes");
+    certo((await p.texto("#mesResumo .n-fatos")).includes("gasto R$ 100,00"), "o resumo: " + await p.texto("#mesResumo .n-fatos"));
+    await p.aba("graficos");
+    const leg = await p.avaliar(() => [...document.querySelectorAll("#gRosca .n-legenda li")].map((li) => li.textContent.replace(/\s+/g, " ").trim()));
+    certo(leg.length === 1 && leg[0].includes("Lazer") && leg[0].includes("R$ 100,00"), "rosca: " + leg.join(" | "));
+    const seis = await p.avaliar(() => document.querySelector("#gSeis .g-pt:last-child").getAttribute("data-dica").replace(/\s+/g, " "));
+    certo(seis.includes("R$ 100,00"), "6 meses (março): " + seis);
+    const formas = await p.avaliar(() => [...document.querySelectorAll("#gFormas .g-pt")].map((e) => e.getAttribute("data-dica").replace(/\s+/g, " ")));
+    certo(formas.some((t) => t.startsWith("Crédito") && t.includes("R$ 60,00")) && formas.some((t) => t.startsWith("Pix") && t.includes("R$ 40,00")), "formas: " + formas.join(" | "));
+    // abril: só a parcela, sem gasto lançado; os gráficos seguem o resumo
+    await p.clicar('#v-graficos [data-act="mes-next"]');
+    const leg4 = await p.avaliar(() => [...document.querySelectorAll("#gRosca .n-legenda li")].map((li) => li.textContent.replace(/\s+/g, " ").trim()));
+    certo(leg4.length === 1 && leg4[0].includes("R$ 60,00"), "rosca de abril: " + leg4.join(" | "));
+    const seis4 = await p.avaliar(() => document.querySelector("#gSeis .g-pt:last-child").getAttribute("data-dica").replace(/\s+/g, " "));
+    certo(seis4.includes("R$ 60,00"), "6 meses (abril): " + seis4);
+  },
 });
 
 const srv = await servir();

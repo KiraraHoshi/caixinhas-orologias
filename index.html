@@ -2312,7 +2312,7 @@ function renderLista(k){
   const cxV = $('fCx').value, fV = $('fForma').value;
   $('fCx').innerHTML = '<option value="">Todas</option>' + S.caixinhas.map(c => `<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join('');
   $('fCx').value = S.caixinhas.some(c => c.id === cxV) ? cxV : '';
-  const formas = [...new Set(S.formas.concat(Object.values(S.meses).flatMap(m => (m.gastos || []).map(g => g.forma)).filter(Boolean)))];
+  const formas = [...new Set(S.formas.concat(Object.values(S.meses).flatMap(m => (m.gastos || []).map(g => g.forma)).filter(Boolean), ['Crédito']))];
   $('fForma').innerHTML = '<option value="">Todas</option>' + formas.map(f => `<option>${esc(f)}</option>`).join('');
   $('fForma').value = formas.includes(fV) ? fV : '';
   const todos = $('fTodos').checked;
@@ -2320,9 +2320,9 @@ function renderLista(k){
   const dia = UI.filtroDia, filtrando = filtroAtivo(), q = normTxt($('fBusca').value.trim());
   $('fDia').hidden = !dia;
   $('fDia').innerHTML = dia ? `Só o dia ${esc(dayLabel(dia, todos))}<button type="button" data-act="filtro-dia-tirar" aria-label="Tirar o filtro do dia">×</button>` : '';
-  const base = todos ? Object.keys(S.meses).flatMap(m => gastos(m)) : gastos(k).slice();
+  const base = todos ? mesesDeLancamentos().flatMap(lancamentosDoMes) : lancamentosDoMes(k);
   const gs = base.filter(g => (!dia || g.data === dia) && (!$('fCx').value || g.caixinha === $('fCx').value) && (!$('fForma').value || g.forma === $('fForma').value) &&
-      (!q || normTxt([g.descricao, cx(g.caixinha).nome, g.forma, numStr(g.valor), fmt(g.valor)].join(' ')).includes(q)))
+      (!q || normTxt([g.desc, cx(g.caixinha).nome, g.forma, numStr(g.valor), fmt(g.valor)].join(' ')).includes(q)))
     .sort((a,b) => (b.data || '').localeCompare(a.data || '') || (b.criado || 0) - (a.criado || 0));
   UI.listaAtual = gs;
   $('mesCount').textContent = filtrando ? `${gs.length} de ${base.length}` : (gs.length ? `${gs.length} ${gs.length === 1 ? 'lançamento' : 'lançamentos'}` : '');
@@ -2333,13 +2333,13 @@ function renderLista(k){
   const CURTA = 8, toda = filtrando || UI.listaToda || gs.length <= CURTA; // sem busca nem filtro, só os mais recentes; o resto a pedido
   const mais = !filtrando && gs.length > CURTA ? `<button class="ghost" type="button" data-act="lista-toda">${UI.listaToda ? 'Mostrar só os mais recentes' : `Mostrar todos (${gs.length})`}</button>` : '';
   $('mesLista').innerHTML = gs.length ? (toda ? gs : gs.slice(0, CURTA)).map(g => {
-    const c = cx(g.caixinha); let head = '';
+    const c = cx(g.caixinha), g0 = g.g || {}, par = g.tipo === 'parcela'; let head = '';
     if (g.data !== lastDay) { lastDay = g.data; head = `<div class="daygroup">${esc(dayLabel(g.data, todos))}</div>`; }
     // a linha inteira é o botão que abre a edição (2.0); apagar fica dentro da folha de edição (#gApagar)
-    const rotulo = `Editar ${g.descricao}, ${fmt(g.valor)}, ${c.nome}${g.forma ? ', ' + g.forma : ''}${todos ? ', ' + dayLabel(g.data, true) : ''}${g.ex ? ', exemplo' : ''}${g.fixoId ? ', gasto fixo' : ''}`;
-    return head + `<button class="item n-lanc" type="button" data-act="ed-gasto" data-id="${esc(g.id)}" aria-label="${esc(rotulo)}">
+    const rotulo = `Editar ${par ? 'compra no cartão ' : ''}${g.desc}, ${fmt(g.valor)}, ${c.nome}${g.forma ? ', ' + g.forma : ''}${todos ? ', ' + dayLabel(g.data, true) : ''}${g0.ex ? ', exemplo' : ''}${g0.fixoId ? ', gasto fixo' : ''}`;
+    return head + `<button class="item n-lanc" type="button" data-act="${par ? 'ed-parcela' : 'ed-gasto'}" data-id="${esc(g.ref)}" aria-label="${esc(rotulo)}">
       ${cxi(c, 'sm')}
-      <span class="desc">${esc(g.descricao)}${g.ex ? '<span class="ex">exemplo</span>' : ''}${g.fixoId ? '<span class="ex">fixo</span>' : ''}</span>
+      <span class="desc">${esc(g.desc)}${g0.ex ? '<span class="ex">exemplo</span>' : ''}${g0.fixoId ? '<span class="ex">fixo</span>' : ''}</span>
       <span class="val num">${fmt(g.valor)}</span>
       <span class="sub">${esc(c.nome)} · <span class="${g.forma === 'Crédito' ? 'credit' : ''}">${esc(g.forma || '')}</span></span>
       <i class="n-seta" aria-hidden="true"></i>
@@ -2348,7 +2348,7 @@ function renderLista(k){
 }
 /* ---------- Render: Gráficos (tela própria, sempre do mês escolhido em UI.mes) ---------- */
 function renderGraf(k){
-  const cur = thisMonth(), R = resumoMes(k), semGasto = !gastos(k).length;
+  const cur = thisMonth(), R = resumoMes(k), semGasto = !lancamentosDoMes(k).length;
   $('gMesLabel').textContent = monthLabel(k);
   // mês sem lançamento: um convite a lançar no lugar das leituras que dependem de gastos
   $('gConvite').hidden = !semGasto;
@@ -2383,7 +2383,7 @@ function renderGraf(k){
 /* Comparação com o mês anterior (era a sanfona do Mês): cada caixinha neste mês e no anterior, até o mesmo dia no mês atual */
 function renderComparacao(k){
   const ant = addMonths(k, -1), atual = k === thisMonth(), dia = new Date().getDate(), corte = atual ? dia : 31;
-  const somaPor = (m, ate) => { const o = {}; gastos(m).forEach(g => { if (+String(g.data).slice(8, 10) <= ate) o[g.caixinha] = r2((o[g.caixinha] || 0) + g.valor); }); return o; };
+  const somaPor = (m, ate) => { const o = {}; lancamentosDoMes(m).forEach(g => { if (+String(g.data).slice(8, 10) <= ate) o[g.caixinha] = r2((o[g.caixinha] || 0) + g.valor); }); return o; };
   const A = somaPor(k, corte), P = somaPor(ant, corte), soma = o => r2(Object.values(o).reduce((a,v) => a + v, 0));
   const tA = soma(A), tP = soma(P), dif = r2(tA - tP);
   const nA = monthLabel(k).split(' ')[0], nP = monthLabel(ant).split(' ')[0];
@@ -2540,6 +2540,27 @@ function parcelasDoMes(k){
     r.push({ c, n: p.n, N: p.N, valor: p.valor, eu: r2(p.valor - outros), caixinha: c.caixinha });
   });
   return r;
+}
+/* 2.2: a lista única do mês k (Mês, busca, CSV, calendário e formas): os gastos lançados e a sua parte de cada parcela/assinatura
+   da fatura do mês. A parcela cai no dia do vencimento do cartão. ref = id do gasto ou da compra. */
+function lancamentosDoMes(k){
+  const r = gastos(k).map(g => ({ tipo: 'gasto', data: g.data, valor: g.valor, caixinha: g.caixinha, forma: g.forma || '', desc: g.descricao, ref: g.id, criado: g.criado || 0, g }));
+  parcelasDoMes(k).forEach(i => {
+    if (!(i.eu > 0)) return; // compra só de terceiros: nada seu para mostrar
+    const ct = S.cartoes.find(x => x.id === i.c.cartao), dia = Math.min(daysInMonth(k), Math.max(1, (ct && ct.vence) || 10));
+    r.push({ tipo: 'parcela', data: k + '-' + pad(dia), valor: i.eu, caixinha: i.caixinha, forma: 'Crédito', desc: i.c.desc + (i.N ? ' · parcela ' + i.n + '/' + i.N : ' · assinatura'), ref: i.c.id, criado: i.c.criado || 0 });
+  });
+  return r;
+}
+/* os meses que têm lançamento: os com dados e os das faturas das compras (assinatura sem fim vai até o mês atual) */
+function mesesDeLancamentos(){
+  const ks = new Set(Object.keys(S.meses)), cur = thisMonth();
+  S.compras.forEach(c => {
+    if (!c.caixinha) return;
+    let m = c.inicio > (S.cartaoNoPlanoDesde || '') ? c.inicio : (S.cartaoNoPlanoDesde || c.inicio); const fim = fimDaCompra(c) || cur;
+    for (let i = 0; i < 600 && m <= fim; i++, m = addMonths(m, 1)) ks.add(m);
+  });
+  return [...ks];
 }
 /* a última fatura da compra ('AAAA-MM'); null para assinatura sem fim */
 function fimDaCompra(c){ return c.parcelas ? addMonths(c.inicio, c.parcelas - 1) : (c.fim || null); }
@@ -3096,12 +3117,12 @@ const Graf = (() => {
 /* Leituras do mês para os gráficos */
 function gastoPorDia(k){
   const dias = daysInMonth(k), o = new Array(dias).fill(0);
-  gastos(k).forEach(g => { const d = Number(String(g.data || '').slice(8, 10)) || 1; o[Math.min(Math.max(d, 1), dias) - 1] += g.valor; });
+  lancamentosDoMes(k).forEach(g => { const d = Number(String(g.data || '').slice(8, 10)) || 1; o[Math.min(Math.max(d, 1), dias) - 1] += g.valor; });
   return o.map(r2);
 }
 function porForma(k){
   const o = {};
-  gastos(k).forEach(g => { const f = String(g.forma || '').trim() || 'Sem forma'; o[f] = r2((o[f] || 0) + g.valor); });
+  lancamentosDoMes(k).forEach(g => { const f = String(g.forma || '').trim() || 'Sem forma'; o[f] = r2((o[f] || 0) + g.valor); });
   return Object.keys(o).map(nome => ({ nome, valor: o[nome] })).filter(x => x.valor > 0).sort((a, b) => b.valor - a.valor);
 }
 function historico(k, n = 6){
@@ -3552,6 +3573,7 @@ function gerarCSV(itens){
   return '﻿' + [cab.join(';')].concat(linhas).join('\r\n');
 }
 const linhaGasto = g => ({ data: g.data, tipo: 'Gasto', descricao: g.descricao, caixinha: cx(g.caixinha).nome, forma: g.forma || '', valor: g.valor, fixo: !!g.fixoId });
+const linhaLanc = l => l.tipo === 'parcela' ? { data: l.data, tipo: 'Parcela', descricao: l.desc, caixinha: cx(l.caixinha).nome, forma: 'Crédito', valor: l.valor, fixo: false } : linhaGasto(l.g);
 const linhaEntrada = e => ({ data: e.data, tipo: 'Entrada', descricao: e.descricao, caixinha: '', forma: '', valor: e.valor, fixo: false });
 async function baixarArquivo(nome, txt, mime, boxId){
   if (NATIVO) { await enviarNativo(nome, txt, mime, 'Planilha do Orolon Caixinhas'); return; }
@@ -3560,7 +3582,7 @@ async function baixarArquivo(nome, txt, mime, boxId){
   if (box) { box.innerHTML = '<details class="plain"><summary>O download não começou? Mostrar o texto</summary><div class="inner"><p class="hint">Copie o texto e salve num arquivo .csv.</p><textarea readonly aria-label="Planilha em CSV"></textarea></div></details>'; box.querySelector('textarea').value = txt; }
 }
 function exportarCSVTudo(){
-  const itens = Object.values(S.meses).flatMap(m => (m.gastos || []).map(linhaGasto).concat((m.entradas || []).map(linhaEntrada)))
+  const itens = mesesDeLancamentos().flatMap(k => lancamentosDoMes(k).map(linhaLanc).concat(((S.meses[k] || {}).entradas || []).map(linhaEntrada)))
     .sort((a,b) => String(a.data).localeCompare(String(b.data)));
   if (!itens.length) { toast('Ainda não há lançamentos para exportar'); return; }
   baixarArquivo('caixinhas-planilha-' + today() + '.csv', gerarCSV(itens), 'text/csv;charset=utf-8', 'expBox');
@@ -3575,7 +3597,7 @@ document.addEventListener('click', e => {
     case 'csv-lista': {
       const gs = (UI.listaAtual || []).slice().reverse();
       if (!gs.length) { toast('A lista está vazia'); break; }
-      baixarArquivo('caixinhas-lista-' + today() + '.csv', gerarCSV(gs.map(linhaGasto)), 'text/csv;charset=utf-8', 'csvBoxLista'); break;
+      baixarArquivo('caixinhas-lista-' + today() + '.csv', gerarCSV(gs.map(linhaLanc)), 'text/csv;charset=utf-8', 'csvBoxLista'); break;
     }
     case 'lista-toda': UI.listaToda = !UI.listaToda; renderLista(UI.mes); break;
     case 'filtro-limpar': $('fBusca').value = ''; $('fCx').value = ''; $('fForma').value = ''; $('fTodos').checked = false; UI.filtroDia = null; renderLista(UI.mes); break;
@@ -3661,7 +3683,7 @@ document.addEventListener('click', e => {
       if (UI.armed !== 'k:' + id) { arm('k:' + id); renderCartao(); break; }
       disarm(); S.cartoes = S.cartoes.filter(c => c.id !== id); S.compras = S.compras.filter(c => c.cartao !== id); persist({ estado: true }); renderCartao(); toast('Cartão e compras dele apagados'); break;
     }
-    case 'compra-edit': abrirFolha({ compraId: id }); break;
+    case 'compra-edit': case 'ed-parcela': abrirFolha({ compraId: id }); break;
     case 'compra-nova':
       if (!S.cartoes.length) { toast('Cadastre um cartão primeiro'); $('dCartoes').open = true; $('ktNome').focus(); break; }
       abrirFolha({ credito: true }); break;
