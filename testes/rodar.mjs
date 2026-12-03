@@ -3503,6 +3503,12 @@ Object.assign(TESTES, {
     await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03", compras: [COMPRA22()] }, LAZER));
     for (const [k, g] of [["2027-03", 60], ["2027-04", 60], ["2027-05", 60], ["2027-06", 0]]) igual((await gastoDe(p, k))[0], g, "gasto de Lazer em " + k);
     igual((await gastoDe(p, "2027-03"))[1], 440, "sobra de março (limite 500 menos a sua parte, 60)");
+    // o "sobram" do Início também cai a sua parte (60): sem a compra, seria o limite inteiro
+    await p.aba("inicio");
+    igual(await p.texto("#inSobra"), "R$ 440,00", "o sobram do Início com a parcela");
+    await p.avaliar(() => { const s = JSON.parse(localStorage.getItem("caixinhas-orologia-v1")); s.compras = []; localStorage.setItem("caixinhas-orologia-v1", JSON.stringify(s)); });
+    await p.recarregar(); await p.aba("inicio");
+    igual(await p.texto("#inSobra"), "R$ 500,00", "sem a compra o sobram volta ao limite");
   },
   "2.2: antes do mês de corte as parcelas não pesam": async (p) => {
     await fixarHoje(p, "2027-03-10");
@@ -3521,10 +3527,15 @@ Object.assign(TESTES, {
     await fixarHoje(p, "2027-03-10");
     const contas = JSON.parse('{"f:a":{"pago":5},"c:k1":{"pago":"2027-03-10","valor":-3},"f:b":{"pago":false},"x:z":{"pago":"2027-03-10"},"__proto__":{"pago":"2027-03-10"}}');
     const mal = { onboarded: true, guiaVisto: true, ...LAZER, cartoes: [{ id: "k1", nome: "Nubank", fecha: 1, vence: 10 }],
-      compras: [COMPRA22({ caixinha: "nao-existe", data: "x" })], cartaoNoPlanoDesde: "ontem", avisoContas: 7, meses: { "2027-03": { gastos: [], contas } } };
+      compras: [COMPRA22({ caixinha: 7, data: "x" }), COMPRA22({ id: "c2", caixinha: "nao-existe" })], cartaoNoPlanoDesde: "ontem", avisoContas: 7, meses: { "2027-03": { gastos: [], contas } },
+      arrumarVisto: [1, "c1", null, { a: 1 }] };
     await importarBackup(p, mal);
     const s = await guardado(p), c = s.compras[0], m = s.meses["2027-03"];
-    certo(!("caixinha" in c), "caixinha que não existe devia sair");
+    certo(!("caixinha" in c), "caixinha que não é texto devia sair");
+    igual(s.compras[1].caixinha, "nao-existe", "caixinha apagada fica na compra, como nos gastos (senão a compra para de pesar sem aviso)");
+    igual(JSON.stringify(s.arrumarVisto), JSON.stringify(["c1"]), "arrumarVisto fica só com textos");
+    await importarBackup(p, { ...mal, arrumarVisto: "c1" });
+    certo(!("arrumarVisto" in (await guardado(p))), "arrumarVisto que não é lista devia sair");
     certo(!("data" in c), "data inválida devia sair");
     certo(/^\d{4}-\d{2}$/.test(s.cartaoNoPlanoDesde) && s.cartaoNoPlanoDesde === "2027-03", "o mês de corte inválido devia virar o mês de hoje: " + s.cartaoNoPlanoDesde);
     certo(!("avisoContas" in s), "avisoContas inválido devia sair");
@@ -3714,12 +3725,25 @@ Object.assign(TESTES, {
       certo(await p.avaliar(() => !!document.querySelector("#fCompra")), "a página devia ser a 2.1 (tem o formulário #fCompra, que a 2.2 tira)");
       const bkp = { onboarded: true, guiaVisto: true, ...LAZER, cartoes: [{ id: "k1", nome: "Nubank", fecha: 1, vence: 10 }],
         compras: [COMPRA22({ data: "2027-03-02" })], cartaoNoPlanoDesde: "2027-03", avisoContas: "2027-03-09",
-        meses: { "2027-03": { gastos: [], contas: { "f:a": { pago: "2027-03-05" } } } } };
+        arrumarVisto: ["c9"], meses: { "2027-03": { gastos: [], contas: { "f:a": { pago: "2027-03-05" }, "c:k1": { pago: "2027-03-10", valor: 100 } } } } };
       await importarBackup(p, bkp);
       const s = await guardado(p);
       igual(s.compras.length, 1, "a compra veio");
       igual(s.compras[0].caixinha, "lazer", "a caixinha sobrevive à ida e volta");
+      igual(canon(s.meses["2027-03"].contas), canon(bkp.meses["2027-03"].contas), "a 2.1 guarda as marcas de pagamento");
+      igual(s.cartaoNoPlanoDesde + "|" + s.avisoContas + "|" + JSON.stringify(s.arrumarVisto), '2027-03|2027-03-09|["c9"]', "a 2.1 guarda os campos novos");
       igual(p.erros.length, 0, "sem erro na página: " + p.erros.join(" | "));
+      // ida e volta: o backup que a 2.1 exporta abre na 2.2 com tudo
+      await p.avaliar(() => { const o = URL.createObjectURL; window.__blobs = []; URL.createObjectURL = (b) => { window.__blobs.push(b); return o.call(URL, b); }; HTMLAnchorElement.prototype.click = function () {}; });
+      await p.aba("ajustes/dados"); await p.avaliar(() => { const b = document.querySelector('[data-act="exp"]'); if (b) b.click(); }); await p.espera(300);
+      const txt = await p.avaliar(async () => { const b = (window.__blobs || []).pop(); return b ? await b.text() : null; });
+      certo(txt && txt.includes("caixinha"), "a 2.1 devia exportar o backup");
+      await p.avaliar(() => { location.href = "/index.html"; }); await p.espera(700);
+      certo(await p.ate(() => location.pathname.endsWith("/index.html") && document.readyState === "complete" && !!window.TemaCx), "a 2.2 não abriu de novo");
+      await importarBackup(p, txt);
+      const v = await guardado(p);
+      igual(v.compras[0].caixinha + "|" + v.cartaoNoPlanoDesde + "|" + v.avisoContas + "|" + JSON.stringify(v.arrumarVisto), 'lazer|2027-03|2027-03-09|["c9"]', "a 2.2 lê o que a 2.1 exportou");
+      igual(canon(v.meses["2027-03"].contas), canon(bkp.meses["2027-03"].contas), "as marcas voltam iguais");
     } finally { await rm(arq, { force: true }); }
   },
   "2.2: parcela aparece no Mês e na busca": async (p) => {
@@ -3834,14 +3858,18 @@ Object.assign(TESTES, {
   },
   "2.2: fixo pulado ou removido some das contas": async (p) => {
     await fixarHoje(p, "2027-03-06");
-    await comPessoas(p, baseContas());
+    await comPessoas(p, baseContas({ meses: { "2027-03": { gastos: [], entradas: [ENTRADA(3000, "2027-03-01")] } } }));
     await p.avaliar(() => window.__cx.marcarConta("2027-03", "f:f1", { pago: "2027-03-05" }));
+    const agora = () => p.avaliar(() => window.__cx.naConta("2027-03").agora);
+    igual(await agora(), 2000, "3000 − Aluguel pago 1000");
     await p.avaliar(() => { const s = JSON.parse(localStorage.getItem("caixinhas-orologia-v1")); s.fixos[0].pulados = ["2027-03"]; localStorage.setItem("caixinhas-orologia-v1", JSON.stringify(s)); });
     await p.recarregar();
     certo(!doTipo(await contasDe(p), "f:f1"), "fixo pulado some");
+    igual(await agora(), 2000, "pulado: o gasto lançado no mês sai uma vez (como gasto à vista), nem some nem conta em dobro");
     await p.avaliar(() => { const s = JSON.parse(localStorage.getItem("caixinhas-orologia-v1")); s.fixos = []; localStorage.setItem("caixinhas-orologia-v1", JSON.stringify(s)); });
     await p.recarregar();
     certo(!doTipo(await contasDe(p), "f:f1"), "fixo removido some");
+    igual(await agora(), 2000, "removido: o dinheiro do Aluguel não volta para a conta");
     certo(!!(await guardado(p)).meses["2027-03"].contas["f:f1"], "a marca gravada antes não é apagada");
   },
   "2.2: fixo no crédito não é conta": async (p) => {
@@ -4221,9 +4249,9 @@ Object.assign(TESTES, {
     certo((await p.texto("#folhaPag")).includes("faltou R$ 30,00 da fatura"), "70 pagos: " + await p.texto("#folhaPag"));
     await enviar(p, "#fPag");
     igual((await guardado(p)).meses["2027-03"].contas["c:k1"].valor, 70, "o valor pago fica gravado");
-    // total: a marca não guarda valor
+    // total: a marca guarda o valor pago (se a fatura mudar depois, o que saiu da conta não muda)
     await p.clicar('#inContas [data-id="c:k1"]'); await p.digitar("#pValor", "100"); await enviar(p, "#fPag");
-    igual(JSON.stringify((await guardado(p)).meses["2027-03"].contas["c:k1"]), JSON.stringify({ pago: "2027-03-06" }), "valor igual ao total não é guardado");
+    igual(JSON.stringify((await guardado(p)).meses["2027-03"].contas["c:k1"]), JSON.stringify({ pago: "2027-03-06", valor: 100 }), "o valor igual ao total também é guardado");
     // valor inválido
     await p.clicar('#inContas [data-id="c:k1"]'); await p.digitar("#pValor", "0"); await enviar(p, "#fPag");
     igual(await p.avaliar(() => !document.querySelector("#folhaPag").hidden), true, "valor zero não salva");
@@ -4478,7 +4506,7 @@ Object.assign(TESTES, {
     certo(await p.visivel("#folhaPag"), "a folha de pagamento abre");
     certo(/R\$ 40,00 de terceiros ainda a receber/.test(await p.texto("#folhaPag")), "diz o que ainda falta receber: " + await p.texto("#folhaPag"));
     await enviar(p, "#fPag");
-    igual(JSON.stringify((await guardado(p)).meses["2027-03"].contas["c:k1"]), JSON.stringify({ pago: "2027-03-06" }), "gravou a marca da fatura");
+    igual(JSON.stringify((await guardado(p)).meses["2027-03"].contas["c:k1"]), JSON.stringify({ pago: "2027-03-06", valor: 100 }), "gravou a marca da fatura com o valor pago");
     igual(await p.visivel("#folhaPag"), false, "a folha fecha");
     certo((await p.texto("#cartFaturas")).includes("✓ paga em 06/03"), "a fatura mostra paga: " + await p.texto("#cartFaturas"));
     igual(await p.avaliar(() => document.activeElement && document.activeElement.dataset.id), "c:k1", "o foco volta para a mesma fatura");
@@ -4508,13 +4536,23 @@ Object.assign(TESTES, {
   },
   "2.2: apagar cartão avisa que as parcelas saem das caixinhas": async (p) => {
     await fixarHoje(p, "2027-03-10");
-    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03", compras: [COMPRA22({ partes: undefined })] }, LAZER));
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03", compras: [COMPRA22({ partes: undefined })],
+      cartoes: [{ id: "k1", nome: "Nubank", fecha: 1, vence: 10 }, { id: "k2", nome: "Inter", fecha: 1, vence: 10 }] }, LAZER));
+    await p.avaliar(() => { const s = JSON.parse(localStorage.getItem("caixinhas-orologia-v1")); s.compras.push({ id: "c9", cartao: "k2", desc: "Livro", valorParcela: 30, parcelas: 1, inicio: "2027-03", caixinha: "lazer", dono: "" });
+      s.meses = { "2027-03": { gastos: [], contas: { "c:k1": { pago: "2027-03-09", valor: 100 } } } }; localStorage.setItem("caixinhas-orologia-v1", JSON.stringify(s)); });
+    await p.recarregar(); await p.aba("cartao");
+    igual((await gastoDe(p, "2027-03"))[0], 130, "antes: as duas compras pesam em Lazer");
+    await p.aba("cartao");
     await p.avaliar(() => { document.querySelector("#dCartoes").open = true; });
     await p.clicar('#cartList [data-act="del-cartao"]');
-    certo((await p.texto("#cartList")).includes("as parcelas saem das caixinhas dos meses seguintes"), "o aviso: " + await p.texto("#cartList"));
-    igual((await guardado(p)).compras.length, 1, "o primeiro toque não apaga");
+    const aviso = await p.texto("#cartList");
+    certo(aviso.includes("as parcelas saem das caixinhas de todos os meses") && aviso.includes("pagamentos já registrados continuam"), "o aviso diz a verdade: " + aviso);
+    igual((await guardado(p)).compras.length, 2, "o primeiro toque não apaga");
     await p.clicar('#cartList [data-act="del-cartao"]');
-    igual((await guardado(p)).compras.length, 0, "o segundo apaga o cartão e as compras dele");
+    const s = await guardado(p);
+    igual(JSON.stringify(s.cartoes.map((c) => c.id)) + JSON.stringify(s.compras.map((c) => c.id)), '["k2"]["c9"]', "o segundo apaga o cartão e só as compras dele");
+    igual(JSON.stringify(s.meses["2027-03"].contas), JSON.stringify({ "c:k1": { pago: "2027-03-09", valor: 100 } }), "a marca do pagamento fica");
+    igual((await gastoDe(p, "2027-03"))[0], 30, "depois: só a compra do outro cartão pesa");
   },
   "2.2: Cartão com parcelas e assinaturas cabe nas telas (prints)": async (p) => {
     await fixarHoje(p, "2027-03-10");
@@ -4589,14 +4627,16 @@ Object.assign(TESTES, {
     igual(canon(c("c3")), canon(compras[2]), "a quitada não muda");
     txt = await p.texto("#inArrumar");
     certo(txt.includes("2 compras do cartão ainda sem caixinha") && !txt.includes("Fone"), "depois de escolher: " + txt);
-    // Agora não: o cartão some até abrir o app de novo; o aviso fica no Início e o Cartão continua com o conteúdo
+    // Agora não: o cartão some até surgir pendência nova; o aviso fica no Início e o Cartão continua com o conteúdo
     await p.clicar('#inArrumar [data-act="arrumar-depois"]');
     txt = await p.texto("#inArrumar");
     certo(!txt.includes("Pôr todas em") && txt.includes("2 compras do cartão ainda sem caixinha"), "com Agora não fica só o aviso: " + txt);
     await p.aba("cartao");
     certo(await p.visivel("#cartArrumar") && (await p.texto("#cartArrumar")).includes("Streaming"), "o Cartão continua com o Arrumar: " + await p.texto("#cartArrumar"));
     await p.recarregar(); await p.aba("inicio");
-    certo((await p.texto("#inArrumar")).includes("Pôr todas em"), "abrir de novo traz o cartão de volta");
+    certo(!(await p.texto("#inArrumar")).includes("Pôr todas em"), "abrir de novo não traz o cartão de volta sem pendência nova: " + await p.texto("#inArrumar"));
+    await p.clicar('#inArrumar [data-act="arrumar-ver"]');
+    certo((await p.texto("#inArrumar")).includes("Pôr todas em"), "Escolher as caixinhas traz o cartão");
     // Pôr todas em…
     await escolher(p, "#inArrumar select[data-todas]", "lazer");
     await p.clicar('#inArrumar [data-act="cx-todas"]');
@@ -4709,7 +4749,7 @@ Object.assign(TESTES, {
     await p.avaliar(() => window.__cx.avisoContasOk());
     const depois = await guardado(p);
     for (const k of Object.keys(antes)) igual(canon(depois[k]), canon(antes[k]), "o campo " + k + " mudou sem a pessoa tocar");
-    igual(JSON.stringify(Object.keys(depois).filter((k) => !(k in antes)).sort()), JSON.stringify(["avisoContas", "cartaoNoPlanoDesde"]), "campos novos");
+    igual(JSON.stringify(Object.keys(depois).filter((k) => !(k in antes)).sort()), JSON.stringify(["arrumarVisto", "avisoContas", "cartaoNoPlanoDesde"]), "campos novos (arrumarVisto vem do toque em Agora não)");
     igual(depois.cartaoNoPlanoDesde, "2027-03", "o mês de corte");
   },
   "2.2: dados de exemplo não pedem arrumar": async (p) => {
@@ -4737,6 +4777,166 @@ Object.assign(TESTES, {
       certo(c.sobra <= 0 && c.corta.length === 0, `o Arrumar do Cartão passa da largura em ${w}px: ` + JSON.stringify(c));
       await p.print(`2-2-arrumar-cartao-${w}`, true);
     }
+  },
+});
+/* ---------- 2.2.0: acertos da revisão final ---------- */
+const agoraDe = (p, k) => p.avaliar((k) => window.__cx.naConta(k).agora, k);
+// muda o estado guardado com fn(s) (roda na página; a página só vê o que está no texto da função)
+const mexer = (p, fn) => p.avaliar(`() => { const s = JSON.parse(localStorage.getItem("caixinhas-orologia-v1")); (${fn})(s); localStorage.setItem("caixinhas-orologia-v1", JSON.stringify(s)); }`);
+Object.assign(TESTES, {
+  "2.2: apagar caixinha com compras leva as compras": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03", compras: [COMPRA22({ caixinha: "casa", partes: undefined })] }, DUAS));
+    await p.aba("ajustes");
+    await p.clicar('[data-act="cx-del"][data-i="1"]'); await p.clicar('[data-act="cx-del"][data-i="1"]');
+    certo(await p.avaliar(() => !!document.querySelector("#cxmv")), "a caixinha com compra devia perguntar para onde levar");
+    certo((await p.avaliar(() => document.querySelector("#cxmv").closest(".banner").textContent)).includes("1 compra no cartão"), "o painel conta a compra: " + await p.avaliar(() => document.querySelector("#cxmv").closest(".banner").textContent));
+    await escolher(p, "#cxmv", "lazer"); await p.clicar('[data-act="cx-move-ok"]'); await p.clicar('[data-act="cx-save"]');
+    await p.recarregar();
+    const s = await guardado(p);
+    igual(s.caixinhas.map((c) => c.id).join(",") + "|" + s.compras[0].caixinha, "lazer|lazer", "a compra foi para o destino");
+    igual((await gastoDe(p, "2027-03"))[0], 100, "a compra pesa no destino depois de abrir de novo");
+  },
+  "2.2: compra com caixinha apagada continua pesando": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03", compras: [COMPRA22({ caixinha: "sumiu", partes: undefined })] }, LAZER));
+    await p.aba("mes");
+    certo((await p.texto("#mesResumo .n-fatos")).includes("gasto R$ 100,00"), "a compra pesa no mês: " + await p.texto("#mesResumo .n-fatos"));
+    await p.avaliar(() => window.__cx.avisoContasOk()); // algo que grava o estado inteiro
+    igual((await guardado(p)).compras[0].caixinha, "sumiu", "a caixinha da compra não é apagada ao abrir");
+  },
+  "2.2: apagar o cartão não muda o na conta de um pagamento feito": async (p) => {
+    await fixarHoje(p, "2027-03-12");
+    await comPessoas(p, baseSaldo());
+    await p.avaliar(() => window.__cx.marcarConta("2027-03", "c:k1", { pago: "2027-03-11" }));
+    igual(JSON.stringify((await guardado(p)).meses["2027-03"].contas["c:k1"]), JSON.stringify({ pago: "2027-03-11", valor: 500 }), "marcar como paga grava o valor pago");
+    const mar = await agoraDe(p, "2027-03"), abr = await agoraDe(p, "2027-04");
+    igual(mar, 1500, "1000 + 2000 − Aluguel 1000 − fatura 500");
+    await p.aba("cartao"); await p.avaliar(() => { document.querySelector("#dCartoes").open = true; });
+    await p.clicar('#cartList [data-act="del-cartao"]'); await p.clicar('#cartList [data-act="del-cartao"]');
+    igual((await guardado(p)).cartoes.length, 0, "o cartão foi apagado");
+    igual(await agoraDe(p, "2027-03"), mar, "a fatura paga continua fora da conta em março");
+    igual(await agoraDe(p, "2027-04"), abr, "e abril continua de onde março parou");
+  },
+  "2.2: apagar compra quitada não muda o na conta do mês atual": async (p) => {
+    await fixarHoje(p, "2027-04-12");
+    await comPessoas(p, baseSaldo({ compras: [COMPRA22({ valorParcela: 250, parcelas: 2, inicio: "2027-02", partes: undefined })] }));
+    await p.avaliar(() => window.__cx.marcarConta("2027-03", "c:k1", { pago: "2027-03-10" }));
+    const abr = await agoraDe(p, "2027-04");
+    igual(abr, 750, "abril: 3000 − Aluguel e fatura de março (1250) − Aluguel de abril (1000)");
+    await mexer(p, (s) => { s.compras = []; }); await p.recarregar();
+    igual(await agoraDe(p, "2027-04"), abr, "a compra quitada saiu, o pagamento de março não");
+  },
+  "2.2: valor pago acompanha a fatura": async (p) => {
+    await fixarHoje(p, "2027-03-12");
+    await comPessoas(p, baseSaldo());
+    await p.aba("inicio");
+    await p.clicar('#inContas [data-id="c:k1"]'); // considerada paga: abre a folha com o total
+    igual(await p.avaliar(() => document.querySelector("#pValor").value), "500", "a folha vem com o total");
+    await enviar(p, "#fPag");
+    igual((await guardado(p)).meses["2027-03"].contas["c:k1"].valor, 500, "pagar pelo total grava o valor");
+    const antes = await agoraDe(p, "2027-03");
+    await mexer(p, (s) => { s.compras.push({ id: "c2", cartao: "k1", desc: "Jogo", valorParcela: 80, parcelas: 1, inicio: "2027-03", caixinha: "a", dono: "" }); });
+    await p.recarregar(); await p.aba("inicio");
+    igual(await agoraDe(p, "2027-03"), antes, "a compra nova na fatura já paga não muda o que saiu da conta");
+    certo((await linhaConta(p, "c:k1")).includes("faltou R$ 80,00"), "a lista mostra o que faltou: " + await linhaConta(p, "c:k1"));
+    await p.clicar('#inContas [data-id="c:k1"]');
+    certo((await p.texto("#folhaPag")).includes("faltou R$ 80,00 da fatura"), "a folha mostra o que faltou: " + await p.texto("#folhaPag"));
+    certo((await p.texto("#folhaPag")).includes("depois das contas"), "e explica o resto: " + await p.texto("#folhaPag"));
+  },
+  "2.2: compra já lançada como gasto na 2.1 não entra no Pôr todas": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03", compras: [VELHA("c1", { inicio: "2027-03" }), VELHA("c2", { desc: "Mochila", valorParcela: 45, parcelas: 2, inicio: "2027-03", criado: 2 }),
+      VELHA("c3", { desc: "Livro", valorParcela: 30, parcelas: 1, inicio: "2027-04", criado: 3 })],
+      meses: { "2027-02": { gastos: [GCRED("g1", 300, "2027-02-20", { descricao: "Fone" })] } } }, DUAS));
+    const ja = await p.avaliar(() => window.__cx.pendenciasArrumar().semCx.map((c) => c.id + ":" + (c.jaLancada ? c.jaLancada.k + "/" + c.jaLancada.gastoId : "-")).join(","));
+    igual(ja, "c1:2027-02/g1,c2:-,c3:-", "a compra com gasto no crédito do mesmo valor (o total) em até dois meses antes");
+    await p.aba("inicio");
+    const linha = await p.avaliar(() => { const s = document.querySelector('#inArrumar select[data-compra="c1"]'); return s ? s.closest(".n-arr-linha").textContent.replace(/\s+/g, " ") : null; });
+    certo(linha && linha.includes("parece já lançada como gasto em fevereiro"), "a linha avisa: " + linha);
+    certo(await p.avaliar(() => { const s = document.querySelector('#inArrumar select[data-compra="c1"]'); return !!s && !!s.closest(".n-arr-linha").querySelector('[data-act="ed-gasto"][data-id="g1"]'); }), "a linha da compra deixa abrir o gasto");
+    await escolher(p, "#inArrumar select[data-todas]", "lazer");
+    await p.clicar('#inArrumar [data-act="cx-todas"]');
+    const s = await guardado(p), c = (id) => s.compras.find((x) => x.id === id);
+    igual(["caixinha" in c("c1"), c("c2").caixinha, c("c3").caixinha].join("|"), "false|lazer|lazer", "Pôr todas pula a que parece já lançada");
+    certo(s.compras.every((x) => !("jaLancada" in x)), "a marca jaLancada não vai para os dados");
+    igual((await gastoDe(p, "2027-03"))[0], 45, "março: só a Mochila pesa (o Fone já pesou como gasto em fevereiro)");
+    await p.aba("inicio");
+    await escolher(p, '#inArrumar select[data-compra="c1"]', "casa");
+    await p.clicar('#inArrumar [data-act="cx-escolher"][data-id="c1"]');
+    igual((await guardado(p)).compras.find((x) => x.id === "c1").caixinha, "casa", "pôr a caixinha mesmo assim continua possível, uma a uma");
+  },
+  "2.2: Agora não vale até surgir pendência nova": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03", compras: [VELHA("c1")] }, DUAS));
+    await p.aba("inicio");
+    certo((await p.texto("#inArrumar")).includes("Arrumar para a 2.2"), "o cartão aparece");
+    await p.clicar('#inArrumar [data-act="arrumar-depois"]');
+    igual(JSON.stringify((await guardado(p)).arrumarVisto), JSON.stringify(["c1"]), "Agora não guarda o que já foi visto");
+    await p.recarregar(); await p.aba("inicio");
+    let t = await p.texto("#inArrumar");
+    certo(!t.includes("Arrumar para a 2.2") && t.includes("1 compra do cartão ainda sem caixinha"), "abrir de novo fica só no aviso: " + t);
+    await mexer(p, (s) => { s.fixos = [{ id: "f1", desc: "Música", valor: 25, caixinha: "lazer", forma: "Crédito", dia: 8, desde: "2027-03", pulados: [] }]; });
+    await p.recarregar(); await p.aba("inicio");
+    t = await p.texto("#inArrumar");
+    certo(t.includes("Arrumar para a 2.2") && t.includes("Música"), "pendência nova traz o cartão de volta: " + t);
+  },
+  "2.2: compra só de terceiros não pede caixinha": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03", pessoas: [{ nome: "Ana", cor: "#C9A6F5" }], compras: [VELHA("c1", { dono: "Ana" }),
+      VELHA("c2", { desc: "Jantar", partes: [{ p: "Ana", v: 100 }] }), VELHA("c3", { desc: "Mochila" })] }, DUAS));
+    igual(JSON.stringify((await pend(p)).semCx), JSON.stringify(["c3"]), "só a compra com parte sua");
+    await p.aba("inicio");
+    certo((await p.texto("#inArrumar")).includes("1 compra do cartão ainda sem caixinha"), "o aviso conta só ela: " + await p.texto("#inArrumar"));
+  },
+  "2.2: parte de terceiros maior que a parcela não vira gasto negativo": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03", compras: [COMPRA22({ valorParcela: 20, parcelas: 0, partes: [{ p: "Ana", v: 35 }] }),
+      COMPRA22({ id: "c2", desc: "Jogo", valorParcela: 50, parcelas: 1, partes: undefined })] }, LAZER));
+    igual((await gastoDe(p, "2027-03"))[0], 50, "a parte negativa não desconta da caixinha");
+    await p.aba("cartao");
+    certo(/sua parte\s*R\$\s*50,00/.test(await p.texto("#cartResumo")), "a sua parte na fatura: " + await p.texto("#cartResumo"));
+  },
+  "2.2: editar compra sem cartão não cria gasto": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03", cartoes: [], compras: [COMPRA22({ partes: undefined })] }, LAZER));
+    await p.aba("mes");
+    await p.avaliar(() => document.querySelector('#mesLista [data-act="ed-parcela"]').click()); await p.espera(150);
+    igual(await p.texto("#gHead"), "Editar compra no cartão", "abre a compra");
+    const antes = await guardado(p);
+    await enviar(p, "#fGasto");
+    certo((await p.texto("#toast")).includes("Cadastre um cartão para editar esta compra"), "recusa: " + await p.texto("#toast"));
+    igual(canon(await guardado(p)), canon(antes), "nada muda");
+  },
+  "2.2: entrada com data futura não entra no na conta de agora": async (p) => {
+    await fixarHoje(p, "2027-03-06");
+    await comPessoas(p, baseSaldo());
+    await mexer(p, (s) => { s.meses["2027-03"].entradas.push({ id: "e9", valor: 300, descricao: "Pix", data: "2027-03-20", criado: 2 }); });
+    await p.recarregar();
+    const n = await naContaDe(p, "2027-03");
+    igual(n.agora, 2000, "a entrada do dia 20 ainda não entrou");
+    igual(n.depois + "|" + n.fim, "1800|1800", "mas entra no fim e no depois das contas");
+    await fixarHoje(p, "2027-03-20");
+    igual(await agoraDe(p, "2027-03"), 2300 - 500, "no dia 20 ela entra (a fatura do dia 10 já foi considerada paga)");
+  },
+  "2.2: lembrete não avisa conta já paga": async (p) => {
+    await fixarHoje(p, "2027-03-03");
+    await comPessoas(p, baseSaldo());
+    const nomes = () => p.avaliar(() => window.__cx.aVencer(10).map((v) => v.nome).join(","));
+    igual(await nomes(), "Aluguel,Fatura Nubank", "sem marca: as duas");
+    await p.avaliar(() => window.__cx.marcarConta("2027-03", "f:f1", { pago: "2027-03-02" }));
+    igual(await nomes(), "Fatura Nubank", "o Aluguel pago sai do lembrete");
+    await p.avaliar(() => window.__cx.marcarConta("2027-03", "c:k1", { pago: false }));
+    igual(await nomes(), "Fatura Nubank", "ainda não paguei continua avisando");
+    await p.avaliar(() => window.__cx.marcarConta("2027-03", "c:k1", { pago: "2027-03-03" }));
+    igual(await nomes(), "", "a fatura paga também sai");
+  },
+  "2.2: encerrar assinatura vendo um mês passado não muda o passado": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03", compras: [COMPRA22({ id: "a1", desc: "Streaming", valorParcela: 50, parcelas: 0, inicio: "2026-11", partes: undefined })] }, LAZER));
+    await p.clicar('[data-act="cart-prev"]'); await p.clicar('[data-act="cart-prev"]');
+    await p.clicar('#cartAssin [data-act="ass-end"][data-id="a1"]');
+    igual((await guardado(p)).compras[0].fim, "2027-02", "encerra a partir da fatura do mês atual, não da que se via");
   },
 });
 const srv = await servir();

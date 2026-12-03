@@ -1766,7 +1766,7 @@ const AJUDAS = {
   sobra: 'Sobra do mês é a soma dos limites das caixinhas menos o que já pesou nelas: os gastos à vista, os gastos fixos (reservados desde o dia 1) e a sua parte da fatura do cartão que vence no mês. O valor “por dia” divide a sobra pelos dias que faltam no mês: é quanto dá para gastar por dia sem estourar. No arco do Início, cada pedaço colorido é uma caixinha: o tamanho é o quanto ela já gastou do limite total do mês, e o que passou do limite da caixinha fica em vermelho. O marcador dourado mostra em que ponto do mês estamos, e a etiqueta do ritmo compara o que você gastou até hoje com o ritmo ideal (limite dividido pelos dias do mês).',
   gasto: 'Digite o valor, escolha a caixinha e diga o que foi: o app mostra na hora se cabe. Em Crédito, com um cartão cadastrado, o app lança uma compra na fatura (parcelas, assinatura e de quem é) e a sua parte pesa na caixinha no mês da fatura. Se uma caixinha estourar, dá para remanejar limite de outra, em “Remanejar entre caixinhas”.',
   atencao: 'Caixinhas que já usaram 80% ou mais do limite, ou que já estouraram.',
-  contas: 'As faturas dos cartões e os gastos fixos à vista do mês. Toque numa conta a pagar para marcar que pagou hoje. Conta que venceu sem marca vale como paga (“considerada paga”): toque nela para confirmar ou dizer que ainda não pagou. Pagar não muda o plano: o valor já pesava nas caixinhas. Só muda o “na conta”.',
+  contas: 'As faturas dos cartões e os gastos fixos à vista do mês. Toque numa conta a pagar para marcar que pagou hoje. Conta que venceu sem marca vale como paga (“considerada paga”): toque nela para confirmar ou dizer que ainda não pagou. Pagar não muda o plano: o valor já pesava nas caixinhas. Só muda o “na conta”. Fatura paga com valor menor mostra quanto faltou: esse resto não entra no “depois das contas”; quando pagar, some ao valor pago.',
   proximas: 'Quanto deve vir nas próximas faturas, com as parcelas e assinaturas que você já cadastrou. A sua parte de cada fatura já pesa nas caixinhas do mês em que ela vence, então o que vem pela frente aparece como comprometido nos meses seguintes.',
   terceiros: 'Compras no seu cartão que são de outras pessoas. Marque como recebido quando a pessoa te pagar.',
   pessoas: 'Quem te deve: a parte de cada pessoa nas faturas até este mês que você ainda não marcou como recebidas, mais as dívidas anotadas fora do cartão. Em Editar você muda o nome (ele muda em todas as compras) e a cor. Dívida fora do cartão é só anotação: não mexe nas caixinhas.',
@@ -1966,7 +1966,7 @@ function normalize(o){
     c.valorParcela = numero(c.valorParcela, 0); c.parcelas = Math.min(1200, Math.max(0, Math.round(numero(c.parcelas, 0))));
     if (!MES_RE.test(c.inicio)) c.inicio = thisMonth();
     if ('fim' in c && !MES_RE.test(c.fim)) delete c.fim;
-    if ('caixinha' in c && !(typeof c.caixinha === 'string' && s.caixinhas.some(x => x.id === c.caixinha))) delete c.caixinha; // 2.2: a caixinha da compra
+    if ('caixinha' in c && typeof c.caixinha !== 'string') delete c.caixinha; // 2.2: a caixinha da compra (a de uma caixinha apagada fica, como nos gastos: a compra continua pesando)
     if ('data' in c && !DATA_RE.test(c.data)) delete c.data; // 2.2: o dia da compra
     if ('partes' in c) { // 2.1: compra dividida ([{ p: pessoa ('' = você), v: valor por parcela }])
       const ps = (Array.isArray(c.partes) ? c.partes : []).filter(ehObj).map(x => { x = semProto(x); textos(x, ['p']); if (typeof x.p !== 'string') x.p = ''; x.v = numero(x.v, 0); return x; });
@@ -2016,6 +2016,8 @@ function normalize(o){
   s.limitesPadrao = ehObj(s.limitesPadrao) ? limitesLimpos(s.limitesPadrao) : {};
   if (!(typeof s.cartaoNoPlanoDesde === 'string' && MES_RE.test(s.cartaoNoPlanoDesde))) s.cartaoNoPlanoDesde = thisMonth();
   if ('avisoContas' in s && !(typeof s.avisoContas === 'string' && DATA_RE.test(s.avisoContas))) delete s.avisoContas;
+  // 2.2: ids (compra, gasto, fixo) que já estavam no "Arrumar para a 2.2" quando a pessoa tocou em "Agora não". Opcional; sem ele, nada foi visto
+  if ('arrumarVisto' in s) { if (Array.isArray(s.arrumarVisto)) s.arrumarVisto = s.arrumarVisto.filter(x => typeof x === 'string').slice(0, 5000); else delete s.arrumarVisto; }
   if (typeof s.onboarded !== 'boolean') s.onboarded = hasData(s);
   if (typeof s.guiaVisto !== 'boolean') s.guiaVisto = false;
   return s;
@@ -2118,7 +2120,7 @@ const Widget = { pendente: false };
 function abrirPeloWidget(url){
   if (!NATIVO || !/^caixinhas:\/\/lancar\/?$/.test(String(url || ''))) return;
   if (document.documentElement.hasAttribute('data-trava')) { Widget.pendente = true; return; }
-  if (!folhaAberta()) abrirFolha();
+  if (!algumaFolha()) abrirFolha(); // com a folha de pagamento ou a da caixinha aberta, a de lançar não abre por cima
 }
 function ouvirWidget(){
   if (!NATIVO || !PLUG.App) return;
@@ -2282,7 +2284,7 @@ function confirmarImport(o){
   const ng = Object.values(o.meses && typeof o.meses === 'object' ? o.meses : {}).reduce((a,m)=>a+n(m && m.gastos),0);
   $('impConfirm').innerHTML = `<div class="banner"><span>Backup com ${ng} gastos, ${n(o.compras)} compras e ${n(o.metas)} metas. Importar substitui tudo o que está aqui.</span><span class="btns"><button class="primary" type="button" data-act="imp-ok">Substituir</button><button class="ghost" type="button" data-act="imp-no">Cancelar</button></span></div>`;
 }
-const UI = { mes: thisMonth(), cart: thisMonth(), armed: null, armedT: null, editMeta: null, editC: null, editP: null, pCor: null, pRasc: null, ren: null, calc: 'liq', cxDraft: null, imp: null, editG: null, onb: 0, onbVals: null, onbReplay: false, onbCx: null, cxMoves: {}, cxPend: null, arrH: {}, arrDepois: false };
+const UI = { mes: thisMonth(), cart: thisMonth(), armed: null, armedT: null, editMeta: null, editC: null, editP: null, pCor: null, pRasc: null, ren: null, calc: 'liq', cxDraft: null, imp: null, editG: null, onb: 0, onbVals: null, onbReplay: false, onbCx: null, cxMoves: {}, cxPend: null, arrH: {}, arrVer: false };
 
 /* ---------- Armazenamento: tudo fica neste aparelho ---------- */
 function setSync(state, txt){ $('sync').dataset.s = state; $('syncTxt').textContent = txt; $('sync').title = txt; }
@@ -2609,15 +2611,15 @@ function previewGasto(){
   else { el.className = 'hint bad'; el.textContent = `Não cabe: ${cx(id).nome} estoura em ${fmt(-depois)}. Dá para remanejar de outra caixinha.`; }
 }
 /* 2.2: o dinheiro na conta no mês k (parte 5 do desenho), o mesmo para o Início e para o "Conferir com o saldo real":
-   ponto de partida (saldo inicial de k; sem ele, o fim do mês anterior; sem nada antes, 0) + entradas do mês
+   ponto de partida (saldo inicial de k; sem ele, o fim do mês anterior; sem nada antes, 0) + entradas do mês até hoje
    + partes de terceiros marcadas como recebidas na fatura de k − gastos à vista lançados à mão até hoje
    − contas pagas (de qualquer mês) com data de pagamento em k até hoje − contas de k consideradas pagas.
    fim (o ponto de partida do mês seguinte) = tudo do mês, com as contas a pagar saindo no vencimento; a atrasada só sai no mês em que for paga.
    depois = fim − as atrasadas ainda não pagas (de k e dos meses anteriores). raiz = 'saldo' se a cadeia começou num saldo informado,
    'zero' se começou do zero. null se nenhum mês até k tem entradas nem saldo inicial.
    O resultado fica guardado por mês até o próximo persist, a troca do estado inteiro (importar, apagar) ou a virada do dia. */
-var NC = null; // var: persist pode rodar antes desta linha na abertura
-function naContaLimpa(){ NC = null; }
+var NC = null, SUG = null; // var: persist pode rodar antes desta linha na abertura. SUG: o índice da sugestão de caixinha (ver sugestaoCx)
+function naContaLimpa(){ NC = null; SUG = null; }
 function naContaCache(){
   const dia = today();
   if (NC && NC.S === S && NC.dia === dia) return NC;
@@ -2627,9 +2629,15 @@ function naContaCache(){
   Object.keys(S.meses).forEach(j => {
     const mc = S.meses[j] && S.meses[j].contas;
     if (!mc || !Object.values(mc).some(v => v && (v.pago || v.pago === false))) return;
-    contasDoMes(j).forEach(c => {
+    const cs = contasDoMes(j), vistas = new Set(cs.map(c => c.id));
+    cs.forEach(c => {
       if (c.estado === 'paga') { const km = monthOf(c.pagoEm); (pag[km] = pag[km] || []).push(c); }
       else if (c.estado === 'atrasada') atr.push({ k: j, valor: c.valor });
+    });
+    // fatura paga cujo cartão foi apagado (ou que ficou zerada): o dinheiro saiu da conta mesmo assim, pelo valor pago guardado na marca
+    Object.keys(mc).forEach(id => {
+      const v = mc[id]; if (!/^c:/.test(id) || vistas.has(id) || !v || typeof v.pago !== 'string' || !(v.valor > 0)) return;
+      const km = monthOf(v.pago); (pag[km] = pag[km] || []).push({ id, tipo: 'fatura', estado: 'paga', pagoEm: v.pago, valorPago: v.valor });
     });
   });
   return NC = { S, dia, pag, atr, meses: Object.create(null) };
@@ -2655,8 +2663,10 @@ function naContaMes(k, ant, C){
   const inicio = temSaldo ? m.saldoInicial : ant ? ant.fim : 0;
   let rec = 0; // a parte de cada pessoa na fatura de k, se marcada como recebida
   fatura(k).itens.forEach(i => partesDe(i.c).forEach(x => { if (x.p && recebeu(k, x.p)) rec += x.v; }));
-  const base = inicio + totalEntradas(k) + rec, agora = r2(base - s.avHoje - s.pagasHoje);
-  const fim = r2(base - s.avMes - s.pagas - s.apagar); // a atrasada não sai do fim: sai no mês em que for paga
+  // entrada com data depois de hoje ainda não está na conta: entra no fim (e no depois), como o gasto com data futura
+  const hoje = today(), entHoje = entradas(k).reduce((a, e) => a + ((e.data || '') <= hoje ? e.valor : 0), 0);
+  const base = inicio + rec, agora = r2(base + entHoje - s.avHoje - s.pagasHoje);
+  const fim = r2(base + totalEntradas(k) - s.avMes - s.pagas - s.apagar); // a atrasada não sai do fim: sai no mês em que for paga
   const origem = temSaldo ? 'saldo' : ant ? 'anterior' : 'zero';
   // depois = o fim do mês menos o que ainda está atrasado (deste mês e dos anteriores): o que sobra quando tudo for pago
   return { agora, depois: r2(fim - s.atrasadas - s.atrasAntes), fim, origem, raiz: temSaldo ? 'saldo' : ant ? ant.raiz : 'zero', de: origem === 'anterior' ? addMonths(k, -1) : k };
@@ -2700,10 +2710,10 @@ function parcelaNoMes(c, k){
 function fatura(k){
   const itens = [];
   S.compras.forEach(c => { const p = parcelaNoMes(c, k); if (p) itens.push(Object.assign({ c }, p)); });
-  let eu = 0, terc = 0;
-  itens.forEach(i => { const outros = partesDe(i.c).reduce((a, x) => a + (x.p ? x.v : 0), 0); terc += outros; eu += i.valor - outros; });
-  eu = r2(eu); terc = r2(terc);
-  return { itens, eu, terc, total: r2(eu + terc) };
+  let eu = 0, terc = 0, total = 0;
+  // a sua parte nunca fica negativa (partes de terceiros maiores que a parcela): o total é a soma das parcelas
+  itens.forEach(i => { const outros = partesDe(i.c).reduce((a, x) => a + (x.p ? x.v : 0), 0); terc += outros; eu += Math.max(0, i.valor - outros); total += i.valor; });
+  return { itens, eu: r2(eu), terc: r2(terc), total: r2(total) };
 }
 /* 2.2: a fatura do mês k que pesa nas caixinhas: só compras com caixinha e só a partir do mês de corte. "eu" = a parcela sem as partes de terceiros. */
 function parcelasDoMes(k){
@@ -2713,7 +2723,7 @@ function parcelasDoMes(k){
     if (!c.caixinha) return;
     const p = parcelaNoMes(c, k); if (!p) return;
     const outros = partesDe(c).reduce((a, x) => a + (x.p ? x.v : 0), 0);
-    r.push({ c, n: p.n, N: p.N, valor: p.valor, eu: r2(p.valor - outros), caixinha: c.caixinha });
+    r.push({ c, n: p.n, N: p.N, valor: p.valor, eu: Math.max(0, r2(p.valor - outros)), caixinha: c.caixinha });
   });
   return r;
 }
@@ -2740,10 +2750,12 @@ function mesesDeLancamentos(){
 }
 /* a última fatura da compra ('AAAA-MM'); null para assinatura sem fim */
 function fimDaCompra(c){ return c.parcelas ? addMonths(c.inicio, c.parcelas - 1) : (c.fim || null); }
-/* compras ainda ativas (neste mês ou depois) sem caixinha: não pesam em nenhuma */
+/* a sua parte de uma parcela (nunca negativa) */
+const minhaParte = c => Math.max(0, r2(c.valorParcela - partesDe(c).reduce((a, x) => a + (x.p ? x.v : 0), 0)));
+/* compras ainda ativas (neste mês ou depois) sem caixinha e com parte sua: não pesam em nenhuma. Compra só de terceiros não pesaria mesmo com caixinha */
 function comprasSemCaixinha(){
   const cur = thisMonth();
-  return S.compras.filter(c => { if (c.caixinha) return false; const fim = fimDaCompra(c); return fim === null || fim >= cur; });
+  return S.compras.filter(c => { if (c.caixinha || !(minhaParte(c) > 0)) return false; const fim = fimDaCompra(c); return fim === null || fim >= cur; });
 }
 /* 2.2: o que veio da 2.1 e pode ser arrumado (só lê; nada aqui grava). Cada item só muda quando a pessoa toca na ação dele.
    semCx: compras ativas sem caixinha. credito: gastos lançados como Crédito (sem fixo) do mês atual e do anterior, cópias com
@@ -2765,16 +2777,36 @@ function pendenciasArrumar(){
     });
     credito.push(Object.assign({}, g, { k, cartoes, parece: pc ? pc.id : null })); // cópia: o gasto guardado não ganha campo nenhum
   }));
+  // compra da 2.1 que parece já ter sido lançada também como gasto no Crédito (mesmo valor da parcela ou do total, de dois meses antes
+  // da primeira fatura até ela, ou no mês da data da compra): jaLancada = { k, gastoId }. "Pôr todas" pula essas; a pessoa decide uma a uma.
+  const semCx = comprasSemCaixinha().filter(c => !c.ex).map(c => {
+    const total = c.parcelas > 0 ? c.valorParcela * c.parcelas : c.valorParcela, igual = v => Math.abs(v - c.valorParcela) < 0.005 || Math.abs(v - total) < 0.005;
+    const meses = c.data ? [monthOf(c.data)] : [addMonths(c.inicio, -2), addMonths(c.inicio, -1), c.inicio];
+    let jaLancada = null;
+    for (const k of meses) { const g = gastos(k).find(g => g.forma === 'Crédito' && !g.fixoId && !g.ex && igual(g.valor)); if (g) { jaLancada = { k, gastoId: g.id }; break; } }
+    return Object.assign({}, c, { jaLancada }); // cópia: a compra guardada não ganha campo nenhum
+  });
   const R = resumoMes(cur), parc = parcelasDoMes(cur).reduce((a, i) => a + i.eu, 0);
-  return { semCx: comprasSemCaixinha().filter(c => !c.ex), credito, fixosCredito: S.cartoes.length ? S.fixos.filter(f => f.forma === 'Crédito') : [], antes: r2(R.sobra + parc), agora: R.sobra };
+  return { semCx, credito, fixosCredito: S.cartoes.length ? S.fixos.filter(f => f.forma === 'Crédito') : [], antes: r2(R.sobra + parc), agora: R.sobra };
 }
-/* sugestão de caixinha para uma compra sem caixinha: a que tem mais gastos no crédito com alguma palavra do nome da compra; senão, a primeira */
-function sugestaoCx(c){
-  const pal = t => normTxt(t).split(/[^a-z0-9]+/).filter(w => w.length >= 3);
-  const da = new Set(pal(c.desc)), n = Object.create(null);
-  if (da.size) Object.values(S.meses).forEach(m => (m.gastos || []).forEach(g => {
-    if (g.forma === 'Crédito' && S.caixinhas.some(x => x.id === g.caixinha) && pal(g.descricao).some(w => da.has(w))) n[g.caixinha] = (n[g.caixinha] || 0) + 1;
+/* sugestão de caixinha para uma compra sem caixinha: a que tem mais gastos no crédito com alguma palavra do nome da compra; senão, a primeira.
+   O índice palavra → gastos no crédito é montado uma vez e fica guardado até o próximo persist (ou a troca do estado inteiro), como o do naConta. */
+const palavrasSug = t => normTxt(t).split(/[^a-z0-9]+/).filter(w => w.length >= 3);
+function indiceSug(){
+  if (SUG && SUG.S === S) return SUG.idx;
+  const idx = new Map(); let n = 0;
+  Object.values(S.meses).forEach(m => (m.gastos || []).forEach(g => {
+    const i = n++; // a ordem dos gastos decide o empate, como antes
+    if (g.forma !== 'Crédito' || !S.caixinhas.some(x => x.id === g.caixinha)) return;
+    new Set(palavrasSug(g.descricao)).forEach(w => { let l = idx.get(w); if (!l) idx.set(w, l = []); l.push([i, g.caixinha]); });
   }));
+  SUG = { S, idx };
+  return idx;
+}
+function sugestaoCx(c){
+  const I = indiceSug(), achados = new Map(), n = Object.create(null);
+  new Set(palavrasSug(c.desc)).forEach(w => (I.get(w) || []).forEach(([i, id]) => achados.set(i, id))); // cada gasto conta uma vez
+  [...achados.keys()].sort((a, b) => a - b).forEach(i => { const id = achados.get(i); n[id] = (n[id] || 0) + 1; });
   const melhor = Object.keys(n).sort((a, b) => n[b] - n[a])[0];
   return melhor || (S.caixinhas[0] || {}).id;
 }
@@ -2942,15 +2974,17 @@ function aVencer(dias, de){
   for (let n = 0; n <= dias; n++) {
     const d = new Date(ini.getFullYear(), ini.getMonth(), ini.getDate() + n), data = isoDate(d), k = monthOf(data), ult = daysInMonth(k), dia = d.getDate();
     const noDia = x => Math.min(ult, Math.max(1, x || 1)) === dia;
+    // conta já marcada como paga (com data) não precisa de lembrete; "ainda não paguei" continua avisando
+    const marcas = (S.meses[k] && S.meses[k].contas) || {}, paga = id => Object.prototype.hasOwnProperty.call(marcas, id) && !!marcas[id] && typeof marcas[id].pago === 'string';
     let F = null;
     S.cartoes.forEach(ct => {
-      if (!noDia(ct.vence || 10)) return;
+      if (!noDia(ct.vence || 10) || paga('c:' + ct.id)) return;
       F = F || fatura(k);
       const valor = r2(F.itens.filter(i => i.c.cartao === ct.id).reduce((a, i) => a + i.valor, 0));
       saida.push({ tipo: 'fatura', id: ct.id, nome: 'Fatura ' + ct.nome, valor, data, em: n }); // cartão cadastrado tem vencimento, mesmo que as compras tenham sido lançadas só como gasto no crédito
     });
     S.fixos.forEach(f => {
-      if (!noDia(f.dia) || f.forma === 'Crédito' || !(f.desde <= k) || (f.pulados || []).includes(k)) return;
+      if (!noDia(f.dia) || f.forma === 'Crédito' || !(f.desde <= k) || (f.pulados || []).includes(k) || paga('f:' + f.id)) return;
       saida.push({ tipo: 'fixo', id: f.id, nome: f.desc, valor: f.valor, data, em: n });
     });
   }
@@ -2987,7 +3021,11 @@ function contasDoMes(k){
 function marcarConta(k, id, o){
   const m = ensureMes(k); if (!m.contas) m.contas = Object.create(null);
   const v = { pago: o.pago === false ? false : o.pago };
-  if (o.pago && o.valor > 0) v.valor = r2(o.valor);
+  let valor = o.valor;
+  // a fatura paga guarda sempre o valor pago: se a fatura mudar depois (compra nova, compra ou cartão apagado), o que saiu da conta não muda.
+  // O fixo não guarda: o valor dele se corrige pelo gasto do mês, e a folha de pagamento não mostra valor para fixo.
+  if (o.pago && !(valor > 0) && /^c:/.test(id)) { const c = contasDoMes(k).find(x => x.id === id); if (c) valor = c.valor; }
+  if (o.pago && valor > 0) v.valor = r2(valor);
   m.contas[id] = v;
   persist({ meses: [k] });
 }
@@ -3073,7 +3111,7 @@ function renderCartao(){
   $('cartList').innerHTML = S.cartoes.length ? S.cartoes.map(c => `<div class="item">
       <span class="dot" style="background:var(--accent)"></span>
       <span class="desc">${esc(c.nome)}</span><span class="val"></span>
-      <span class="sub">${UI.armed === 'k:' + c.id ? '<span class="n-kt-aviso">Apaga o cartão e as compras dele: as parcelas saem das caixinhas dos meses seguintes.</span>' : `fecha dia ${Number(c.fecha)} · vence dia ${Number(c.vence)}`}</span>
+      <span class="sub">${UI.armed === 'k:' + c.id ? '<span class="n-kt-aviso">Apaga o cartão e as compras dele: as parcelas saem das caixinhas de todos os meses (o plano dos meses passados também muda). Os pagamentos já registrados continuam no “na conta”.</span>' : `fecha dia ${Number(c.fecha)} · vence dia ${Number(c.vence)}`}</span>
       <span class="act"><button class="link ${UI.armed === 'k:' + c.id ? 'armed' : ''}" type="button" data-act="del-cartao" data-id="${esc(c.id)}">${UI.armed === 'k:' + c.id ? 'Toque de novo para apagar' : 'Apagar'}</button></span>
     </div>`).join('') : '<p class="empty">Nenhum cartão ainda.</p>';
   if (!S.cartoes.length) $('dCartoes').open = true;
@@ -3681,12 +3719,14 @@ function loadCalcInputs(){
 function alvoFinal(id){ let x = id, n = 0; while (UI.cxMoves[x] && n++ < 30) x = UI.cxMoves[x]; return x; }
 function contaDependentes(id){
   let g = 0; Object.values(S.meses).forEach(m => (m.gastos || []).forEach(x => { if (alvoFinal(x.caixinha) === id) g++; }));
-  return { g, f: S.fixos.filter(x => alvoFinal(x.caixinha) === id).length };
+  // 2.2: as compras no cartão também pesam na caixinha: vão junto (senão ficariam numa caixinha que não existe mais)
+  return { g, f: S.fixos.filter(x => alvoFinal(x.caixinha) === id).length, c: S.compras.filter(x => typeof x.caixinha === 'string' && x.caixinha && alvoFinal(x.caixinha) === id).length };
 }
 function painelMover(c, idx){
   const n = contaDependentes(c.id), outros = UI.cxDraft.filter(x => x.id !== c.id);
-  const gtxt = `${n.g} ${n.g === 1 ? 'gasto' : 'gastos'}`, ftxt = n.f ? ` e ${n.f} ${n.f === 1 ? 'gasto fixo' : 'gastos fixos'}` : '';
-  return `<div class="banner" style="flex-direction:column;align-items:stretch;gap:8px"><span>“${esc(c.nome)}” tem ${gtxt}${ftxt}. Para onde levar?</span>
+  const ps = [[n.g, 'gasto', 'gastos'], [n.f, 'gasto fixo', 'gastos fixos'], [n.c, 'compra no cartão', 'compras no cartão']].filter(x => x[0]).map(([q, um, varios]) => q + ' ' + (q === 1 ? um : varios));
+  const tem = ps.length > 1 ? ps.slice(0, -1).join(', ') + ' e ' + ps[ps.length - 1] : ps[0] || '0 gastos';
+  return `<div class="banner" style="flex-direction:column;align-items:stretch;gap:8px"><span>“${esc(c.nome)}” tem ${tem}. Para onde levar?</span>
     <label>Levar para<select id="cxmv">${outros.map(x => `<option value="${esc(x.id)}">${esc(x.nome)}</option>`).join('')}</select></label>
     <label class="check"><input type="checkbox" id="cxmvLim" checked> Somar o limite padrão de “${esc(c.nome)}” a essa caixinha</label>
     <div class="btns"><button class="primary" type="button" data-act="cx-move-ok" data-i="${idx}">Levar e remover</button><button class="ghost" type="button" data-act="cx-move-no">Cancelar</button></div></div>`;
@@ -3956,7 +3996,9 @@ document.addEventListener('click', e => {
     case 'cx-escolher': case 'cx-todas': {
       const box = b.closest('.n-arrumar'), sel = b.closest('.n-arr-linha').querySelector('select'), cid = sel && sel.value;
       if (!cid || !S.caixinhas.some(c => c.id === cid)) break;
-      const alvo = act === 'cx-todas' ? pendenciasArrumar().semCx : S.compras.filter(c => c.id === id && !c.caixinha); // "todas" = as da lista que a pessoa vê
+      // "todas" = as da lista que a pessoa vê, menos as que parecem já lançadas como gasto (senão contariam duas vezes); semCx são cópias: muda a compra guardada
+      const livres = act === 'cx-todas' ? new Set(pendenciasArrumar().semCx.filter(c => !c.jaLancada).map(c => c.id)) : null;
+      const alvo = livres ? S.compras.filter(c => livres.has(c.id) && !c.caixinha) : S.compras.filter(c => c.id === id && !c.caixinha);
       if (!alvo.length) break;
       alvo.forEach(c => { c.caixinha = cid; });
       persist({ estado: true }); renderAll(); if (box) focoArrumar(box.id);
@@ -3988,8 +4030,9 @@ document.addEventListener('click', e => {
       toast(`${f.desc || 'Fixo'} virou assinatura do cartão a partir de ${soMes(c.inicio)}`);
       break;
     }
-    case 'arrumar-depois': UI.arrDepois = true; renderArrumar(); focoArrumar('inArrumar'); break;
-    case 'arrumar-ver': UI.arrDepois = false; renderArrumar(); focoArrumar('inArrumar'); break;
+    // "Agora não" vale até surgir pendência nova: guarda o que estava na lista (S.arrumarVisto)
+    case 'arrumar-depois': S.arrumarVisto = idsArrumar(pendenciasArrumar()); UI.arrVer = false; persist({ estado: true }); renderArrumar(); focoArrumar('inArrumar'); break;
+    case 'arrumar-ver': UI.arrVer = true; renderArrumar(); focoArrumar('inArrumar'); break;
     case 'fixo-para-ass': abrirFolha({ credito: true, assinatura: true, caixinha: $('xCx').value, valor: $('xValor').value.trim(), desc: $('xDesc').value.trim() }); break;
     case 'ini-conferir': {
       const c = contasNovasConsideradas()[0]; if (!c) break;
@@ -4089,7 +4132,10 @@ document.addEventListener('click', e => {
       if (UI.armed !== 'c:' + id) { arm('c:' + id); renderCartao(); break; }
       disarm(); S.compras = S.compras.filter(c => c.id !== id); if (UI.editC === id) fecharFolha(); persist({ estado: true }); renderCartao(); toast('Compra apagada'); break;
     }
-    case 'ass-end': { const c = S.compras.find(c => c.id === id); if (c) { c.fim = c.fim ? null : addMonths(UI.cart, -1); persist({ estado: true }); renderCartao(); toast(c.fim ? 'Assinatura encerrada a partir desta fatura' : 'Assinatura reativada'); } break; }
+    case 'ass-end': { // vendo um mês passado, encerra a partir da fatura do mês atual: nunca reescreve meses passados
+      const c = S.compras.find(c => c.id === id), de = UI.cart > thisMonth() ? UI.cart : thisMonth();
+      if (c) { c.fim = c.fim ? null : addMonths(de, -1); persist({ estado: true }); renderCartao(); toast(c.fim ? 'Assinatura encerrada a partir da fatura de ' + soMes(de) : 'Assinatura reativada'); } break;
+    }
     case 'meta-aportar': case 'meta-retirar': {
       const m = S.metas.find(m => m.id === id), v = parseNum($('apv-' + id).value);
       if (!m || !Number.isFinite(v) || v <= 0) { toast('Digite um valor'); break; }
@@ -4117,7 +4163,7 @@ document.addEventListener('click', e => {
     case 'cx-del': {
       const i = +b.dataset.i; if (UI.armed !== 'x:' + i) { arm('x:' + i); renderAjustes(); break; }
       disarm(); const c = UI.cxDraft[i], dep = contaDependentes(c.id);
-      if (dep.g || dep.f) { UI.cxPend = c.id; renderAjustes(); break; }
+      if (dep.g || dep.f || dep.c) { UI.cxPend = c.id; renderAjustes(); break; }
       UI.cxDraft.splice(i, 1); renderAjustes(); toast('Removida. Toque em Salvar caixinhas para confirmar.'); break;
     }
     case 'cx-move-no': UI.cxPend = null; renderAjustes(); break;
@@ -4139,6 +4185,7 @@ document.addEventListener('click', e => {
       let movidos = 0;
       Object.values(S.meses).forEach(m => (m.gastos || []).forEach(g => { if (!ids.has(g.caixinha)) { const t = dest(g.caixinha); if (t !== g.caixinha) { g.caixinha = t; movidos++; } } }));
       S.fixos.forEach(f => { if (!ids.has(f.caixinha)) { const t = dest(f.caixinha); if (t !== f.caixinha) { f.caixinha = t; movidos++; } } });
+      S.compras.forEach(c => { if (typeof c.caixinha === 'string' && c.caixinha && !ids.has(c.caixinha)) { const t = dest(c.caixinha); if (t !== c.caixinha) { c.caixinha = t; movidos++; } } }); // 2.2: a compra vai junto
       const lp = {}; UI.cxDraft.forEach(c => { c.nome = (c.nome || '').trim() || 'Sem nome'; lp[c.id] = numOr(c.limite, 0); });
       S.caixinhas = UI.cxDraft.map(c => ({ id: c.id, nome: c.nome, cor: corOk(c.cor).toUpperCase(), ajuda: c.ajuda || '', icone: iconeDe(c) })); S.limitesPadrao = lp;
       UI.cxDraft = null; if (movidos) persistAll([]); else persist({ estado: true });
@@ -4238,7 +4285,7 @@ const soMes = k => monthLabel(k).split(' de ')[0].toLowerCase();
 const ddmm = iso => String(iso).slice(8, 10) + '/' + String(iso).slice(5, 7);
 function faltaPagamento(){
   const c = Pag.c, v = parseNum($('pValor').value), falta = c && c.tipo === 'fatura' && Number.isFinite(v) && v > 0 && v < c.valor - 0.004 ? r2(c.valor - v) : 0;
-  $('pFalta').hidden = !falta; $('pFalta').textContent = falta ? 'faltou ' + fmt(falta) + ' da fatura' : '';
+  $('pFalta').hidden = !falta; $('pFalta').textContent = falta ? 'faltou ' + fmt(falta) + ' da fatura. Esse resto não entra no “depois das contas”: quando pagar, some aqui ao valor pago.' : '';
 }
 function abrirPagamento(k, id, de){
   const c = contasDoMes(k).find(x => x.id === id); if (!c) return;
@@ -4286,7 +4333,7 @@ $('fPag').addEventListener('submit', e => {
   if (c.tipo === 'fatura') {
     const v = parseNum($('pValor').value);
     if (!Number.isFinite(v) || v <= 0) { toast('Digite um valor maior que zero'); $('pValor').focus(); return; }
-    if (Math.abs(v - c.valor) >= 0.005) valor = v; // pagou o total: a marca não guarda valor
+    valor = v; // sempre guardado, mesmo o total: o que saiu da conta não muda se a fatura mudar depois
   }
   const k = Pag.k, cid = Pag.id;
   marcarConta(k, cid, { pago: data, valor }); fecharPagamento(); atualizarContas(cid);
@@ -4395,6 +4442,7 @@ $('fGasto').addEventListener('submit', e => {
   if (!Number.isFinite(v) || v <= 0) { toast('Digite um valor maior que zero'); $('gValor').focus(); return; }
   if (!desc) { toast('Diga o que foi'); $('gDesc').focus(); return; }
   const data = $('gData').value || today(), k = monthOf(data);
+  if (UI.editC && !credAtivo()) { toast('Cadastre um cartão para editar esta compra'); return; } // sem cartão, salvar viraria um gasto novo
   if (credAtivo()) { salvarCompra(v, desc, c); return; }
   const edit = UI.editG ? achaGasto(UI.editG) : null;
   if (edit) {
@@ -5263,8 +5311,8 @@ function renderContas(k){
   UI.avisoChave = aviso ? avisoChave : '';
 }
 /* 2.2: "Arrumar para a 2.2", no Início (acima das caixinhas) e no Cartão. Só mostra: os seletores já vêm com uma sugestão,
-   mas nada é gravado até a pessoa tocar no botão da linha. "Agora não" esconde o do Início até o app abrir de novo
-   (fica só o aviso das compras sem caixinha); o do Cartão continua. */
+   mas nada é gravado até a pessoa tocar no botão da linha. "Agora não" esconde o do Início até surgir pendência nova
+   (guarda em S.arrumarVisto o que estava na lista; fica só o aviso das compras sem caixinha); o do Cartão continua. */
 function arrumarAviso(n){ return `${n} ${n === 1 ? 'compra' : 'compras'} do cartão ainda sem caixinha: o plano não conta com ${n === 1 ? 'ela' : 'elas'}`; }
 function cxOpcoes(sel){ return S.caixinhas.map(c => `<option value="${esc(c.id)}"${c.id === sel ? ' selected' : ''}>${esc(c.nome)}</option>`).join(''); }
 function arrumarHtml(P, noInicio){
@@ -5274,11 +5322,15 @@ function arrumarHtml(P, noInicio){
   let h = `<div class="n-sec"><h3>Arrumar para a 2.2</h3>${noInicio ? '<button class="link" type="button" data-act="arrumar-depois">Agora não</button>' : ''}</div>
     <p class="hint">Na 2.2 o cartão entra no plano: cada parcela pesa na caixinha no mês da fatura. Nada muda até você tocar.</p>
     <p class="n-arr-sobra">Sobram em ${esc(soMes(cur))}: antes <b class="num">${fmt(P.antes)}</b> · agora <b class="num${P.agora < 0 ? ' neg' : ''}">${fmt(P.agora)}</b> <button class="link" type="button" data-go="mes" data-open="dLim">Ajustar limites</button></p>`;
+  const livres = P.semCx.filter(c => !c.jaLancada).length;
   if (P.semCx.length) h += `<div class="n-arr-bloco"><p class="n-arr-tit">${esc(arrumarAviso(P.semCx.length))}</p>` + P.semCx.map(c => {
-      const p = parcelaNoMes(c, cur), sub = (c.parcelas > 0 ? (p ? `parcela ${p.n}/${p.N}` : 'começa em ' + monthLabel(c.inicio, true)) : 'assinatura') + (nomeCt(c.cartao) ? ' · ' + nomeCt(c.cartao) : '');
-      return linha('', c.desc, sub, c.valorParcela, `<select data-compra="${esc(c.id)}" aria-label="${esc('Caixinha de ' + c.desc)}">${cxOpcoes(sugestaoCx(c))}</select><button class="ghost" type="button" data-act="cx-escolher" data-id="${esc(c.id)}">Pôr</button>`);
+      const p = parcelaNoMes(c, cur), ja = c.jaLancada;
+      const sub = (c.parcelas > 0 ? (p ? `parcela ${p.n}/${p.N}` : 'começa em ' + monthLabel(c.inicio, true)) : 'assinatura') + (nomeCt(c.cartao) ? ' · ' + nomeCt(c.cartao) : '') + (ja ? ' · parece já lançada como gasto em ' + soMes(ja.k) : '');
+      // parece já lançada: pôr a caixinha mesmo assim (a compra passa a pesar também) ou abrir o gasto para apagar ou mover
+      return linha('', c.desc, sub, c.valorParcela, `<select data-compra="${esc(c.id)}" aria-label="${esc('Caixinha de ' + c.desc)}">${cxOpcoes(sugestaoCx(c))}</select><button class="ghost" type="button" data-act="cx-escolher" data-id="${esc(c.id)}">${ja ? 'Pôr mesmo assim' : 'Pôr'}</button>`
+        + (ja ? `<button class="link" type="button" data-act="ed-gasto" data-id="${esc(ja.gastoId)}">Abrir o gasto</button>` : ''));
     }).join('')
-    + (P.semCx.length > 1 ? `<div class="n-arr-linha"><span class="txt"><span class="desc">Pôr todas em…</span></span><span class="n-arr-acao"><select data-todas aria-label="Caixinha para todas as compras sem caixinha">${cxOpcoes((S.caixinhas[0] || {}).id)}</select><button class="ghost" type="button" data-act="cx-todas">Pôr todas</button></span></div>` : '') + '</div>';
+    + (P.semCx.length > 1 && livres ? `<div class="n-arr-linha"><span class="txt"><span class="desc">Pôr todas em…</span>${livres < P.semCx.length ? '<small>menos as que parecem já lançadas</small>' : ''}</span><span class="n-arr-acao"><select data-todas aria-label="Caixinha para todas as compras sem caixinha">${cxOpcoes((S.caixinhas[0] || {}).id)}</select><button class="ghost" type="button" data-act="cx-todas">Pôr todas</button></span></div>` : '') + '</div>';
   if (P.credito.length) h += `<div class="n-arr-bloco"><p class="n-arr-tit">Gastos no crédito fora da fatura</p><p class="hint">Lançados como Crédito, pesam na caixinha do mês do gasto. Mover apaga o gasto e cria a compra no cartão, na fatura pela data.</p>` + P.credito.map(g => {
       const pc = g.parece ? S.compras.find(c => c.id === g.parece) : null, um = g.cartoes.length === 1 ? S.cartoes.find(x => x.id === g.cartoes[0]) : null;
       const sub = ddmm(g.data) + ' · ' + cx(g.caixinha).nome + ' · ' + (pc ? 'parece ser a compra ' + pc.desc : um ? 'vai para a fatura de ' + soMes(faturaDefault(g.data, um)) : 'vai para a fatura do cartão escolhido');
@@ -5290,11 +5342,14 @@ function arrumarHtml(P, noInicio){
       selCt(S.cartoes.map(x => x.id), 'Cartão de ' + f.desc) + `<button class="ghost" type="button" data-act="fixo-assinatura" data-id="${esc(f.id)}">Virar assinatura</button>`)).join('') + '</div>';
   return h;
 }
+/* os ids do que está no Arrumar (compras, gastos, fixos): o que "Agora não" guarda em S.arrumarVisto */
+function idsArrumar(P){ return [...P.semCx.map(c => c.id), ...P.credito.map(g => g.id), ...P.fixosCredito.map(f => f.id)]; }
 function renderArrumar(){
   const P = pendenciasArrumar(), tem = P.semCx.length + P.credito.length + P.fixosCredito.length > 0;
   // refaz só quando o conteúdo muda: a caixinha escolhida num seletor (e o foco) ficam até a pessoa tocar
   const pintar = (id, html) => { const box = $(id); box.hidden = !html; if (UI.arrH[id] === html) return; UI.arrH[id] = html; box.innerHTML = html; };
-  pintar('inArrumar', !tem ? '' : !UI.arrDepois ? arrumarHtml(P, true)
+  const visto = Array.isArray(S.arrumarVisto) ? S.arrumarVisto : [], novo = idsArrumar(P).some(id => !visto.includes(id));
+  pintar('inArrumar', !tem ? '' : UI.arrVer || novo ? arrumarHtml(P, true)
     : P.semCx.length ? `<div class="n-arr-aviso" role="status"><span>${esc(arrumarAviso(P.semCx.length))}</span><button class="link" type="button" data-act="arrumar-ver">Escolher as caixinhas</button></div>` : '');
   pintar('cartArrumar', tem ? arrumarHtml(P, false) : '');
 }
@@ -5505,8 +5560,8 @@ mandarWidget(); ouvirWidget(); // no app: valores frescos para o widget (o mês 
 if (!window.Capacitor && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol) && document.querySelector('link[rel="manifest"]')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
-/* gancho de teste (só os testes usam): as contas do mês, para a tela da T6 e os testes conferirem */
-window.__cx = { contasDoMes, marcarConta, limparConta, contasNovasConsideradas, avisoContasOk, naConta, pendenciasArrumar };
+/* gancho de teste: só existe no navegador automatizado dos testes (navigator.webdriver); no app e no site de quem usa, não */
+if (navigator.webdriver) window.__cx = { contasDoMes, marcarConta, limparConta, contasNovasConsideradas, avisoContasOk, naConta, pendenciasArrumar, aVencer };
 })();
 </script>
 </body></html>
