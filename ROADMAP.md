@@ -37,11 +37,13 @@ A **2.0 "Noite Orologia"** reúne o visual novo, a tela de Gráficos, o uso no c
    - **No celular, "Enviar backup" abre o compartilhar do aparelho com o arquivo.** Hoje isso já acontece, mas o botão se chama "Exportar backup (.json)" e o "Enviar backup" fica escondido no app. Juntar num botão só, com o nome "Enviar backup".
    - **No PC, o Jo-ah queria um .json na área de transferência**, para colar como arquivo. O navegador não deixa um site pôr arquivo na área de transferência, só texto e imagem (**a confirmar** se algo mudou). O que dá hoje: "Copiar backup" copia o texto, "Exportar" baixa o .json, e "Enviar backup" abre o compartilhar do Windows quando o navegador permite. Alternativa a estudar: depois de baixar, mostrar onde o arquivo foi parar.
 8. **Menos idas e vindas entre telas** (01/12/2026): ao conferir as faturas, foi preciso passar por muitas telas. Ideia geral, a detalhar: o que se confere junto (fatura, assinaturas, quem te deve) devia estar a um toque, sem trocar de aba várias vezes.
-9. **Pagar a fatura e ver o dinheiro na conta** (pedido do Jo-ah em 03/12/2026, ao pagar a fatura do cartão). Desenho em [`docs/superpowers/specs/2026-12-03-pagar-fatura-e-saldo-na-conta-design.md`](docs/superpowers/specs/2026-12-03-pagar-fatura-e-saldo-na-conta-design.md):
-   - botão **"Registrar pagamento"** na fatura: anota valor e data, **não conta como gasto** (as compras já estão nas caixinhas) e marca a fatura como paga em "A vencer";
-   - linha **"na conta ≈ R$ X"** no Início, separada do "sobram" do plano, com o que falta receber de terceiros;
-   - **Conferir com o saldo real** passa a descontar as faturas pagas (hoje acusa "Faltam" do tamanho da fatura);
-   - Início mais limpo: fatura num cartão só, ritmo sem os gastos fixos (no dia 3 dizia "R$ 1.813 acima do ritmo"), caixinhas mais acima e gráfico de 6 meses só em Gráficos.
+9. **Contas do mês, cartão dentro das caixinhas e Início mais claro: a 2.2** (pedido do Jo-ah em 03/12/2026, ao pagar a fatura do cartão). Desenho em [`docs/superpowers/specs/2026-12-03-caixinhas-2.2-contas-do-mes-design.md`](docs/superpowers/specs/2026-12-03-caixinhas-2.2-contas-do-mes-design.md):
+   - a sua parte de cada parcela e assinatura pesa na caixinha **no mês em que a fatura vence** (hoje as compras do cartão não entram em caixinha nenhuma);
+   - um lugar só para lançar no crédito (a folha de lançar), assinaturas e parcelas em listas próprias, com "acaba em";
+   - **Contas do mês** (fatura e fixos) com a pagar, paga e "considerada paga" com aviso;
+   - linha **"na conta"** no Início, com o saldo passando de um mês para o outro, e o "Conferir com o saldo real" descontando o que foi pago;
+   - setas de mês no Início, limite do mês ao tocar na caixinha, ritmo só com o dia a dia e o backup num botão só (itens 6 e 7 e parte do 5 e do 8).
+   O resto dos itens 5 e 8 (conferência de fatura) fica para a 2.3.
 
 ## Ideias
 

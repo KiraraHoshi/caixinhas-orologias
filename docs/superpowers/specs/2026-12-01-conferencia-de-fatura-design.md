@@ -13,7 +13,7 @@ Em 01/12/2026 o Jo-ah conferiu no app as faturas de dezembro e janeiro do cartã
 2. **Parcelado já em andamento.** O banco mostra "parcela 7/10" e o app pede a "primeira fatura", então foi preciso fazer a conta de trás para frente.
    → Ao cadastrar ou editar uma compra parcelada, aceitar **"parcela atual N de M nesta fatura"** como alternativa à primeira fatura. O app calcula o início sozinho.
 
-3. **"Compra de terceiros" genérica escondeu dois parcelados de uma pessoa.** Estavam como 1x de "Terceiros" e na verdade eram 10x e 11x dela. O app achava que acabavam em dezembro e errava as faturas de fevereiro a abril.
+3. **"Compra de terceiros" genérica escondeu dois parcelados de uma pessoa.** Estavam como 1x de "Terceiros" e na verdade eram 10x e 11x. O app achava que acabavam em dezembro e errava as faturas de fevereiro a abril.
    → Em "De quem é", deixar mais fácil escolher ou criar a pessoa e desestimular o "Terceiros" genérico, por exemplo com um aviso curto quando ele for usado.
 
 4. **Conferir com o banco foi feito na mão.** A diferença entre o app e o banco foi calculada fora do app.
