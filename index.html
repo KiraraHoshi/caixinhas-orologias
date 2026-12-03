@@ -756,6 +756,19 @@ input:hover,select:hover,textarea:hover{border-color:color-mix(in srgb,var(--fg)
 /* Cartão */
 .n-fatura .n-sec h3{display:flex;align-items:center;gap:10px;min-width:0}
 .n-fatura .n-sec h3 span{min-width:0;overflow-wrap:anywhere}
+.n-pagar-linha{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.n-pagar{border:1px solid color-mix(in srgb,var(--accent) 55%,transparent);background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--fg);font:inherit;font-weight:600;font-size:.88rem;padding:9px 16px;border-radius:999px;cursor:pointer;min-height:40px}
+.n-pagar.ok{border-color:color-mix(in srgb,var(--ok) 50%,transparent);background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.n-pagar-nota{font-size:.78rem;color:var(--muted)}
+.n-pagar-nota.over{color:var(--over)}
+.n-compras .n-sec h3{margin:0}
+.n-compras .list{margin:0}
+.n-compras .item:last-child{border-bottom:0}
+.n-compras .n-sem{color:var(--over)}
+details.n-quit{box-shadow:none}
+.n-quit .item{opacity:.85}
+.n-kt-aviso{color:var(--over)}
+.n-pterc{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;margin:0}
 /* Metas: um cartão por meta, com a barra em degradê e os números em ladrilhos */
 #metasLista{gap:12px}
 .meta-card{padding:16px;border:1px solid var(--glass-line);border-radius:20px;background:var(--glass);gap:12px}
@@ -1269,6 +1282,8 @@ input:hover,select:hover,textarea:hover{border-color:color-mix(in srgb,var(--fg)
     <div class="n-coluna">
     <div id="cartResumo"></div>
     <div class="flat" id="cartFaturas"></div>
+    <section class="n-vidro n-compras" id="cartParcelas"></section>
+    <section class="n-vidro n-compras" id="cartAssin"></section>
     <div class="panel" id="cartTerceiros"></div>
     </div>
     <div class="n-coluna">
@@ -1323,11 +1338,6 @@ input:hover,select:hover,textarea:hover{border-color:color-mix(in srgb,var(--fg)
         </form>
         <p class="hint">A fatura de um mês é a que vence nesse mês. Compras feitas a partir do dia de fechamento vão para a fatura seguinte.</p>
       </div>
-    </details>
-
-    <details id="dCompras">
-      <summary><span class="n-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></span>Todas as compras e assinaturas</summary>
-      <div class="inner"><div class="list" id="comprasList"></div></div>
     </details>
     </div>
     </div>
@@ -1679,6 +1689,7 @@ input:hover,select:hover,textarea:hover{border-color:color-mix(in srgb,var(--fg)
     <label>Data do pagamento<input id="pData" type="date"></label>
     <label id="pValorL" hidden>Valor pago (R$)<input id="pValor" inputmode="decimal" placeholder="0,00"></label>
     <p class="hint warn" id="pFalta" aria-live="polite" hidden></p>
+    <p class="hint n-pterc" id="pTerc" hidden><span id="pTercTxt"></span> <button class="link" type="button" data-act="pag-pessoas">Ver quem te deve</button></p>
     <button class="primary" type="submit" id="pSalvar">Salvar</button>
     <div class="btns"><button class="ghost" type="button" id="pDesfazer" data-act="pag-desfazer">Desfazer</button><button class="ghost" type="button" id="pNao" data-act="pag-naopaguei">Ainda não paguei</button></div>
   </form>
@@ -2404,7 +2415,7 @@ function renderLista(k){
       ${cxi(c, 'sm')}
       <span class="desc">${esc(g.desc)}${g0.ex ? '<span class="ex">exemplo</span>' : ''}${g0.fixoId ? '<span class="ex">fixo</span>' : ''}</span>
       <span class="val num">${fmt(g.valor)}</span>
-      <span class="sub">${esc(c.nome)} · <span class="${g.forma === 'Crédito' ? 'credit' : ''}">${esc(g.forma || '')}</span></span>
+      <span class="sub">${esc(c.nome)} · <span class="${g.forma === 'Crédito' ? 'credit' : ''}">${esc(g.forma || '')}</span>${par && g.cartaoNome ? ' · ' + esc(g.cartaoNome) : ''}</span>
       <i class="n-seta" aria-hidden="true"></i>
     </button>`;
   }).join('') + mais : filtrando ? '<p class="empty">Nada encontrado com esses filtros.</p>' : `<p class="empty">Nenhum gasto em ${esc(monthLabel(k))}. Toque no + para registrar o primeiro${hasData(S) ? '' : ', ou carregue dados de exemplo em Ajustes'}.</p>`;
@@ -2675,7 +2686,7 @@ function lancamentosDoMes(k){
   parcelasDoMes(k).forEach(i => {
     if (!(i.eu > 0)) return; // compra só de terceiros: nada seu para mostrar
     const ct = S.cartoes.find(x => x.id === i.c.cartao), dia = Math.min(daysInMonth(k), Math.max(1, (ct && ct.vence) || 10));
-    r.push({ tipo: 'parcela', data: k + '-' + pad(dia), valor: i.eu, caixinha: i.caixinha, forma: 'Crédito', desc: i.c.desc + (i.N ? ' · parcela ' + i.n + '/' + i.N : ' · assinatura'), ref: i.c.id, criado: i.c.criado || 0 });
+    r.push({ tipo: 'parcela', data: k + '-' + pad(dia), valor: i.eu, caixinha: i.caixinha, forma: 'Crédito', desc: i.c.desc + (i.N ? ' · parcela ' + i.n + '/' + i.N : ' · assinatura'), ref: i.c.id, criado: i.c.criado || 0, cartaoNome: ct ? ct.nome : '' });
   });
   return r;
 }
@@ -2946,16 +2957,21 @@ function renderCartao(){
   if (!S.cartoes.length) {
     $('cartFaturas').innerHTML = `<p class="empty n-vidro">Cadastre um cartão em “Meus cartões” para lançar compras parceladas e assinaturas.</p>`;
   } else {
+    const contas = contasDoMes(k);
     $('cartFaturas').innerHTML = S.cartoes.map(ct => {
       const its = F.itens.filter(i => i.c.cartao === ct.id);
       const tot = its.reduce((a,i)=>a+i.valor,0);
+      const conta = contas.find(x => x.id === 'c:' + ct.id); // fatura de R$ 0 não é conta: sem botão
+      const pagar = !conta ? '' : conta.estado === 'paga'
+        ? `<button class="n-pagar ok" type="button" data-act="cart-pagar" data-id="${esc(conta.id)}" aria-label="Pagamento da fatura ${esc(ct.nome)}: paga em ${esc(ddmm(conta.pagoEm))}, ${fmt(conta.valorPago)}. Toque para mudar">✓ paga em ${esc(ddmm(conta.pagoEm))}${Math.abs(conta.valorPago - conta.valor) >= 0.005 ? ' · ' + fmt(conta.valorPago) : ''}</button>`
+        : `<button class="n-pagar" type="button" data-act="cart-pagar" data-id="${esc(conta.id)}">Registrar pagamento</button>${conta.estado === 'considerada' ? `<span class="n-pagar-nota">considerada paga em ${esc(ddmm(conta.pagoEm))}</span>` : conta.estado === 'atrasada' ? `<span class="n-pagar-nota over">atrasada desde ${esc(ddmm(conta.vence))}</span>` : `<span class="n-pagar-nota">vence em ${esc(ddmm(conta.vence))}</span>`}`;
       return `<section class="n-vidro n-fatura"><div class="n-sec"><h3><span class="n-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 9.5h19M6 15h4"/></svg></span><span>${esc(ct.nome)}</span></h3><span class="n-chip num">${fmt(tot)}</span></div>
         <div class="list">${its.length ? its.map(i => `<div class="item">
           <span class="dot" style="background:${esc(corCompra(i.c))}"></span>
           <span class="desc">${esc(i.c.desc)}${i.c.ex ? '<span class="ex">exemplo</span>' : ''}</span>
           <span class="val num">${fmt(i.valor)}</span>
           <span class="sub">${i.N ? `parcela ${Number(i.n)}/${Number(i.N)}` : 'assinatura'}${quemTxt(i.c)}</span>
-        </div>`).join('') : `<p class="empty">Nada nesta fatura.</p>`}</div></section>`;
+        </div>`).join('') : `<p class="empty">Nada nesta fatura.</p>`}</div>${pagar ? `<div class="n-pagar-linha">${pagar}</div>` : ''}</section>`;
     }).join('');
   }
   // terceiros
@@ -2986,24 +3002,44 @@ function renderCartao(){
   $('cartList').innerHTML = S.cartoes.length ? S.cartoes.map(c => `<div class="item">
       <span class="dot" style="background:var(--accent)"></span>
       <span class="desc">${esc(c.nome)}</span><span class="val"></span>
-      <span class="sub">fecha dia ${Number(c.fecha)} · vence dia ${Number(c.vence)}</span>
-      <span class="act"><button class="link ${UI.armed === 'k:' + c.id ? 'armed' : ''}" type="button" data-act="del-cartao" data-id="${esc(c.id)}">${UI.armed === 'k:' + c.id ? 'Toque de novo (apaga as compras dele)' : 'Apagar'}</button></span>
+      <span class="sub">${UI.armed === 'k:' + c.id ? '<span class="n-kt-aviso">Apaga o cartão e as compras dele: as parcelas saem das caixinhas dos meses seguintes.</span>' : `fecha dia ${Number(c.fecha)} · vence dia ${Number(c.vence)}`}</span>
+      <span class="act"><button class="link ${UI.armed === 'k:' + c.id ? 'armed' : ''}" type="button" data-act="del-cartao" data-id="${esc(c.id)}">${UI.armed === 'k:' + c.id ? 'Toque de novo para apagar' : 'Apagar'}</button></span>
     </div>`).join('') : '<p class="empty">Nenhum cartão ainda.</p>';
   if (!S.cartoes.length) $('dCartoes').open = true;
-  const comps = S.compras.slice().sort((a,b) => (b.inicio||'').localeCompare(a.inicio||''));
-  $('comprasList').innerHTML = comps.length ? comps.map(c => {
-    const ultima = c.parcelas ? addMonths(c.inicio, c.parcelas - 1) : null;
-    const ativa = c.parcelas ? ultima >= thisMonth() : true;
-    const ct = S.cartoes.find(x => x.id === c.cartao);
-    return `<div class="item">
+  renderComprasCartao();
+  previewGasto();
+}
+/* 2.2: parcelas e assinaturas em listas próprias (saíram de "Todas as compras e assinaturas"). A compra e a assinatura são as mesmas de sempre (S.compras):
+   parcelada tem parcelas > 0; assinatura tem parcelas 0. "Sua parte" = o valor sem as partes de terceiros. */
+function renderComprasCartao(){
+  const cur = thisMonth(), suaParte = c => r2(c.valorParcela - partesDe(c).reduce((a, x) => a + (x.p ? x.v : 0), 0));
+  const abertoQuit = !!$('cartParcelas').querySelector('details[open]'), abertoEnc = !!$('cartAssin').querySelector('details[open]');
+  const bts = c => `<button class="link" type="button" data-act="compra-edit" data-id="${esc(c.id)}">Editar</button>` + (!c.parcelas ? `<button class="link" type="button" data-act="ass-end" data-id="${esc(c.id)}">${c.fim ? 'Reativar' : 'Encerrar'}</button>` : '')
+    + `<button class="link ${UI.armed === 'c:' + c.id ? 'armed' : ''}" type="button" data-act="del-compra" data-id="${esc(c.id)}">${UI.armed === 'c:' + c.id ? 'Toque de novo' : 'Apagar'}</button>`;
+  const caixa = c => { const x = S.caixinhas.find(y => y.id === c.caixinha); return x ? esc(x.nome) : '<span class="n-sem">sem caixinha</span>'; };
+  const linha = (c, sub) => `<div class="item">
       <span class="dot" style="background:${esc(corCompra(c))}"></span>
       <span class="desc">${esc(c.desc)}${c.ex ? '<span class="ex">exemplo</span>' : ''}</span>
-      <span class="val num">${fmt(c.valorParcela)}${c.parcelas ? ` × ${Number(c.parcelas)}` : '/mês'}</span>
-      <span class="sub">${ct ? esc(ct.nome) + ' · ' : ''}${c.parcelas ? `${esc(monthLabel(c.inicio, true))} a ${esc(monthLabel(ultima, true))}/${ultima.slice(2,4)}` : `assinatura desde ${esc(monthLabel(c.inicio, true))}`}${quemTxt(c)}${ativa ? '' : ' · quitada'}</span>
-      <span class="act"><button class="link" type="button" data-act="compra-edit" data-id="${esc(c.id)}">Editar</button>${!c.parcelas ? `<button class="link" type="button" data-act="ass-end" data-id="${esc(c.id)}">${c.fim ? 'Reativar' : 'Encerrar'}</button>` : ''}<button class="link ${UI.armed === 'c:' + c.id ? 'armed' : ''}" type="button" data-act="del-compra" data-id="${esc(c.id)}">${UI.armed === 'c:' + c.id ? 'Toque de novo' : 'Apagar'}</button></span>
+      <span class="val num">${fmt(c.valorParcela)}</span>
+      <span class="sub">${sub}${quemTxt(c)}</span>
+      <span class="act">${bts(c)}</span>
     </div>`;
-  }).join('') : '<p class="empty">Nenhuma compra cadastrada.</p>';
-  previewGasto();
+  const rotuloFim = m => `${esc(monthLabel(m, true))}/${m.slice(2, 4)}`;
+  const lista = (cs, f, vazio) => cs.length ? `<div class="list">${cs.map(f).join('')}</div>` : `<p class="empty">${vazio}</p>`;
+  const quit = cs => cs.length ? `<details class="plain n-quit"${abertoQuit ? ' open' : ''}><summary>ver quitadas (${cs.length})</summary><div class="inner"><div class="list">${cs.map(c => linha(c, `${Number(c.parcelas)}/${Number(c.parcelas)} · acabou em ${rotuloFim(fimDaCompra(c))} · ${caixa(c)}`)).join('')}</div></div></details>` : '';
+  // parcelas
+  const par = S.compras.filter(c => c.parcelas > 0), ativas = par.filter(c => fimDaCompra(c) >= cur).sort((a, b) => fimDaCompra(a).localeCompare(fimDaCompra(b)) || (a.desc || '').localeCompare(b.desc || '', 'pt-BR'));
+  const quitadas = par.filter(c => fimDaCompra(c) < cur).sort((a, b) => fimDaCompra(b).localeCompare(fimDaCompra(a)));
+  const suas = ativas.filter(c => suaParte(c) > 0), ultima = suas.length ? suas.map(fimDaCompra).sort().pop() : null;
+  $('cartParcelas').innerHTML = `<div class="n-sec"><h3>Parcelas</h3>${ultima ? `<span class="n-chip">acabam em ${esc(monthLabel(ultima, true))}/${ultima.slice(0, 4)}</span>` : ''}</div>`
+    + lista(ativas, c => { const n = Math.min(c.parcelas, Math.max(0, monthDiff(c.inicio, cur) + 1)); return linha(c, `${n}/${Number(c.parcelas)} · acaba em ${rotuloFim(fimDaCompra(c))} · ${caixa(c)}`); }, 'Nenhuma parcela em andamento. Para lançar, use o botão “Lançar compra no cartão”.') + quit(quitadas);
+  // assinaturas
+  const ass = S.compras.filter(c => !(c.parcelas > 0)), vivas = ass.filter(c => !c.fim || c.fim >= cur).sort((a, b) => (a.desc || '').localeCompare(b.desc || '', 'pt-BR'));
+  const enc = ass.filter(c => c.fim && c.fim < cur).sort((a, b) => b.fim.localeCompare(a.fim));
+  const total = r2(vivas.reduce((a, c) => a + suaParte(c), 0));
+  $('cartAssin').innerHTML = `<div class="n-sec"><h3>Assinaturas</h3>${vivas.length ? `<span class="n-chip">${fmt(total)} por mês</span>` : ''}</div>`
+    + lista(vivas, c => linha(c, `por mês · ${caixa(c)} · desde ${esc(monthLabel(c.inicio, true))}/${c.inicio.slice(2, 4)}${c.fim ? ' · até ' + rotuloFim(c.fim) : ''}`), 'Nenhuma assinatura no cartão.')
+    + (enc.length ? `<details class="plain n-quit"${abertoEnc ? ' open' : ''}><summary>ver encerradas (${enc.length})</summary><div class="inner"><div class="list">${enc.map(c => linha(c, `encerrada em ${rotuloFim(c.fim)} · ${caixa(c)}`)).join('')}</div></div></details>` : '');
 }
 /* o cartão e "De quem é" da folha, refeitos a cada redesenho do Cartão (cartão ou pessoa nova, pessoa renomeada) */
 function renderOpcoesCred(){
@@ -3891,6 +3927,12 @@ document.addEventListener('click', e => {
       disarm(); S.cartoes = S.cartoes.filter(c => c.id !== id); S.compras = S.compras.filter(c => c.cartao !== id); persist({ estado: true }); renderCartao(); toast('Cartão e compras dele apagados'); break;
     }
     case 'compra-edit': case 'ed-parcela': abrirFolha({ compraId: id }); break;
+    case 'cart-pagar': abrirPagamento(UI.cart, id, b); break;
+    case 'pag-pessoas': { // atalho da folha de pagamento: quem ainda deve da fatura
+      const k = Pag.k; fecharPagamento();
+      setTimeout(() => { if (abaAtual() !== 'cartao') go('cartao'); UI.cart = k; renderCartao(); $('dPessoas').open = true; $('dPessoas').scrollIntoView({ block: 'start', behavior: movLigado() ? 'smooth' : 'instant' }); $('dPessoas').querySelector('summary').focus({ preventScroll: true }); }, 150);
+      break;
+    }
     case 'compra-nova':
       if (!S.cartoes.length) { toast('Cadastre um cartão primeiro'); $('dCartoes').open = true; $('ktNome').focus(); break; }
       abrirFolha({ credito: true }); break;
@@ -4098,6 +4140,10 @@ function abrirPagamento(k, id, de){
   $('pDesfazer').hidden = !(e === 'paga' || e === 'atrasada');
   $('pNao').hidden = e === 'atrasada' || e === 'apagar';
   faltaPagamento();
+  // a parte de terceiros dessa fatura que ainda não foi marcada como recebida
+  let terc = 0;
+  if (fat) { const porP = Object.create(null); fatura(k).itens.filter(i => 'c:' + i.c.cartao === id).forEach(i => partesDe(i.c).forEach(x => { if (x.p) porP[x.p] = r2((porP[x.p] || 0) + x.v); })); Object.keys(porP).forEach(n => { if (!recebeu(k, n)) terc = r2(terc + porP[n]); }); }
+  $('pTerc').hidden = !(terc > 0); $('pTercTxt').textContent = terc > 0 ? fmt(terc) + ' de terceiros ainda a receber.' : '';
   if (pagAberta()) return;
   Pag.antes = de || document.activeElement;
   $('folhaPag').hidden = false; document.documentElement.setAttribute('data-folha', '');
@@ -4114,8 +4160,8 @@ function fecharPagamento(peloVoltar){
 }
 /* depois de mudar uma conta: o Início, o Mês (o "na conta" e o Conferir) e o foco volta para a mesma conta */
 function atualizarContas(id){
-  renderInicio(); renderMes();
-  const el = id ? [...document.querySelectorAll('#inContas [data-id]')].find(x => x.dataset.id === id) : null;
+  renderInicio(); renderMes(); renderCartao();
+  const el = id ? [...document.querySelectorAll(abaAtual() === 'cartao' ? '#cartFaturas [data-id]' : '#inContas [data-id]')].find(x => x.dataset.id === id) : null;
   if (el && !algumaFolha()) el.focus({ preventScroll: true });
 }
 $('fPag').addEventListener('submit', e => {

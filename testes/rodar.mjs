@@ -4419,6 +4419,93 @@ Object.assign(TESTES, {
       await p.aba("mes"); await p.espera(300); await p.print(`2-2-mes-caixinhas-${w}`, true);
     }
   },
+  /* 2.2 (tarefa 8): aba Cartão com parcelas e assinaturas em listas próprias e o pagamento da fatura */
+  "2.2: assinaturas têm lista própria com o total por mês": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03", pessoas: [{ nome: "Ana", cor: "#C9A6F5" }], compras: [
+      COMPRA22({ id: "a1", desc: "Streaming", valorParcela: 50, parcelas: 0, inicio: "2027-01", partes: undefined }),
+      COMPRA22({ id: "a2", desc: "Música", valorParcela: 20, parcelas: 0, inicio: "2027-02", partes: [{ p: "", v: 10 }, { p: "Ana", v: 10 }] }),
+      COMPRA22({ id: "a3", desc: "Revista", valorParcela: 30, parcelas: 0, inicio: "2026-06", fim: "2027-01", partes: undefined }),
+      COMPRA22({ id: "c1", desc: "Fone", partes: undefined })] }, LAZER));
+    const ass = await p.texto("#cartAssin"), par = await p.texto("#cartParcelas");
+    certo(ass.includes("R$ 60,00 por mês"), "o título soma só a sua parte das ativas (50 + 10): " + ass);
+    certo(ass.includes("Streaming") && ass.includes("Música"), "as assinaturas ativas estão na lista: " + ass);
+    certo(!ass.includes("Fone") && !par.includes("Streaming") && !par.includes("Música"), "parcela e assinatura não se misturam");
+    igual(await p.avaliar(() => !!document.querySelector("#cartAssin details") && !document.querySelector("#cartAssin details").open), true, "as encerradas ficam num bloco fechado");
+    certo(ass.includes("Revista"), "a encerrada continua achável (para reativar): " + ass);
+    igual(await p.avaliar(() => !!document.querySelector("#dCompras, #fCompra, #comprasList")), false, "a lista única e o formulário antigo saíram");
+    await p.clicar('#cartAssin [data-act="ass-end"][data-id="a1"]');
+    certo((await p.texto("#cartAssin")).includes("R$ 10,00 por mês"), "encerrar tira do total: " + await p.texto("#cartAssin"));
+  },
+  "2.2: parcelas mostram quando acabam": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03", pessoas: [{ nome: "Ana", cor: "#C9A6F5" }], compras: [
+      COMPRA22(),
+      COMPRA22({ id: "c2", desc: "Presente da Ana", parcelas: 10, partes: [{ p: "Ana", v: 100 }] }),
+      COMPRA22({ id: "c3", desc: "Jogo antigo", parcelas: 2, inicio: "2026-10", partes: undefined })] }, LAZER));
+    const par = await p.texto("#cartParcelas");
+    certo(par.includes("acaba em mai/27") && par.includes("1/3") && par.includes("Lazer") && par.includes("Editar"), "a linha da parcela: " + par);
+    certo(par.includes("acabam em mai/2027"), "o título traz a última das SUAS (a da Ana, em dez/27, não conta): " + par);
+    igual(await p.avaliar(() => { const d = document.querySelector("#cartParcelas details"); return !!d && !d.open && d.textContent.includes("Jogo antigo"); }), true, "a quitada fica no ver quitadas fechado");
+    igual(await p.avaliar(() => document.querySelector("#cartParcelas .list").textContent.includes("Jogo antigo")), false, "e não na lista aberta");
+    await p.clicar('#cartParcelas [data-act="compra-edit"][data-id="c1"]');
+    igual(await p.avaliar(() => document.querySelector("#gDesc").value), "Fone", "Editar abre a compra na folha");
+    await tecla(p, "Escape"); await p.espera(300);
+    // o nome do cartão aparece na linha da parcela no Mês
+    await p.aba("mes");
+    certo((await p.texto("#mesLista")).includes("Fone · parcela 1/3") && /Lazer · Crédito · Nubank/.test(await p.texto("#mesLista")), "o Mês mostra o cartão na linha de baixo: " + await p.texto("#mesLista"));
+  },
+  "2.2: registrar pagamento pelo Cartão marca a conta": async (p) => {
+    await fixarHoje(p, "2027-03-06");
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03", pessoas: [{ nome: "Ana", cor: "#C9A6F5" }], compras: [COMPRA22()] }, LAZER));
+    const bt = '#cartFaturas [data-act="cart-pagar"][data-id="c:k1"]';
+    certo((await p.texto(bt)).includes("Registrar pagamento"), "a fatura tem o botão: " + await p.texto("#cartFaturas"));
+    await p.clicar(bt);
+    certo(await p.visivel("#folhaPag"), "a folha de pagamento abre");
+    certo(/R\$ 40,00 de terceiros ainda a receber/.test(await p.texto("#folhaPag")), "diz o que ainda falta receber: " + await p.texto("#folhaPag"));
+    await enviar(p, "#fPag");
+    igual(JSON.stringify((await guardado(p)).meses["2027-03"].contas["c:k1"]), JSON.stringify({ pago: "2027-03-06" }), "gravou a marca da fatura");
+    igual(await p.visivel("#folhaPag"), false, "a folha fecha");
+    certo((await p.texto("#cartFaturas")).includes("✓ paga em 06/03"), "a fatura mostra paga: " + await p.texto("#cartFaturas"));
+    igual(await p.avaliar(() => document.activeElement && document.activeElement.dataset.id), "c:k1", "o foco volta para a mesma fatura");
+    // pelo Cartão dá para corrigir: abrir de novo e desfazer
+    await p.clicar(bt); await p.clicar('#folhaPag [data-act="pag-desfazer"]');
+    certo(!(await p.texto("#cartFaturas")).includes("✓ paga em"), "desfeita: " + await p.texto("#cartFaturas"));
+    // o atalho leva a quem te deve
+    await p.clicar(bt); await p.clicar('#folhaPag [data-act="pag-pessoas"]'); await p.espera(400);
+    igual(await p.avaliar(() => document.querySelector("#dPessoas").open), true, "o atalho abre Pessoas e quem te deve");
+    igual(await p.visivel("#folhaPag"), false, "e fecha a folha");
+    // quem já recebeu tudo não aparece no aviso
+    await p.avaliar(() => { document.querySelector('#cartTerceiros [data-act="rec-toggle"]').click(); });
+    await p.clicar(bt);
+    certo(!(await p.texto("#folhaPag")).includes("ainda a receber"), "sem terceiros a receber, sem aviso: " + await p.texto("#folhaPag"));
+  },
+  "2.2: apagar cartão avisa que as parcelas saem das caixinhas": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03", compras: [COMPRA22({ partes: undefined })] }, LAZER));
+    await p.avaliar(() => { document.querySelector("#dCartoes").open = true; });
+    await p.clicar('#cartList [data-act="del-cartao"]');
+    certo((await p.texto("#cartList")).includes("as parcelas saem das caixinhas dos meses seguintes"), "o aviso: " + await p.texto("#cartList"));
+    igual((await guardado(p)).compras.length, 1, "o primeiro toque não apaga");
+    await p.clicar('#cartList [data-act="del-cartao"]');
+    igual((await guardado(p)).compras.length, 0, "o segundo apaga o cartão e as compras dele");
+  },
+  "2.2: Cartão com parcelas e assinaturas cabe nas telas (prints)": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03", pessoas: [{ nome: "Ana Beatriz de Souza Lima", cor: "#C9A6F5" }], compras: [
+      COMPRA22({ desc: "Presente com nome bem comprido para testar a quebra", parcelas: 10, partes: undefined }),
+      COMPRA22({ id: "c2", desc: "Fone", valorParcela: 40, parcelas: 6, partes: undefined }),
+      COMPRA22({ id: "c3", desc: "Jogo antigo", parcelas: 2, inicio: "2026-10", partes: undefined }),
+      COMPRA22({ id: "a1", desc: "Streaming", valorParcela: 44.9, parcelas: 0, inicio: "2027-01", partes: undefined }),
+      COMPRA22({ id: "a2", desc: "Música dividida", valorParcela: 20, parcelas: 0, inicio: "2027-02", partes: [{ p: "", v: 10 }, { p: "Ana Beatriz de Souza Lima", v: 10 }] })] }, LAZER));
+    for (const [w, h] of [[360, 780], [1280, 800]]) {
+      await p.tamanho(w, h); await p.recarregar(); await p.aba("cartao"); await p.espera(300);
+      const r = await p.avaliar(() => ({ sobra: document.documentElement.scrollWidth - innerWidth,
+        corta: [...document.querySelectorAll("#cartParcelas *, #cartAssin *, #cartFaturas *")].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow === "visible").map((e) => e.className || e.tagName) }));
+      certo(r.sobra <= 0 && r.corta.length === 0, `o Cartão passa da largura em ${w}px: ` + JSON.stringify(r));
+      await p.print(`2-2-cartao-${w}`, true);
+    }
+  },
 });
 const srv = await servir();
 const base = `http://127.0.0.1:${srv.address().port}`;
