@@ -3715,8 +3715,8 @@ Object.assign(TESTES, {
   "2.2: a 2.1 lê um backup da 2.2": async (p) => {
     const arq = join(RAIZ, "testes", "tmp-versao-2-1.html");
     const env = { ...process.env }; for (const v of ["GIT_DIR", "GIT_INDEX_FILE", "GIT_WORK_TREE"]) delete env[v];
-    const r = spawnSync("git", ["show", "0bad2d6:index.html"], { cwd: RAIZ, env, maxBuffer: 64 * 1024 * 1024 });
-    certo(r.status === 0, "git show 0bad2d6:index.html falhou (o commit da 2.1 precisa existir; no CI, checkout com fetch-depth: 0): " + String(r.stderr));
+    const r = spawnSync("git", ["show", "387045a:index.html"], { cwd: RAIZ, env, maxBuffer: 64 * 1024 * 1024 });
+    certo(r.status === 0, "git show 387045a:index.html falhou (o commit da 2.1 precisa existir; no CI, checkout com fetch-depth: 0): " + String(r.stderr));
     certo(/const VERSION = '2\.1\.\d+'/.test(String(r.stdout)), "o arquivo extraído devia ser a 2.1");
     await writeFile(arq, r.stdout);
     try {

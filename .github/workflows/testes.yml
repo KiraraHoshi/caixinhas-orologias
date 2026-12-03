@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          fetch-depth: 0 # o teste da 2.1 lê o index.html do commit 0bad2d6
+          fetch-depth: 0 # o teste da 2.1 lê o index.html do commit 387045a (a 2.1)
 
       - uses: actions/setup-node@v5
         with:
