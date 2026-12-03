@@ -459,6 +459,7 @@ html[data-trava] body{overflow:hidden}
 .n-parte .check{margin:0;min-width:0;overflow-wrap:anywhere}
 .n-parte-nova{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 .n-botoes{display:flex;gap:8px;flex-wrap:wrap}
+.n-cred{display:flex;flex-direction:column;gap:12px}
 .n-sub{margin:14px 0 6px;font-size:.95rem}
 .n-pessoa-edit{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:10px 0}
 .n-pessoa-edit .n-botoes{justify-content:flex-start}
@@ -1012,8 +1013,8 @@ input:hover,select:hover,textarea:hover{border-color:color-mix(in srgb,var(--fg)
       <div class="inner">
         <ol>
           <li>Em <b>Cartão → Meus cartões</b>, cadastre o cartão com o dia de fechamento e o de vencimento.</li>
-          <li>Em <b>Nova compra no cartão</b>, informe o valor e as parcelas. Para algo que cobra todo mês, marque “Assinatura”.</li>
-          <li>O app calcula em qual fatura cada parcela cai. Você pode ajustar a “Primeira fatura”.</li>
+          <li>Toque no <b>+</b> (ou em <b>Lançar compra no cartão</b>, na aba Cartão), escolha <b>Crédito</b> em “Forma” e informe o valor e as parcelas. Para algo que cobra todo mês, marque “Assinatura”.</li>
+          <li>O app calcula em qual fatura cada parcela cai. Você pode ajustar a “Fatura”.</li>
           <li>Se a compra é de outra pessoa, escolha quem em “De quem é” (ou “Dividida” para repartir). Em “Quem te deve nesta fatura” você marca o que já recebeu.</li>
           <li>Em <b>Pessoas e quem te deve</b> você cadastra as pessoas, muda nome e cor, anota dívidas fora do cartão e vê quanto cada uma te deve.</li>
         </ol>
@@ -1243,28 +1244,11 @@ input:hover,select:hover,textarea:hover{border-color:color-mix(in srgb,var(--fg)
       <div id="cartProj"></div>
     </div>
 
-    <form class="panel" id="fCompra" autocomplete="off">
-      <div class="vhead qh"><span class="n-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><h3>Nova compra no cartão</h3><button class="qm" type="button" data-act="qm" data-id="compra" aria-expanded="false" aria-label="Ajuda sobre esta seção">?</button></div>
-      <div class="row">
-        <label>O que foi<input id="cDesc" placeholder="Ex.: Deck de Magic" required></label>
-        <label>Cartão<select id="cCartao"></select></label>
-      </div>
-      <div class="row tight">
-        <label>Valor (R$)<input id="cValor" inputmode="decimal" placeholder="0,00" required></label>
-        <label>Parcelas<input id="cParc" inputmode="numeric" value="1"></label>
-        <label>O valor é<select id="cTipo"><option value="total">Total</option><option value="parcela">Parcela</option></select></label>
-      </div>
-      <label class="check"><input type="checkbox" id="cAss"> Assinatura (cobra todo mês até eu remover)</label>
-      <div class="row">
-        <label>Data da compra<input id="cData" type="date"></label>
-        <label>Primeira fatura<input id="cInicio" type="month"></label>
-        <label>De quem é<select id="cDono"></select></label>
-      </div>
-      <label id="cDonoNovoL" hidden>Nome da pessoa<input id="cDonoNovo" maxlength="30" placeholder="Ex.: Ana"></label>
-      <div id="cPartes" class="n-partes" hidden></div>
-      <p class="hint" id="cPrev"></p>
-      <div class="n-botoes"><button class="primary" type="submit" id="cBtn">Adicionar compra</button><button class="ghost" type="button" id="cCancel" data-act="compra-cancel" hidden>Cancelar</button></div>
-    </form>
+    <div class="panel" id="cartNova">
+      <div class="vhead"><span class="n-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><h3>Compra no cartão</h3></div>
+      <p class="hint">Compras parceladas e assinaturas no crédito são lançadas pela folha de lançar, em “Forma: Crédito”. Cada parcela pesa na caixinha no mês da fatura.</p>
+      <button class="primary" type="button" data-act="compra-nova">Lançar compra no cartão</button>
+    </div>
 
     <details id="dPessoas">
       <summary><span class="n-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 19.5c.8-3.4 3.4-5.5 6.5-5.5s5.7 2.1 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14c1.8.7 3 2.6 3.5 5.5"/></svg></span>Pessoas e quem te deve</summary>
@@ -1635,6 +1619,21 @@ input:hover,select:hover,textarea:hover{border-color:color-mix(in srgb,var(--fg)
       <label>Forma<select id="gForma"></select></label>
       <label>Data<input id="gData" type="date"></label>
     </div>
+    <div class="n-cred" id="gCred" hidden>
+      <div class="row">
+        <label>Cartão<select id="gCartao"></select></label>
+        <label>Fatura<input id="gFatura" type="month"></label>
+      </div>
+      <div class="row tight">
+        <label>Parcelas<input id="gParc" inputmode="numeric" value="1"></label>
+        <label>O valor é<select id="gTipo"><option value="total">Total</option><option value="parcela">Parcela</option></select></label>
+      </div>
+      <label class="check"><input type="checkbox" id="gAss"> Assinatura (cobra todo mês até eu remover)</label>
+      <label>De quem é<select id="gDono"></select></label>
+      <label id="gDonoNovoL" hidden>Nome da pessoa<input id="gDonoNovo" maxlength="30" placeholder="Ex.: Ana"></label>
+      <div id="gPartes" class="n-partes" hidden></div>
+    </div>
+    <p class="hint" id="gDica" hidden>Cadastre um cartão para ir à fatura. Sem cartão, o gasto no crédito entra direto na caixinha.</p>
     <button class="primary" type="submit" id="gBtn">Lançar</button>
     <button class="ghost danger n-apagar" type="button" id="gApagar" data-act="del-gasto" hidden>Apagar gasto</button><!-- só na edição; o primeiro toque arma, o segundo apaga -->
   </form>
@@ -1657,11 +1656,10 @@ const PALETA = ['#9C9BF5','#E3C98A','#C9A6F5','#8FD3B4','#F2A48A','#8FB8F5','#F2
 /* ---------- Ajuda curta (botões "?") ---------- */
 const AJUDAS = {
   sobra: 'Sobra do mês é a soma dos limites das caixinhas menos o que você já gastou. O valor “por dia” divide a sobra pelos dias que faltam no mês: é quanto dá para gastar por dia sem estourar. No arco do Início, cada pedaço colorido é uma caixinha: o tamanho é o quanto ela já gastou do limite total do mês, e o que passou do limite da caixinha fica em vermelho. O marcador dourado mostra em que ponto do mês estamos, e a etiqueta do ritmo compara o que você gastou até hoje com o ritmo ideal (limite dividido pelos dias do mês).',
-  gasto: 'Digite o valor, escolha a caixinha e diga o que foi: o app mostra na hora se cabe. Gastos no crédito não saem da conta agora, mas contam no limite do mês. Se uma caixinha estourar, dá para remanejar limite de outra, em “Remanejar entre caixinhas”.',
+  gasto: 'Digite o valor, escolha a caixinha e diga o que foi: o app mostra na hora se cabe. Em Crédito, com um cartão cadastrado, o app lança uma compra na fatura (parcelas, assinatura e de quem é) e a sua parte pesa na caixinha no mês da fatura. Se uma caixinha estourar, dá para remanejar limite de outra, em “Remanejar entre caixinhas”.',
   atencao: 'Caixinhas que já usaram 80% ou mais do limite, ou que já estouraram.',
   fatura: 'Soma das parcelas e assinaturas que caem na fatura deste mês. “Sua parte” não inclui o que é de outras pessoas no seu cartão.',
   proximas: 'Quanto deve vir nas próximas faturas, com as parcelas e assinaturas que você já cadastrou.',
-  compra: 'Parcelada: informe o valor, o número de parcelas e se o valor é o total ou o da parcela. Assinatura: marque a caixa e ela cobra todo mês até você remover. Se a compra é de outra pessoa, escolha quem em “De quem é”; para repartir, escolha “Dividida”. Toque em Editar numa compra para mudar qualquer coisa nela, inclusive de quem é.',
   terceiros: 'Compras no seu cartão que são de outras pessoas. Marque como recebido quando a pessoa te pagar.',
   pessoas: 'Quem te deve: a parte de cada pessoa nas faturas até este mês que você ainda não marcou como recebidas, mais as dívidas anotadas fora do cartão. Em Editar você muda o nome (ele muda em todas as compras) e a cor. Dívida fora do cartão é só anotação: não mexe nas caixinhas.',
   juros: 'Mostra quanto um valor cresce com rendimento e aportes mensais, com opção de IR regressivo e de descontar a inflação. É uma estimativa, não uma promessa de ganho.',
@@ -2437,14 +2435,53 @@ function renderFixos(){
 function opcoesFolha(cxSel, formaSel){
   if (cxSel === undefined) cxSel = (document.querySelector('input[name="gCx"]:checked') || {}).value;
   if (formaSel === undefined) formaSel = $('gForma').value;
-  const orfa = UI.editG && cxSel && !S.caixinhas.some(c => c.id === cxSel);
+  const orfa = (UI.editG || UI.editC) && cxSel && !S.caixinhas.some(c => c.id === cxSel);
   const sel = orfa || S.caixinhas.some(c => c.id === cxSel) ? cxSel : (S.caixinhas[0] || {}).id;
   $('gCats').innerHTML = S.caixinhas.map((c,i) => `<input type="radio" name="gCx" id="gCx${i}" value="${esc(c.id)}" ${c.id === sel ? 'checked' : ''}><label for="gCx${i}">${cxi(c, 'xs')}${esc(c.nome)}</label>`).join('')
     + (orfa ? `<input type="radio" name="gCx" id="gCxOrfa" value="${esc(cxSel)}" checked><label for="gCxOrfa" class="n-orfa">Caixinha apagada</label>` : '');
-  const formasG = UI.editG && formaSel && !S.formas.includes(formaSel) ? S.formas.concat([formaSel]) : S.formas;
+  const formasG = (UI.editG || UI.editC || formaSel === 'Crédito') && formaSel && !S.formas.includes(formaSel) ? S.formas.concat([formaSel]) : S.formas;
   $('gForma').innerHTML = formasG.map(f => `<option ${f === formaSel ? 'selected' : ''}>${esc(f)}</option>`).join('');
+  credVisivel();
+}
+/* 2.2: Crédito com cartão cadastrado lança uma compra na fatura (grupo #gCred); sem cartão, é um gasto comum com uma dica. Editar um gasto nunca vira compra. */
+const emCredito = () => $('gForma').value === 'Crédito';
+const credAtivo = () => !UI.editG && emCredito() && S.cartoes.length > 0;
+function credVisivel(){
+  $('gCred').hidden = !credAtivo();
+  $('gDica').hidden = UI.editG || !emCredito() || S.cartoes.length > 0;
+}
+/* a sua parte de uma parcela: tudo se é sua, nada se é de uma pessoa, o valor da sua linha (por parcela) se é dividida */
+function minhaParcela(parc, n, ass){
+  const d = $('gDono').value;
+  if (d === '__div') {
+    const i = document.querySelector('#gPartes input[data-parte=""]'), c = document.querySelector('#gPartes input[data-parte-v=""]'), x = i && i.checked && c ? parseNum(c.value) : 0;
+    return Number.isFinite(x) ? x * (ass || $('gTipo').value === 'parcela' ? 1 : 1 / n) : 0;
+  }
+  return d === '' ? parc : 0;
+}
+/* "Cabe no Lazer de janeiro: sobram R$ 371": a sua parte da primeira parcela contra a caixinha no mês da fatura */
+function previewCred(){
+  const v = parseNum($('gValor').value), ass = $('gAss').checked, el = $('gPrev'), id = (document.querySelector('input[name="gCx"]:checked') || {}).value;
+  const n = ass ? 0 : Math.max(1, Math.round(numOr($('gParc').value, 1)));
+  $('gParc').disabled = ass; $('gTipo').disabled = ass;
+  const ct = S.cartoes.find(c => c.id === $('gCartao').value);
+  if (!$('gFatura').dataset.manual) $('gFatura').value = faturaDefault($('gData').value, ct);
+  if (id && !S.caixinhas.some(c => c.id === id)) { el.className = 'hint warn'; el.textContent = 'A caixinha desta compra foi apagada. Salvar deixa a compra nela; para mudar, escolha outra.'; return; }
+  if (!Number.isFinite(v) || v <= 0 || !id) { el.className = 'hint'; el.textContent = 'Digite o valor para ver se cabe.'; return; }
+  const parc = ass ? v : ($('gTipo').value === 'total' ? v / n : v), k = $('gFatura').value || faturaDefault($('gData').value, ct), mes = monthLabel(k).toLowerCase();
+  const resto = ass ? ' Cobra todo mês, até você encerrar.' : n > 1 ? ` ${n}× de ${fmt(parc)}, até ${monthLabel(addMonths(k, n - 1)).toLowerCase()}.` : '';
+  const eu = minhaParcela(parc, n, ass);
+  if (k < S.cartaoNoPlanoDesde) { el.className = 'hint'; el.textContent = `Fatura de ${mes}: antes do plano com o cartão, não pesa na caixinha.${resto}`; return; }
+  if (!(eu > 0)) { el.className = 'hint'; el.textContent = `Esta compra não pesa nas suas caixinhas (a parte é de outra pessoa).${resto}`; return; }
+  const p = resumoMes(k).por[id] || { sobra: 0 };
+  const it = UI.editC ? parcelasDoMes(k).find(x => x.c.id === UI.editC && x.caixinha === id) : null; // editando: a própria compra já está na conta do mês
+  const depois = r2(p.sobra + (it ? it.eu : 0) - eu);
+  if (depois >= 0) { el.className = 'hint good'; el.textContent = `Cabe no ${cx(id).nome} de ${mes}: sobram ${fmt(depois)}.${resto}`; }
+  else { el.className = 'hint bad'; el.textContent = `Não cabe no ${cx(id).nome} de ${mes}: estoura em ${fmt(-depois)}.${resto}`; }
 }
 function previewGasto(){
+  credVisivel();
+  if (credAtivo()) { previewCred(); return; }
   const v = parseNum($('gValor').value), id = (document.querySelector('input[name="gCx"]:checked') || {}).value;
   const el = $('gPrev');
   if (id && !S.caixinhas.some(c => c.id === id)) { el.className = 'hint warn'; el.textContent = 'A caixinha deste gasto foi apagada. Salvar deixa o gasto nela; para mudar, escolha outra.'; return; }
@@ -2572,44 +2609,44 @@ function renomearPessoa(de, para){
 const opcoesPessoas = (atual, extras) => pessoasTodas().map(n => `<option value="${esc(valPessoa(n))}" ${valPessoa(n) === atual ? 'selected' : ''}>${esc(n)}</option>`).join('') + extras.map(([v, t]) => `<option value="${v}" ${v === atual ? 'selected' : ''}>${t}</option>`).join('');
 /* as partes da compra dividida: você e cada pessoa, com o valor ao lado (do mesmo tipo do valor digitado: total ou parcela) */
 function renderPartes(marc, manual){
-  const box = $('cPartes'); if (box.hidden) return;
+  const box = $('gPartes'); if (box.hidden) return;
   const lista = pessoasTodas().join('|');
   if (!marc && box.dataset.quem === lista) return; // redesenho do Cartão sem pessoa nova: não mexe no que está sendo digitado
   marc = Object.assign(Object.create(null), marc || lerMarcadas()); box.dataset.quem = lista;
   const quem = [''].concat(pessoasTodas()).concat(Object.keys(marc).filter(p => p && !pessoasTodas().includes(p)));
   box.innerHTML = `<p class="hint" style="margin:0">Marque quem divide. O app reparte em partes iguais; você pode mudar o valor de cada um.</p>` +
     quem.map(p => { const v = marc[p]; return `<div class="n-parte"><label class="check"><input type="checkbox" data-parte="${esc(p)}" ${v != null ? 'checked' : ''}> ${p ? esc(p) : 'Você'}</label><input data-parte-v="${esc(p)}" inputmode="decimal" aria-label="Parte de ${p ? esc(p) : 'você'}" value="${v != null ? esc(v) : ''}" ${v != null ? '' : 'disabled'} ${v != null && v !== '' && manual ? 'data-manual' : ''}></div>`; }).join('') +
-    `<div class="n-parte-nova"><input id="cParteNova" maxlength="30" placeholder="Outra pessoa" aria-label="Nome de outra pessoa para dividir"><button class="ghost" type="button" data-act="parte-nova">Incluir</button></div><p class="hint" id="cPartesSoma" style="margin:0"></p>`;
+    `<div class="n-parte-nova"><input id="gParteNova" maxlength="30" placeholder="Outra pessoa" aria-label="Nome de outra pessoa para dividir"><button class="ghost" type="button" data-act="parte-nova">Incluir</button></div><p class="hint" id="gPartesSoma" style="margin:0"></p>`;
   somaPartes();
 }
-const algumManual = () => !!document.querySelector('#cPartes input[data-parte-v][data-manual]');
-function lerMarcadas(){ const m = Object.create(null); document.querySelectorAll('#cPartes input[data-parte]').forEach(i => { if (i.checked) m[i.dataset.parte] = (document.querySelector(`#cPartes input[data-parte-v="${CSS.escape(i.dataset.parte)}"]`) || {}).value || ''; }); return m; }
+const algumManual = () => !!document.querySelector('#gPartes input[data-parte-v][data-manual]');
+function lerMarcadas(){ const m = Object.create(null); document.querySelectorAll('#gPartes input[data-parte]').forEach(i => { if (i.checked) m[i.dataset.parte] = (document.querySelector(`#gPartes input[data-parte-v="${CSS.escape(i.dataset.parte)}"]`) || {}).value || ''; }); return m; }
 function partesIguais(forcar){
-  const v = parseNum($('cValor').value), ins = [...document.querySelectorAll('#cPartes input[data-parte]')];
-  if (forcar) document.querySelectorAll('#cPartes input[data-parte-v][data-manual]').forEach(c => { delete c.dataset.manual; });
-  if (!forcar && document.querySelector('#cPartes input[data-parte-v][data-manual]')) { // valores mexidos à mão ficam; só liga ou desliga o campo
-    ins.forEach(i => { const c = document.querySelector(`#cPartes input[data-parte-v="${CSS.escape(i.dataset.parte)}"]`); c.disabled = !i.checked; if (!i.checked) { c.value = ''; delete c.dataset.manual; } });
+  const v = parseNum($('gValor').value), ins = [...document.querySelectorAll('#gPartes input[data-parte]')];
+  if (forcar) document.querySelectorAll('#gPartes input[data-parte-v][data-manual]').forEach(c => { delete c.dataset.manual; });
+  if (!forcar && document.querySelector('#gPartes input[data-parte-v][data-manual]')) { // valores mexidos à mão ficam; só liga ou desliga o campo
+    ins.forEach(i => { const c = document.querySelector(`#gPartes input[data-parte-v="${CSS.escape(i.dataset.parte)}"]`); c.disabled = !i.checked; if (!i.checked) { c.value = ''; delete c.dataset.manual; } });
     return somaPartes();
   }
   const marc = ins.filter(i => i.checked);
-  ins.forEach(i => { const c = document.querySelector(`#cPartes input[data-parte-v="${CSS.escape(i.dataset.parte)}"]`); c.disabled = !i.checked; if (!i.checked) c.value = ''; });
+  ins.forEach(i => { const c = document.querySelector(`#gPartes input[data-parte-v="${CSS.escape(i.dataset.parte)}"]`); c.disabled = !i.checked; if (!i.checked) c.value = ''; });
   if (Number.isFinite(v) && v > 0 && marc.length) {
     const cent = Math.round(v * 100), base = Math.floor(cent / marc.length), sobra = cent - base * marc.length;
-    marc.forEach((i, n) => { document.querySelector(`#cPartes input[data-parte-v="${CSS.escape(i.dataset.parte)}"]`).value = numStr((base + (n < sobra ? 1 : 0)) / 100); });
+    marc.forEach((i, n) => { document.querySelector(`#gPartes input[data-parte-v="${CSS.escape(i.dataset.parte)}"]`).value = numStr((base + (n < sobra ? 1 : 0)) / 100); });
   }
   somaPartes();
 }
 function somaPartes(){
-  const el = $('cPartesSoma'); if (!el) return;
-  const v = parseNum($('cValor').value), vs = [...document.querySelectorAll('#cPartes input[data-parte-v]')].filter(i => !i.disabled).map(i => parseNum(i.value));
+  const el = $('gPartesSoma'); if (!el) return;
+  const v = parseNum($('gValor').value), vs = [...document.querySelectorAll('#gPartes input[data-parte-v]')].filter(i => !i.disabled).map(i => parseNum(i.value));
   const soma = r2(vs.reduce((a, x) => a + (Number.isFinite(x) ? x : 0), 0));
-  el.textContent = Number.isFinite(v) && v > 0 && vs.length ? `As partes somam ${fmt(soma)} de ${fmt(v)}${$('cAss').checked || $('cTipo').value === 'parcela' ? ' por mês' : ''}.` : '';
+  el.textContent = Number.isFinite(v) && v > 0 && vs.length ? `As partes somam ${fmt(soma)} de ${fmt(v)}${$('gAss').checked || $('gTipo').value === 'parcela' ? ' por mês' : ''}.` : '';
 }
 /* lê as partes do formulário e devolve o valor por parcela de cada uma (a última acerta o centavo) */
 function lerPartes(v, parc, fator){
-  const marc = [...document.querySelectorAll('#cPartes input[data-parte]')].filter(i => i.checked).map(i => i.dataset.parte);
+  const marc = [...document.querySelectorAll('#gPartes input[data-parte]')].filter(i => i.checked).map(i => i.dataset.parte);
   if (marc.length < 2) return { erro: 'Marque pelo menos duas pessoas para dividir' };
-  const vals = marc.map(p => parseNum(document.querySelector(`#cPartes input[data-parte-v="${CSS.escape(p)}"]`).value));
+  const vals = marc.map(p => parseNum(document.querySelector(`#gPartes input[data-parte-v="${CSS.escape(p)}"]`).value));
   if (vals.some(x => !Number.isFinite(x) || x < 0)) return { erro: 'Preencha o valor de cada parte' };
   const soma = r2(vals.reduce((a, x) => a + x, 0));
   if (Math.abs(soma - v) > 0.009) return { erro: `As partes somam ${fmt(soma)}, mas a compra é de ${fmt(v)}` };
@@ -2618,20 +2655,20 @@ function lerPartes(v, parc, fator){
   return { partes };
 }
 function incluirParte(){
-  const n = cadastraPessoa($('cParteNova').value); if (!n) { toast('Escreva o nome da pessoa'); $('cParteNova').focus(); return; }
+  const n = cadastraPessoa($('gParteNova').value); if (!n) { toast('Escreva o nome da pessoa'); $('gParteNova').focus(); return; }
   const man = algumManual(), m = lerMarcadas(); if (!(n in m)) m[n] = '';
-  persist({ estado: true }); renderCartao(); renderPartes(m, man); partesIguais(); $('cParteNova').focus();
+  persist({ estado: true }); renderCartao(); renderPartes(m, man); partesIguais(); $('gParteNova').focus();
 }
 function donoMudou(){
-  const d = $('cDono').value;
-  $('cDonoNovoL').hidden = d !== '__nova';
-  const div = d === '__div', box = $('cPartes');
+  const d = $('gDono').value;
+  $('gDonoNovoL').hidden = d !== '__nova';
+  const div = d === '__div', box = $('gPartes');
   if (div && box.hidden) { box.hidden = false; renderPartes({}); } else if (!div) { box.hidden = true; box.innerHTML = ''; delete box.dataset.quem; }
 }
-function resetCompraForm(){
-  UI.editC = null;
-  ['cDesc','cValor','cDonoNovo'].forEach(id => $(id).value = ''); $('cParc').value = '1'; $('cAss').checked = false; $('cTipo').value = 'total'; $('cDono').value = '';
-  delete $('cInicio').dataset.manual; $('cBtn').textContent = 'Adicionar compra'; $('cCancel').hidden = true; donoMudou();
+/* campos do cartão da folha de volta ao começo (a folha fecha, ou a compra editada sai) */
+function resetCred(){
+  $('gParc').value = '1'; $('gAss').checked = false; $('gTipo').value = 'total'; $('gDono').value = ''; $('gDonoNovo').value = '';
+  delete $('gFatura').dataset.manual; donoMudou();
 }
 function renderPessoas(){
   const ps = pessoasTodas(), foco = document.activeElement && document.activeElement.id === 'pNome' ? [$('pNome').selectionStart, $('pNome').selectionEnd] : null;
@@ -2748,16 +2785,7 @@ function renderCartao(){
     resumo: 'Faturas dos próximos meses: ' + meses.map((m, i) => `${monthLabel(m).toLowerCase()} ${fmt(vals[i].total)}`).join('; ') + '.',
     vazio: 'Nenhuma parcela ou assinatura nas próximas faturas.' });
   // selects e listas
-  const cSel = $('cCartao').value;
-  $('cCartao').innerHTML = S.cartoes.length ? S.cartoes.map(c => `<option value="${esc(c.id)}" ${c.id === cSel ? 'selected' : ''}>${esc(c.nome)}</option>`).join('') : '<option value="">Cadastre um cartão</option>';
-  const ren = v => UI.ren && nomeDoVal(v) === UI.ren[0] ? valPessoa(UI.ren[1]) : v;
-  const dSel = ren($('cDono').value);
-  if (UI.ren && !$('cPartes').hidden) { const m = lerMarcadas(), [de, para] = UI.ren; if (de in m) { m[para] = m[de]; delete m[de]; } $('cPartes').hidden = true; $('cDono').value = '__div'; $('cPartes').hidden = false; renderPartes(m, algumManual()); }
-  if (UI.ren) { const dv = ren($('dvPessoa').value); $('dvPessoa').innerHTML = opcoesPessoas(dv, [['__nova', '+ Nova pessoa…']]); }
-  UI.ren = null;
-  $('cDono').innerHTML = `<option value="">Minha</option>` + opcoesPessoas(dSel, [['__div', 'Dividida…'], ['__nova', '+ Nova pessoa…']]);
-  if ($('cDono').value !== dSel) $('cDono').value = ''; // a pessoa escolhida sumiu
-  donoMudou(); renderPartes();
+  renderOpcoesCred();
   renderPessoas();
   $('cartList').innerHTML = S.cartoes.length ? S.cartoes.map(c => `<div class="item">
       <span class="dot" style="background:var(--accent)"></span>
@@ -2779,21 +2807,21 @@ function renderCartao(){
       <span class="act"><button class="link" type="button" data-act="compra-edit" data-id="${esc(c.id)}">Editar</button>${!c.parcelas ? `<button class="link" type="button" data-act="ass-end" data-id="${esc(c.id)}">${c.fim ? 'Reativar' : 'Encerrar'}</button>` : ''}<button class="link ${UI.armed === 'c:' + c.id ? 'armed' : ''}" type="button" data-act="del-compra" data-id="${esc(c.id)}">${UI.armed === 'c:' + c.id ? 'Toque de novo' : 'Apagar'}</button></span>
     </div>`;
   }).join('') : '<p class="empty">Nenhuma compra cadastrada.</p>';
-  previewCompra();
+  previewGasto();
 }
-function previewCompra(){
-  const v = parseNum($('cValor').value), ass = $('cAss').checked;
-  const n = ass ? 0 : Math.max(1, Math.round(numOr($('cParc').value, 1)));
-  $('cParc').disabled = ass; $('cTipo').disabled = ass;
-  const ct = S.cartoes.find(c => c.id === $('cCartao').value);
-  if (!$('cInicio').dataset.manual) $('cInicio').value = faturaDefault($('cData').value, ct);
-  const el = $('cPrev');
-  if (!Number.isFinite(v) || v <= 0) { el.textContent = ''; return; }
-  const parc = ass ? v : ($('cTipo').value === 'total' ? v / n : v);
-  const ini = $('cInicio').value;
-  el.textContent = ass ? `${fmt(v)} todo mês a partir da fatura de ${monthLabel(ini)}.` :
-    n === 1 ? `Entra inteira na fatura de ${monthLabel(ini)}.` :
-    `${n}× de ${fmt(parc)} (total ${fmt(parc*n)}), de ${monthLabel(ini)} até ${monthLabel(addMonths(ini, n-1))}.`;
+/* o cartão e "De quem é" da folha, refeitos a cada redesenho do Cartão (cartão ou pessoa nova, pessoa renomeada) */
+function renderOpcoesCred(){
+  const cSel = $('gCartao').value;
+  $('gCartao').innerHTML = S.cartoes.length ? S.cartoes.map(c => `<option value="${esc(c.id)}" ${c.id === cSel ? 'selected' : ''}>${esc(c.nome)}</option>`).join('') : '<option value="">Cadastre um cartão</option>';
+  const ren = v => UI.ren && nomeDoVal(v) === UI.ren[0] ? valPessoa(UI.ren[1]) : v;
+  const dSel = ren($('gDono').value);
+  if (UI.ren && !$('gPartes').hidden) { const m = lerMarcadas(), [de, para] = UI.ren; if (de in m) { m[para] = m[de]; delete m[de]; } $('gPartes').hidden = true; $('gDono').value = '__div'; $('gPartes').hidden = false; renderPartes(m, algumManual()); }
+  if (UI.ren) { const dv = ren($('dvPessoa').value); $('dvPessoa').innerHTML = opcoesPessoas(dv, [['__nova', '+ Nova pessoa…']]); }
+  UI.ren = null;
+  $('gDono').innerHTML = `<option value="">Minha</option>` + opcoesPessoas(dSel, [['__div', 'Dividida…'], ['__nova', '+ Nova pessoa…']]);
+  if ($('gDono').value !== dSel) $('gDono').value = ''; // a pessoa escolhida sumiu
+  donoMudou(); renderPartes();
+  credVisivel();
 }
 
 /* ---------- Gráficos: uma base de desenho só (Graf; SVG feito à mão, sem bibliotecas) ----------
@@ -3559,6 +3587,7 @@ document.addEventListener('click', e => {
     case 'onb-replay': UI.onb = 0; UI.onbVals = null; UI.onbCx = null; UI.onbReplay = true; go('inicio'); renderInicio(); window.scrollTo(0, 0); break;
     case 'ed-gasto': {
       const a = achaGasto(id); if (!a) break;
+      if (UI.editC) sairEdicaoCompra();
       UI.editG = id; irMes(a.k); renderMes();
       $('gValor').value = numStr(a.g.valor); $('gDesc').value = a.g.descricao; $('gData').value = a.g.data;
       opcoesFolha(a.g.caixinha, a.g.forma); // a caixinha e a forma do gasto, mesmo que tenham saído da lista
@@ -3631,18 +3660,10 @@ document.addEventListener('click', e => {
       if (UI.armed !== 'k:' + id) { arm('k:' + id); renderCartao(); break; }
       disarm(); S.cartoes = S.cartoes.filter(c => c.id !== id); S.compras = S.compras.filter(c => c.cartao !== id); persist({ estado: true }); renderCartao(); toast('Cartão e compras dele apagados'); break;
     }
-    case 'compra-edit': {
-      const c = S.compras.find(c => c.id === id); if (!c) break;
-      UI.editC = id; $('cDesc').value = c.desc; $('cCartao').value = c.cartao; $('cValor').value = numStr(c.valorParcela);
-      $('cAss').checked = !c.parcelas; $('cParc').value = String(c.parcelas || 1); $('cTipo').value = 'parcela'; $('cData').value = '';
-      $('cInicio').value = c.inicio; $('cInicio').dataset.manual = '1';
-      const div = !!(c.partes && c.partes.length);
-      $('cDono').value = div ? '__div' : c.dono ? valPessoa(c.dono) : ''; $('cDonoNovo').value = ''; $('cPartes').hidden = true; donoMudou();
-      if (div) { const t = Object.create(null); c.partes.forEach(x => { t[x.p] = r2((t[x.p] || 0) + x.v); }); const m = Object.create(null); Object.keys(t).forEach(p => { m[p] = numStr(t[p]); }); renderPartes(m, true); }
-      $('cBtn').textContent = 'Salvar compra'; $('cCancel').hidden = false; previewCompra();
-      $('fCompra').scrollIntoView({ block: 'start', behavior: 'instant' }); $('cDesc').focus({ preventScroll: true }); break;
-    }
-    case 'compra-cancel': resetCompraForm(); previewCompra(); break;
+    case 'compra-edit': abrirFolha({ compraId: id }); break;
+    case 'compra-nova':
+      if (!S.cartoes.length) { toast('Cadastre um cartão primeiro'); $('dCartoes').open = true; $('ktNome').focus(); break; }
+      abrirFolha({ credito: true }); break;
     case 'parte-nova': incluirParte(); break;
     case 'p-edit': UI.editP = b.dataset.p; UI.pCor = null; UI.pRasc = null; disarm(); renderPessoas(); $('pNome').focus(); break;
     case 'p-cancel': UI.editP = null; disarm(); renderPessoas(); break;
@@ -3681,7 +3702,7 @@ document.addEventListener('click', e => {
     }
     case 'del-compra': {
       if (UI.armed !== 'c:' + id) { arm('c:' + id); renderCartao(); break; }
-      disarm(); S.compras = S.compras.filter(c => c.id !== id); if (UI.editC === id) resetCompraForm(); persist({ estado: true }); renderCartao(); toast('Compra apagada'); break;
+      disarm(); S.compras = S.compras.filter(c => c.id !== id); if (UI.editC === id) fecharFolha(); persist({ estado: true }); renderCartao(); toast('Compra apagada'); break;
     }
     case 'ass-end': { const c = S.compras.find(c => c.id === id); if (c) { c.fim = c.fim ? null : addMonths(UI.cart, -1); persist({ estado: true }); renderCartao(); toast(c.fim ? 'Assinatura encerrada a partir desta fatura' : 'Assinatura reativada'); } break; }
     case 'meta-aportar': case 'meta-retirar': {
@@ -3821,8 +3842,15 @@ document.addEventListener('click', e => {
 const Folha = { hist: false, pular: false, antes: null, depois: null };
 function folhaAberta(){ return !$('folhaGasto').hidden; }
 function abaAtual(){ return TABS.find(x => !$('v-' + x).hidden) || 'inicio'; }
-function abrirFolha(){
-  if (!UI.editG) { $('gData').value = abaAtual() === 'mes' && UI.mes !== thisMonth() ? UI.mes + '-01' : today(); previewGasto(); }
+/* opt.credito: abre já em Crédito; opt.compraId: abre a compra no cartão para editar */
+function abrirFolha(opt){
+  opt = opt || {};
+  if (opt.compraId) { const c = S.compras.find(x => x.id === opt.compraId); if (!c) return; if (UI.editG) sairEdicaoGasto(); preencherCompra(c); }
+  else if (!UI.editG && !UI.editC) {
+    $('gData').value = abaAtual() === 'mes' && UI.mes !== thisMonth() ? UI.mes + '-01' : today();
+    if (opt.credito) opcoesFolha(undefined, 'Crédito');
+    previewGasto();
+  }
   if (folhaAberta()) return;
   Folha.antes = document.activeElement;
   $('folhaGasto').hidden = false; document.documentElement.setAttribute('data-folha', '');
@@ -3835,6 +3863,8 @@ function fecharFolha(peloVoltar){
   $('folhaGasto').hidden = true; document.documentElement.removeAttribute('data-folha');
   document.querySelectorAll('#folhaGasto .qmtxt').forEach(x => x.remove());
   if (UI.editG) sairEdicaoGasto();
+  if (UI.editC) sairEdicaoCompra();
+  resetCred();
   if (Folha.hist && !peloVoltar) { Folha.pular = true; try { history.back(); } catch (e) { Folha.pular = false; } }
   Folha.hist = false;
   try { if (Folha.antes && document.contains(Folha.antes)) Folha.antes.focus({ preventScroll: true }); } catch (e) {}
@@ -3849,6 +3879,7 @@ $('fGasto').addEventListener('submit', e => {
   if (!Number.isFinite(v) || v <= 0) { toast('Digite um valor maior que zero'); $('gValor').focus(); return; }
   if (!desc) { toast('Diga o que foi'); $('gDesc').focus(); return; }
   const data = $('gData').value || today(), k = monthOf(data);
+  if (credAtivo()) { salvarCompra(v, desc, c); return; }
   const edit = UI.editG ? achaGasto(UI.editG) : null;
   if (edit) {
     Object.assign(edit.g, { valor: r2(v), descricao: desc, caixinha: c, forma: $('gForma').value, data }); delete edit.g.ex;
@@ -3869,6 +3900,50 @@ $('fGasto').addEventListener('submit', e => {
   reagirGasto(c, r2(v), antes, p, k);
   toast(`Lançado. ${cx(c).nome}: sobra ${fmt(p.sobra)}`);
 });
+/* abre a compra no cartão na folha, já preenchida (como "Editar gasto"); o valor é o da parcela */
+function preencherCompra(c){
+  UI.editC = c.id;
+  opcoesFolha(c.caixinha, 'Crédito'); $('gForma').disabled = true; // editar uma compra não troca a forma
+  renderOpcoesCred(); $('gCartao').value = c.cartao;
+  $('gValor').value = numStr(c.valorParcela); $('gDesc').value = c.desc; $('gData').value = c.data || '';
+  $('gAss').checked = !c.parcelas; $('gParc').value = String(c.parcelas || 1); $('gTipo').value = 'parcela';
+  $('gFatura').value = c.inicio; $('gFatura').dataset.manual = '1';
+  const div = !!(c.partes && c.partes.length);
+  $('gDono').value = div ? '__div' : c.dono ? valPessoa(c.dono) : ''; $('gDonoNovo').value = ''; $('gPartes').hidden = true; donoMudou();
+  if (div) { const t = Object.create(null); c.partes.forEach(x => { t[x.p] = r2((t[x.p] || 0) + x.v); }); const m = Object.create(null); Object.keys(t).forEach(p => { m[p] = numStr(t[p]); }); renderPartes(m, true); }
+  $('gHead').textContent = 'Editar compra no cartão'; $('gBtn').textContent = 'Salvar compra'; $('gApagar').hidden = true;
+  previewGasto();
+}
+function sairEdicaoCompra(){
+  UI.editC = null; $('gHead').textContent = 'Lançar gasto'; $('gBtn').textContent = 'Lançar'; $('gForma').disabled = false;
+  $('gValor').value = ''; $('gDesc').value = '';
+  opcoesFolha(undefined, S.formas[0]); // a forma da compra editada não fica para o próximo lançamento
+  previewGasto();
+}
+/* grava (ou atualiza) a compra no cartão: no lugar do gasto, para ela não contar duas vezes */
+function salvarCompra(v, desc, caixinha){
+  const ct = $('gCartao').value; if (!ct) { toast('Escolha o cartão'); return; }
+  const ass = $('gAss').checked, n = ass ? 0 : Math.max(1, Math.round(numOr($('gParc').value, 1)));
+  const parc = r2(ass ? v : ($('gTipo').value === 'total' ? v / n : v));
+  const d = $('gDono').value; let dono = '', partes = null;
+  if (d === '__div') { const r = lerPartes(v, parc, ass || $('gTipo').value === 'parcela' ? 1 : 1 / n); if (r.erro) { toast(r.erro); return; } partes = r.partes; }
+  else if (d === '__nova') { dono = cadastraPessoa($('gDonoNovo').value); if (!dono) { toast('Escreva o nome da pessoa (Minha e Você já são você)'); $('gDonoNovo').focus(); return; } }
+  else dono = nomeDoVal(d);
+  const ed = UI.editC && S.compras.find(c => c.id === UI.editC);
+  const data = $('gData').value || (ed ? '' : today());
+  const inicio = $('gFatura').value || faturaDefault(data, S.cartoes.find(c => c.id === ct));
+  const o = { cartao: ct, desc, valorParcela: parc, parcelas: n, inicio, caixinha };
+  if (data) o.data = data;
+  o.dono = dono;
+  let c = ed;
+  if (ed) { Object.assign(ed, o); delete ed.ex; if (n) delete ed.fim; if (!data) delete ed.data; if (partes) ed.partes = partes; else delete ed.partes; }
+  else { c = Object.assign({ id: uid() }, o); if (partes) c.partes = partes; c.criado = Date.now(); S.compras.push(c); }
+  persist({ estado: true });
+  $('gValor').value = ''; $('gDesc').value = '';
+  fecharFolha(); renderCartao(); renderMes(); renderInicio();
+  const mes = monthLabel(inicio).toLowerCase(), p = inicio >= S.cartaoNoPlanoDesde ? resumoMes(inicio).por[caixinha] : null;
+  toast(ed ? 'Compra salva' : `Compra lançada na fatura de ${mes}${p ? `. ${cx(caixinha).nome}: sobra ${fmt(p.sobra)}` : ''}`);
+}
 function sairEdicaoGasto(){
   if (UI.editG && UI.armed === 'g:' + UI.editG) disarm(); // a confirmação de apagar não sobra para depois
   UI.editG = null; $('gHead').textContent = 'Lançar gasto'; $('gBtn').textContent = 'Lançar';
@@ -3908,7 +3983,7 @@ $('inOnb').addEventListener('input', e => {
   const t = e.target; if (!t.dataset.onb) return;
   const i = +t.dataset.i, f = t.dataset.f; if (UI.onbCx && UI.onbCx[i] && f) UI.onbCx[i][f] = t.value;
 });
-['gValor','gData'].forEach(id => $(id).addEventListener('input', previewGasto));
+$('gValor').addEventListener('input', previewGasto);
 ['fBusca','fCx','fForma','fTodos'].forEach(id => $(id).addEventListener(id === 'fBusca' ? 'input' : 'change', () => renderLista(UI.mes)));
 $('fBusca').addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
 $('gCats').addEventListener('change', previewGasto);
@@ -3940,33 +4015,16 @@ $('fSaldo').addEventListener('input', e => {
 });
 $('fSaldo').addEventListener('submit', e => e.preventDefault());
 
-$('fCompra').addEventListener('submit', e => {
-  e.preventDefault();
-  const ct = $('cCartao').value; if (!ct) { toast('Cadastre um cartão primeiro'); $('dCartoes').open = true; $('ktNome').focus(); return; }
-  const desc = $('cDesc').value.trim(), v = parseNum($('cValor').value), ass = $('cAss').checked;
-  if (!desc || !Number.isFinite(v) || v <= 0) { toast('Preencha o que foi e o valor'); return; }
-  const n = ass ? 0 : Math.max(1, Math.round(numOr($('cParc').value, 1)));
-  const parc = r2(ass ? v : ($('cTipo').value === 'total' ? v / n : v));
-  const d = $('cDono').value; let dono = '', partes = null;
-  if (d === '__div') { const r = lerPartes(v, parc, ass || $('cTipo').value === 'parcela' ? 1 : 1 / n); if (r.erro) { toast(r.erro); return; } partes = r.partes; }
-  else if (d === '__nova') { dono = cadastraPessoa($('cDonoNovo').value); if (!dono) { toast('Escreva o nome da pessoa (Minha e Você já são você)'); $('cDonoNovo').focus(); return; } }
-  else dono = nomeDoVal(d);
-  const o = { cartao: ct, desc, valorParcela: parc, parcelas: n, inicio: $('cInicio').value || addMonths(thisMonth(), 1), dono };
-  const ed = UI.editC && S.compras.find(c => c.id === UI.editC);
-  if (ed) { Object.assign(ed, o); delete ed.ex; if (n) delete ed.fim; if (partes) ed.partes = partes; else delete ed.partes; }
-  else { const c = Object.assign({ id: uid() }, o, { criado: Date.now() }); if (partes) c.partes = partes; S.compras.push(c); }
-  persist({ estado: true });
-  resetCompraForm();
-  renderCartao(); toast(ed ? 'Compra salva' : 'Compra adicionada');
-});
-['cValor','cParc','cTipo','cAss','cCartao','cData'].forEach(id => $(id).addEventListener('input', previewCompra));
+['gParc','gTipo','gAss','gCartao'].forEach(id => $(id).addEventListener('input', previewGasto));
+$('gForma').addEventListener('change', previewGasto);
+$('gData').addEventListener('input', () => { if (UI.editC) delete $('gFatura').dataset.manual; previewGasto(); }); // mudar o dia de uma compra editada refaz a fatura
 // valor novo da compra reparte de novo em partes iguais; trocar o tipo ou a assinatura mantém o que foi digitado
-['cValor','cTipo','cAss'].forEach(id => $(id).addEventListener('input', () => { if (!$('cPartes').hidden) partesIguais(id === 'cValor'); }));
-$('cDono').addEventListener('change', donoMudou);
-$('cPartes').addEventListener('change', e => { if (e.target.matches('input[data-parte]')) partesIguais(); });
-$('cPartes').addEventListener('input', e => { if (e.target.matches('input[data-parte-v]')) { e.target.dataset.manual = '1'; somaPartes(); } });
+['gValor','gTipo','gAss'].forEach(id => $(id).addEventListener('input', () => { if (!$('gPartes').hidden) partesIguais(id === 'gValor'); previewGasto(); }));
+$('gDono').addEventListener('change', () => { donoMudou(); previewGasto(); });
+$('gPartes').addEventListener('change', e => { if (e.target.matches('input[data-parte]')) { partesIguais(); previewGasto(); } });
+$('gPartes').addEventListener('input', e => { if (e.target.matches('input[data-parte-v]')) { e.target.dataset.manual = '1'; somaPartes(); previewGasto(); } });
 // 2: Enter em "Outra pessoa" inclui a pessoa na divisão em vez de salvar a compra
-$('cPartes').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'cParteNova') { e.preventDefault(); incluirParte(); } });
+$('gPartes').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'gParteNova') { e.preventDefault(); incluirParte(); } });
 $('pessoasLista').addEventListener('input', e => { if (e.target.id === 'pNome') UI.pRasc = e.target.value; });
 $('dvPessoa').addEventListener('change', () => { $('dvNovoL').hidden = $('dvPessoa').value !== '__nova'; });
 $('fPessoa').addEventListener('submit', e => {
@@ -3985,7 +4043,7 @@ $('fDivida').addEventListener('submit', e => {
   persist({ estado: true }); $('dvDesc').value = ''; $('dvValor').value = ''; $('dvNovo').value = ''; renderCartao(); $('dvPessoa').value = valPessoa(p);
   renderCartao(); toast('Dívida anotada');
 });
-$('cInicio').addEventListener('input', () => { $('cInicio').dataset.manual = '1'; previewCompra(); });
+$('gFatura').addEventListener('input', () => { $('gFatura').dataset.manual = '1'; previewGasto(); });
 $('fCartao').addEventListener('submit', e => {
   e.preventDefault();
   const nome = $('ktNome').value.trim(); if (!nome) return;
@@ -4817,7 +4875,6 @@ $('pinBox').addEventListener('click', async e => {
 });
 $('pinBox').addEventListener('change', e => { if (e.target.id !== 'pinTempo') return; const c = pinCfg(); if (c) { c.tempo = Number(e.target.value); lsSet(LS_PIN, c); toast('Tempo salvo'); } });
 
-$('cData').value = today();
 loadCalcInputs();
 renderAll(); route();
 if (pinCfg()) travar(); else document.documentElement.removeAttribute('data-trava');

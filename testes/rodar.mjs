@@ -332,8 +332,14 @@ const escolher = (p, sel, v) => p.avaliar((q, v) => { const e = document.querySe
 const marcar = (p, sel, sim = true) => p.avaliar((q, v) => { const e = document.querySelector(q); if (!e) throw new Error("não achei " + q); e.checked = v; e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true })); }, sel, sim);
 const enviar = async (p, sel) => { await p.avaliar((q) => document.querySelector(q).requestSubmit(), sel); await p.espera(150); };
 const linhaPessoa = (p, nome) => p.avaliar((n) => { const e = [...document.querySelectorAll("#pessoasLista .item")].find((x) => x.dataset.pessoa === n); return e ? e.textContent.replace(/\s+/g, " ").trim() : null; }, nome);
-const partesNaTela = (p) => p.avaliar(() => [...document.querySelectorAll("#cPartes input[data-parte-v]")].filter((i) => !i.disabled).map((i) => Number(i.value.replace(/\./g, "").replace(",", "."))));
-const lancarCompra = async (p, desc, valor, parc = 1) => { await p.digitar("#cDesc", desc); await p.digitar("#cValor", valor); await p.digitar("#cParc", String(parc)); await escolher(p, "#cInicio", mesAtual()); };
+const partesNaTela = (p) => p.avaliar(() => [...document.querySelectorAll("#gPartes input[data-parte-v]")].filter((i) => !i.disabled).map((i) => Number(i.value.replace(/\./g, "").replace(",", "."))));
+// 2.2: a compra no cartão é lançada pela folha de lançar, em Crédito (abre a folha se ainda não estiver aberta)
+const lancarCompra = async (p, desc, valor, parc = 1) => {
+  if (!(await p.visivel("#folhaGasto"))) await p.clicar("#fab");
+  await p.digitar("#gValor", valor); await p.digitar("#gDesc", desc);
+  await escolher(p, "#gForma", "Crédito"); await p.digitar("#gParc", String(parc)); await escolher(p, "#gFatura", mesAtual());
+};
+const fecharFolhaT = (p) => p.clicar('.folha-topo [data-act="folha-fechar"]');
 
 const TESTES = {
   "Os dados ficam só no aparelho, mesmo com um objeto de conta injetado na página": async (p) => {
@@ -632,9 +638,11 @@ const TESTES = {
     await p.aba("cartao");
     await p.avaliar(() => document.querySelector('[data-act="p-edit"]').click()); await conferir("edição de pessoa");
     await p.avaliar(() => document.querySelector('[data-act="p-cancel"]').click());
-    await p.avaliar(() => { const e = document.querySelector("#cDono"); e.value = "__div"; e.dispatchEvent(new Event("change", { bubbles: true })); }); await conferir("divisão de compra");
+    await p.avaliar(() => document.querySelector('[data-act="compra-nova"]').click());
+    await p.avaliar(() => { const e = document.querySelector("#gDono"); e.value = "__div"; e.dispatchEvent(new Event("change", { bubbles: true })); }); await conferir("divisão de compra");
+    await fecharFolhaT(p);
     await p.avaliar(() => document.querySelector('[data-act="compra-edit"][data-id="c3"]').click()); await conferir("edição de compra dividida");
-    await p.avaliar(() => document.querySelector('[data-act="compra-cancel"]').click());
+    await fecharFolhaT(p);
     // e depois de abrir de novo (a limpeza vale também para o que já está guardado)
     await p.recarregar();
     for (const t of ["inicio", "mes", "cartao", "metas"]) { await p.aba(t); await conferir(t + " depois de reabrir"); }
@@ -1451,11 +1459,13 @@ const TESTES = {
   "Caixas de marcar mostram o texto em linha, sem espremer": async (p) => {
     await comExemplo(p);
     await p.tamanho(700, 900);
-    for (const [aba, id] of [["calc", "simIR"], ["mes", "fTodos"], ["cartao", "cAss"]]) {
+    for (const [aba, id] of [["calc", "simIR"], ["mes", "fTodos"], ["cartao", "gAss"]]) {
       await p.aba(aba); if (aba === "calc") await p.clicar('[data-calc="sim"]');
+      if (id === "gAss") { await p.clicar("#fab"); await escolher(p, "#gForma", "Crédito"); } // a caixa de Assinatura mora na folha, em Crédito
       const m = await p.avaliar((id) => { const e = document.getElementById(id); if (!e) return null; const r = e.closest("label").getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) }; }, id);
       certo(m, "não achei a caixa " + id);
       certo(m.w > 150 && m.h < 60, "o texto da caixa " + id + " está espremido: " + m.w + "x" + m.h);
+      if (id === "gAss") await fecharFolhaT(p);
     }
     await calc(p, "sim");
     const fora = await p.avaliar(() => { const s = document.querySelector("#simChart svg").getBoundingClientRect(); return [...document.querySelectorAll("#simChart svg text")].filter((x) => { const r = x.getBoundingClientRect(); return r.right > s.right + 0.5 || r.left < s.left - 0.5; }).map((x) => x.textContent); });
@@ -3135,7 +3145,7 @@ const TESTES = {
   },
   "Pessoas: nomes já usados em “De quem é” viram pessoas da lista": async (p) => {
     await comPessoas(p, { compras: [{ id: "c1", cartao: "k1", desc: "Fone", valorParcela: 50, parcelas: 2, inicio: mesAtual(), dono: "Irmã" }] });
-    const ops = await p.avaliar(() => [...document.querySelectorAll("#cDono option")].map((o) => o.value));
+    const ops = await p.avaliar(() => [...document.querySelectorAll("#gDono option")].map((o) => o.value));
     certo(ops[0] === "" && ops.includes("p:Irmã") && ops.includes("__div") && ops.includes("__nova"), "opções de De quem é: " + JSON.stringify(ops));
     const l = await linhaPessoa(p, "Irmã");
     certo(l && l.includes("50,00"), "Irmã devia aparecer em Pessoas devendo 50,00: " + l);
@@ -3143,32 +3153,32 @@ const TESTES = {
   "Pessoas: compra para uma pessoa nova cadastra a pessoa": async (p) => {
     await comPessoas(p);
     await lancarCompra(p, "Tênis", "120");
-    await escolher(p, "#cDono", "__nova");
-    certo(await p.visivel("#cDonoNovo"), "o campo do nome novo devia aparecer");
-    await p.digitar("#cDonoNovo", "  Ana  ");
-    await enviar(p, "#fCompra");
+    await escolher(p, "#gDono", "__nova");
+    certo(await p.visivel("#gDonoNovo"), "o campo do nome novo devia aparecer");
+    await p.digitar("#gDonoNovo", "  Ana  ");
+    await enviar(p, "#fGasto");
     const s = await guardado(p);
     igual(s.compras.length, 1, "compras salvas"); igual(s.compras[0].dono, "Ana", "dono da compra");
     certo((s.pessoas || []).some((x) => x.nome === "Ana"), "Ana devia virar pessoa cadastrada: " + JSON.stringify(s.pessoas));
-    igual(await p.avaliar(() => document.querySelector("#cDono").value), "", "o formulário devia voltar para Minha");
-    certo(!(await p.visivel("#cDonoNovo")), "o campo do nome novo devia sumir");
-    certo(await p.avaliar(() => [...document.querySelectorAll("#cDono option")].some((o) => o.value === "p:Ana")), "Ana devia estar na lista");
+    igual(await p.avaliar(() => document.querySelector("#gDono").value), "", "o formulário devia voltar para Minha");
+    certo(!(await p.visivel("#gDonoNovo")), "o campo do nome novo devia sumir");
+    certo(await p.avaliar(() => [...document.querySelectorAll("#gDono option")].some((o) => o.value === "p:Ana")), "Ana devia estar na lista");
     // nome novo vazio não salva
-    await lancarCompra(p, "Boné", "30"); await escolher(p, "#cDono", "__nova"); await enviar(p, "#fCompra");
+    await lancarCompra(p, "Boné", "30"); await escolher(p, "#gDono", "__nova"); await enviar(p, "#fGasto");
     igual((await guardado(p)).compras.length, 1, "compra sem o nome da pessoa nova não devia salvar");
   },
   "Pessoas: editar uma compra troca o dono sem criar outra": async (p) => {
     await comPessoas(p, { pessoas: [{ nome: "Ana", cor: "#C9A6F5" }], compras: [{ id: "c1", cartao: "k1", desc: "Fone", valorParcela: 50, parcelas: 2, inicio: mesAtual(), dono: "", criado: 5 }] });
     // cancelar não muda nada
     await p.clicar('[data-act="compra-edit"][data-id="c1"]');
-    igual(await p.avaliar(() => document.querySelector("#cDesc").value), "Fone", "a compra devia voltar ao formulário");
-    igual(await p.avaliar(() => document.querySelector("#fCompra button[type=submit]").textContent.trim()), "Salvar compra", "botão do formulário na edição");
-    await p.clicar('[data-act="compra-cancel"]');
-    igual(await p.avaliar(() => document.querySelector("#fCompra button[type=submit]").textContent.trim()), "Adicionar compra", "cancelar devia voltar ao Adicionar");
-    igual(await p.avaliar(() => document.querySelector("#cDesc").value), "", "cancelar devia limpar o formulário");
+    igual(await p.avaliar(() => document.querySelector("#gDesc").value), "Fone", "a compra devia voltar à folha");
+    igual(await p.avaliar(() => document.querySelector("#gBtn").textContent.trim()), "Salvar compra", "botão da folha na edição");
+    await fecharFolhaT(p);
+    igual(await p.avaliar(() => document.querySelector("#gBtn").textContent.trim()), "Lançar", "fechar devia voltar ao Lançar");
+    igual(await p.avaliar(() => document.querySelector("#gDesc").value), "", "fechar devia limpar a folha");
     // editar e salvar
     await p.clicar('[data-act="compra-edit"][data-id="c1"]');
-    await escolher(p, "#cDono", "p:Ana"); await enviar(p, "#fCompra");
+    await escolher(p, "#gDono", "p:Ana"); await enviar(p, "#fGasto");
     const s = await guardado(p);
     igual(s.compras.length, 1, "editar não pode criar outra compra");
     const c = s.compras[0];
@@ -3179,11 +3189,11 @@ const TESTES = {
   "Pessoas: compra dividida em partes iguais ou próprias; soma errada não salva": async (p) => {
     await comPessoas(p, { pessoas: [{ nome: "Ana", cor: "#C9A6F5" }] });
     await lancarCompra(p, "Mercado", "100", 2);
-    await escolher(p, "#cDono", "__div");
-    certo(await p.visivel("#cPartes"), "as partes deviam aparecer");
-    await marcar(p, '#cPartes input[data-parte=""]'); await marcar(p, '#cPartes input[data-parte="Ana"]');
+    await escolher(p, "#gDono", "__div");
+    certo(await p.visivel("#gPartes"), "as partes deviam aparecer");
+    await marcar(p, '#gPartes input[data-parte=""]'); await marcar(p, '#gPartes input[data-parte="Ana"]');
     igual((await partesNaTela(p)).join("|"), "50|50", "partes iguais do valor digitado");
-    await enviar(p, "#fCompra");
+    await enviar(p, "#fGasto");
     let s = await guardado(p);
     igual(s.compras.length, 1, "compra dividida salva");
     igual(canon(s.compras[0].partes), canon([{ p: "", v: 25 }, { p: "Ana", v: 25 }]), "partes por parcela");
@@ -3191,27 +3201,27 @@ const TESTES = {
     certo((await p.texto("#cartResumo")).includes("25,00"), "sua parte devia ser 25,00: " + await p.texto("#cartResumo"));
     certo((await p.texto("#cartTerceiros")).includes("25,00"), "Ana devia dever 25,00 nesta fatura: " + await p.texto("#cartTerceiros"));
     // valores próprios
-    await lancarCompra(p, "Show", "90"); await escolher(p, "#cDono", "__div");
-    await marcar(p, '#cPartes input[data-parte=""]'); await marcar(p, '#cPartes input[data-parte="Ana"]');
-    await p.digitar('#cPartes input[data-parte-v=""]', "30"); await p.digitar('#cPartes input[data-parte-v="Ana"]', "60");
-    await enviar(p, "#fCompra");
+    await lancarCompra(p, "Show", "90"); await escolher(p, "#gDono", "__div");
+    await marcar(p, '#gPartes input[data-parte=""]'); await marcar(p, '#gPartes input[data-parte="Ana"]');
+    await p.digitar('#gPartes input[data-parte-v=""]', "30"); await p.digitar('#gPartes input[data-parte-v="Ana"]', "60");
+    await enviar(p, "#fGasto");
     s = await guardado(p);
     igual(s.compras.length, 2, "compra com partes próprias salva");
     igual(canon(s.compras[1].partes), canon([{ p: "", v: 30 }, { p: "Ana", v: 60 }]), "partes próprias");
     // soma errada
-    await lancarCompra(p, "Errada", "90"); await escolher(p, "#cDono", "__div");
-    await marcar(p, '#cPartes input[data-parte=""]'); await marcar(p, '#cPartes input[data-parte="Ana"]');
-    await p.digitar('#cPartes input[data-parte-v=""]', "30"); await p.digitar('#cPartes input[data-parte-v="Ana"]', "50");
-    await enviar(p, "#fCompra");
+    await lancarCompra(p, "Errada", "90"); await escolher(p, "#gDono", "__div");
+    await marcar(p, '#gPartes input[data-parte=""]'); await marcar(p, '#gPartes input[data-parte="Ana"]');
+    await p.digitar('#gPartes input[data-parte-v=""]', "30"); await p.digitar('#gPartes input[data-parte-v="Ana"]', "50");
+    await enviar(p, "#fGasto");
     igual((await guardado(p)).compras.length, 2, "partes que não somam o valor não deviam salvar");
     // centavos: 10 em 3 parcelas dividido por 2: por parcela as partes somam a parcela
-    await lancarCompra(p, "Pão", "10", 3); await escolher(p, "#cDono", "__div");
-    await marcar(p, '#cPartes input[data-parte=""]'); await marcar(p, '#cPartes input[data-parte="Ana"]');
-    await enviar(p, "#fCompra");
+    await lancarCompra(p, "Pão", "10", 3); await escolher(p, "#gDono", "__div");
+    await marcar(p, '#gPartes input[data-parte=""]'); await marcar(p, '#gPartes input[data-parte="Ana"]');
+    await enviar(p, "#fGasto");
     s = await guardado(p); const c = s.compras[2];
     igual(Math.round(c.partes.reduce((a, x) => a + x.v, 0) * 100), Math.round(c.valorParcela * 100), "as partes por parcela somam a parcela");
     // só uma pessoa marcada: pede pelo menos duas
-    await lancarCompra(p, "Só eu", "10"); await escolher(p, "#cDono", "__div"); await marcar(p, '#cPartes input[data-parte=""]'); await enviar(p, "#fCompra");
+    await lancarCompra(p, "Só eu", "10"); await escolher(p, "#gDono", "__div"); await marcar(p, '#gPartes input[data-parte=""]'); await enviar(p, "#fGasto");
     igual((await guardado(p)).compras.length, 3, "divisão com uma pessoa só não devia salvar");
   },
   "Pessoas: renomear muda compras, dívidas e recebidos; nome que já existe junta": async (p) => {
@@ -3314,17 +3324,17 @@ const TESTES = {
     await comPessoas(p, { compras: [{ id: "c1", cartao: "k1", desc: "A", valorParcela: 10, parcelas: 1, inicio: cur, dono: "__div" },
       { id: "c2", cartao: "k1", desc: "B", valorParcela: 20, parcelas: 1, inicio: cur, dono: "constructor" },
       { id: "c3", cartao: "k1", desc: "C", valorParcela: 30, parcelas: 1, inicio: cur, dono: 'Zé "Aspas"]' }] });
-    igual(await p.avaliar(() => [...document.querySelectorAll("#cDono option")].filter((o) => o.value === "__div").length), 1, "uma opção Dividida só");
+    igual(await p.avaliar(() => [...document.querySelectorAll("#gDono option")].filter((o) => o.value === "__div").length), 1, "uma opção Dividida só");
     certo((await linhaPessoa(p, "constructor")).includes("20,00"), "constructor não pode parecer recebido: " + await linhaPessoa(p, "constructor"));
     certo((await p.texto("#cartTerceiros")).includes("A receber"), "na fatura também");
     await p.clicar('[data-act="compra-edit"][data-id="c1"]');
-    igual(await p.avaliar(() => document.querySelector("#cDono").value), "p:__div", "a compra do __div abre com a pessoa, não com a divisão");
-    certo(!(await p.visivel("#cPartes")), "a divisão não devia abrir");
-    await p.clicar('[data-act="compra-cancel"]');
+    igual(await p.avaliar(() => document.querySelector("#gDono").value), "p:__div", "a compra do __div abre com a pessoa, não com a divisão");
+    certo(!(await p.visivel("#gPartes")), "a divisão não devia abrir");
+    await fecharFolhaT(p);
     // dividir com um nome que tem aspas
-    await lancarCompra(p, "D", "40"); await escolher(p, "#cDono", "__div");
-    await marcar(p, '#cPartes input[data-parte=""]'); await p.avaliar(() => { const i = [...document.querySelectorAll("#cPartes input[data-parte]")].find((x) => x.dataset.parte.startsWith("Zé")); i.checked = true; i.dispatchEvent(new Event("change", { bubbles: true })); });
-    await enviar(p, "#fCompra");
+    await lancarCompra(p, "D", "40"); await escolher(p, "#gDono", "__div");
+    await marcar(p, '#gPartes input[data-parte=""]'); await p.avaliar(() => { const i = [...document.querySelectorAll("#gPartes input[data-parte]")].find((x) => x.dataset.parte.startsWith("Zé")); i.checked = true; i.dispatchEvent(new Event("change", { bubbles: true })); });
+    await enviar(p, "#fGasto");
     igual(canon((await guardado(p)).compras[3].partes), canon([{ p: "", v: 20 }, { p: 'Zé "Aspas"]', v: 20 }]), "partes com nome de aspas");
     // "Minha" não vira pessoa
     await p.digitar("#pNovo", "minha"); await enviar(p, "#fPessoa");
@@ -3354,20 +3364,20 @@ const TESTES = {
     await p.clicar('[data-act="compra-edit"][data-id="c1"]');
     await escolher(p, "#dvPessoa", "p:Bia");
     await p.clicar('[data-act="p-edit"][data-p="Bia"]'); await p.digitar("#pNome", "Beatriz"); await p.clicar('[data-act="p-salvar"]');
-    igual(await p.avaliar(() => document.querySelector("#cDono").value), "p:Beatriz", "De quem é segue o nome novo");
+    igual(await p.avaliar(() => document.querySelector("#gDono").value), "p:Beatriz", "De quem é segue o nome novo");
     igual(await p.avaliar(() => document.querySelector("#dvPessoa").value), "p:Beatriz", "Quem te deve segue o nome novo");
   },
   "Pessoas (revisão): Enter em Outra pessoa inclui na divisão sem salvar; valores digitados ficam": async (p) => {
     await comPessoas(p, { pessoas: [{ nome: "Leo", cor: "#8FB8F5" }] });
-    await lancarCompra(p, "Pizza", "90"); await escolher(p, "#cDono", "__div");
-    await marcar(p, '#cPartes input[data-parte=""]'); await marcar(p, '#cPartes input[data-parte="Leo"]');
-    await p.digitar('#cPartes input[data-parte-v=""]', "30"); await p.digitar('#cPartes input[data-parte-v="Leo"]', "60");
-    await p.digitar("#cParteNova", "Ana");
-    await p.avaliar(() => { const i = document.querySelector("#cParteNova"); const e = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }); if (i.dispatchEvent(e)) i.form.requestSubmit(); });
+    await lancarCompra(p, "Pizza", "90"); await escolher(p, "#gDono", "__div");
+    await marcar(p, '#gPartes input[data-parte=""]'); await marcar(p, '#gPartes input[data-parte="Leo"]');
+    await p.digitar('#gPartes input[data-parte-v=""]', "30"); await p.digitar('#gPartes input[data-parte-v="Leo"]', "60");
+    await p.digitar("#gParteNova", "Ana");
+    await p.avaliar(() => { const i = document.querySelector("#gParteNova"); const e = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }); if (i.dispatchEvent(e)) i.form.requestSubmit(); });
     await p.espera(150);
     igual((await guardado(p)).compras.length, 0, "Enter em Outra pessoa não salva a compra");
-    certo(await p.avaliar(() => document.querySelector('#cPartes input[data-parte="Ana"]').checked), "Ana entrou marcada");
-    igual(await p.avaliar(() => document.querySelector('#cPartes input[data-parte-v=""]').value + "|" + document.querySelector('#cPartes input[data-parte-v="Leo"]').value), "30|60", "os valores digitados ficam");
+    certo(await p.avaliar(() => document.querySelector('#gPartes input[data-parte="Ana"]').checked), "Ana entrou marcada");
+    igual(await p.avaliar(() => document.querySelector('#gPartes input[data-parte-v=""]').value + "|" + document.querySelector('#gPartes input[data-parte-v="Leo"]').value), "30|60", "os valores digitados ficam");
   },
   "Pessoas (revisão): editar compra dividida, trocar para assinatura e apagar a compra em edição": async (p) => {
     const cur = mesAtual();
@@ -3376,7 +3386,7 @@ const TESTES = {
         { id: "c2", cartao: "k1", desc: "Rep", valorParcela: 10, parcelas: 1, inicio: cur, dono: "", partes: [{ p: "Ana", v: 4 }, { p: "Ana", v: 6 }] }] });
     await p.clicar('[data-act="compra-edit"][data-id="c1"]');
     igual((await partesNaTela(p)).join("|"), "8|12", "as partes da compra voltam ao formulário");
-    await marcar(p, "#cAss"); await enviar(p, "#fCompra");
+    await marcar(p, "#gAss"); await enviar(p, "#fGasto");
     let s = await guardado(p); const c = s.compras[0];
     igual([c.parcelas, c.valorParcela, "ex" in c].join("|"), "0|20|false", "virou assinatura, sem a marca de exemplo");
     igual(canon(c.partes), canon([{ p: "", v: 8 }, { p: "Ana", v: 12 }]), "as partes ficam");
@@ -3385,7 +3395,7 @@ const TESTES = {
     igual((await partesNaTela(p)).join("|"), "10", "partes repetidas da mesma pessoa somam");
     // apagar a compra em edição limpa o formulário
     await p.clicar('[data-act="del-compra"][data-id="c2"]'); await p.clicar('[data-act="del-compra"][data-id="c2"]');
-    igual(await p.avaliar(() => document.querySelector("#cBtn").textContent.trim() + "|" + document.querySelector("#cDesc").value), "Adicionar compra|", "formulário limpo");
+    igual(await p.avaliar(() => document.querySelector("#gBtn").textContent.trim() + "|" + document.querySelector("#gDesc").value + "|" + !document.querySelector("#folhaGasto").hidden), "Lançar||false", "folha limpa e fechada");
   },
   "Pessoas (revisão): partes que não somam a parcela não mudam o total da fatura": async (p) => {
     const cur = mesAtual();
@@ -3401,11 +3411,11 @@ const TESTES = {
     for (const [w, h] of [[320, 640], [360, 780], [1280, 800]]) {
       await p.tamanho(w, h); await p.recarregar(); await p.aba("cartao");
       await p.avaliar(() => { document.querySelector("#dPessoas").open = true; });
-      await lancarCompra(p, "Pizza", "90"); await escolher(p, "#cDono", "__div");
-      await marcar(p, '#cPartes input[data-parte=""]'); await marcar(p, '#cPartes input[data-parte="Leo"]');
+      await lancarCompra(p, "Pizza", "90"); await escolher(p, "#gDono", "__div");
+      await marcar(p, '#gPartes input[data-parte=""]'); await marcar(p, '#gPartes input[data-parte="Leo"]');
       const sobra = await p.avaliar(() => document.documentElement.scrollWidth - window.innerWidth);
       certo(sobra <= 0, `o Cartão passa ${sobra}px da largura em ${w}px`);
-      await p.avaliar(() => document.querySelector("#fCompra").scrollIntoView()); await p.print(`40-pessoas-divisao-${w}`);
+      await p.print(`40-pessoas-divisao-${w}`); await fecharFolhaT(p);
       await p.avaliar(() => document.querySelector("#dPessoas").scrollIntoView()); await p.print(`41-pessoas-secao-${w}`);
       await p.clicar('[data-act="p-edit"][data-p="Leo"]'); await p.print(`42-pessoas-editar-${w}`);
       const sobra2 = await p.avaliar(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -3441,7 +3451,7 @@ const TESTES = {
     certo(sync.display !== "none" && sync.vis !== "hidden" && sync.w <= 1, "o texto do aviso devia ficar só fora da vista em 320 px: " + JSON.stringify(sync));
     // no PC, Mês, Cartão e Metas usam duas colunas (a lista ao lado do resumo)
     await p.tamanho(1280, 800); await p.recarregar();
-    for (const [t, a, b] of [["mes", "#mesResumo", "#mesLista"], ["cartao", "#cartResumo", "#fCompra"], ["metas", "#metasResumo", "#dMeta"]]) {
+    for (const [t, a, b] of [["mes", "#mesResumo", "#mesLista"], ["cartao", "#cartResumo", "#cartProj"], ["metas", "#metasResumo", "#dMeta"]]) {
       await p.aba(t);
       const r = await p.avaliar((a, b) => { const x = document.querySelector(a).getBoundingClientRect(), y = document.querySelector(b).getBoundingClientRect(); return { aL: Math.round(x.left), bL: Math.round(y.left), aT: Math.round(x.top), bT: Math.round(y.top) }; }, a, b);
       certo(r.bL - r.aL > 250, `no PC ${t} devia ter duas colunas (${a} à esquerda, ${b} à direita): ` + JSON.stringify(r));
@@ -3459,12 +3469,12 @@ const fixarHoje = async (p, iso) => {
 const LAZER = { caixinhas: [{ id: "lazer", nome: "Lazer", cor: "#E3C98A" }], limitesPadrao: { lazer: 500 } };
 const COMPRA22 = (extra = {}) => Object.assign({ id: "c1", cartao: "k1", desc: "Fone", valorParcela: 100, parcelas: 3, inicio: "2027-03", caixinha: "lazer", partes: [{ p: "", v: 60 }, { p: "Ana", v: 40 }] }, extra);
 // vai ao mês k na aba Mês (a partir do mês de hoje) e lê o gasto e a sobra da caixinha Lazer, como a pessoa vê
-const gastoDe = async (p, k) => {
+const gastoDe = async (p, k, cx = "lazer") => {
   await p.aba("mes"); await p.clicar('#v-mes [data-act="mes-hoje"]');
   const hoje = await p.avaliar(() => { const d = new Date(); return d.getFullYear() * 12 + d.getMonth(); }), [y, m] = k.split("-").map(Number), dif = y * 12 + (m - 1) - hoje;
   for (let i = 0; i < Math.abs(dif); i++) await p.clicar('#v-mes [data-act="' + (dif > 0 ? "mes-next" : "mes-prev") + '"]');
   const n = (s) => Number(s.replace(/[^\d,]/g, "").replace(",", "."));
-  const g = n((await p.texto('#mesBoxes .box[data-cx="lazer"] small')).split(" de ")[0]), s = n(await p.texto('#mesBoxes .box[data-cx="lazer"] .left'));
+  const g = n((await p.texto('#mesBoxes .box[data-cx="' + cx + '"] small')).split(" de ")[0]), s = n(await p.texto('#mesBoxes .box[data-cx="' + cx + '"] .left'));
   return [g, s];
 };
 Object.assign(TESTES, {
@@ -3521,6 +3531,115 @@ Object.assign(TESTES, {
     await importarBackup(p, velho);
     igual(JSON.stringify(await gastoDe(p, "2027-03")), JSON.stringify([50, 450]), "sobra depois de importar um backup da 2.1");
   },
+  "2.2: Crédito na folha vira compra no cartão": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03" }, LAZER));
+    await p.clicar("#fab");
+    igual(await p.visivel("#gCred"), false, "o grupo do cartão só aparece em Crédito");
+    await p.digitar("#gValor", "300"); await p.digitar("#gDesc", "Presente");
+    await escolher(p, "#gForma", "Crédito");
+    certo(await p.visivel("#gCred"), "em Crédito, com cartão, o grupo do cartão devia aparecer");
+    igual(await p.avaliar(() => document.querySelector("#gCartao").value), "k1", "um cartão só já vem escolhido");
+    await escolher(p, "#gTipo", "total"); await p.digitar("#gParc", "3");
+    igual(await p.avaliar(() => document.querySelector("#gFatura").value), "2027-04", "a fatura calculada");
+    const prev = await p.texto("#gPrev");
+    certo(prev.includes("Cabe no Lazer de abril de 2027") && prev.includes("400,00"), "o aviso devia olhar a fatura de abril (500 menos 100): " + prev);
+    await enviar(p, "#fGasto");
+    const s = await guardado(p);
+    igual(s.compras.length, 1, "uma compra no cartão");
+    const c = s.compras[0];
+    igual([c.cartao, c.desc, c.valorParcela, c.parcelas, c.inicio, c.caixinha, c.data, c.dono].join("|"), ["k1", "Presente", 100, 3, "2027-04", "lazer", "2027-03-10", ""].join("|"), "a compra gravada");
+    certo(typeof c.id === "string" && c.id && typeof c.criado === "number", "id e criado");
+    certo(!Object.values(s.meses || {}).some((m) => (m.gastos || []).length), "não grava gasto: a compra não pode contar duas vezes");
+    certo(!(await p.visivel("#folhaGasto")), "a folha fecha ao salvar");
+    igual((await gastoDe(p, "2027-04"))[0], 100, "a parcela pesa em Lazer de abril");
+    igual((await gastoDe(p, "2027-06"))[0], 100, "e em junho (3ª parcela)");
+    igual((await gastoDe(p, "2027-07"))[0], 0, "e não em julho");
+    // a folha volta limpa para o próximo lançamento
+    await p.clicar("#fab");
+    igual(await p.avaliar(() => document.querySelector("#gParc").value + "|" + document.querySelector("#gTipo").value + "|" + document.querySelector("#gAss").checked + "|" + document.querySelector("#gDono").value), "1|total|false|", "campos do cartão limpos");
+  },
+  "2.2: compra no dia do fechamento cai na fatura seguinte": async (p) => {
+    await fixarHoje(p, "2027-03-03");
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03", cartoes: [{ id: "k1", nome: "Nubank", fecha: 3, vence: 10 }] }, LAZER));
+    await p.clicar("#fab");
+    await p.digitar("#gValor", "50"); await p.digitar("#gDesc", "Jogo"); await escolher(p, "#gForma", "Crédito");
+    igual(await p.avaliar(() => document.querySelector("#gData").value), "2027-03-03", "hoje é o dia do fechamento");
+    igual(await p.avaliar(() => document.querySelector("#gFatura").value), "2027-04", "a fatura é a do mês seguinte");
+    const prev = await p.texto("#gPrev");
+    certo(prev.includes("abril de 2027") && !prev.includes("março"), "o aviso devia dizer o mês seguinte: " + prev);
+    await escolher(p, "#gData", "2027-03-02");
+    igual(await p.avaliar(() => document.querySelector("#gFatura").value), "2027-03", "um dia antes do fechamento ainda cai na fatura do mês");
+    await escolher(p, "#gData", "2027-03-03");
+    await enviar(p, "#fGasto");
+    igual((await guardado(p)).compras[0].inicio, "2027-04", "a compra grava a fatura seguinte");
+  },
+  "2.2: editar a compra muda todos os meses": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, { cartaoNoPlanoDesde: "2027-03", caixinhas: [{ id: "lazer", nome: "Lazer", cor: "#E3C98A" }, { id: "casa", nome: "Casa", cor: "#9C9BF5" }], limitesPadrao: { lazer: 500, casa: 500 },
+      compras: [COMPRA22({ partes: undefined, data: "2027-03-02" })] });
+    for (const [k, g] of [["2027-03", 100], ["2027-04", 100], ["2027-05", 100]]) { igual((await gastoDe(p, k))[0], g, "antes: Lazer em " + k); igual((await gastoDe(p, k, "casa"))[0], 0, "antes: Casa em " + k); }
+    await p.aba("cartao");
+    await p.clicar('[data-act="compra-edit"][data-id="c1"]');
+    igual(await p.avaliar(() => document.querySelector("#gValor").value + "|" + document.querySelector("#gParc").value + "|" + document.querySelector("#gFatura").value + "|" + document.querySelector('input[name="gCx"]:checked').value), "100|3|2027-03|lazer", "a folha abre com a compra");
+    await marcar(p, 'input[name="gCx"][value="casa"]'); await p.digitar("#gParc", "2");
+    const prev = await p.texto("#gPrev");
+    certo(prev.includes("Cabe no Casa de março de 2027") && prev.includes("400,00"), "o aviso olha a caixinha nova: " + prev);
+    await enviar(p, "#fGasto");
+    const s = await guardado(p);
+    igual(s.compras.length, 1, "editar não cria outra compra");
+    igual([s.compras[0].id, s.compras[0].caixinha, s.compras[0].parcelas, s.compras[0].valorParcela, s.compras[0].inicio, s.compras[0].criado].join("|"), ["c1", "casa", 2, 100, "2027-03", undefined].join("|"), "a compra editada");
+    for (const [k, l, c] of [["2027-03", 0, 100], ["2027-04", 0, 100], ["2027-05", 0, 0]]) { igual((await gastoDe(p, k))[0], l, "depois: Lazer em " + k); igual((await gastoDe(p, k, "casa"))[0], c, "depois: Casa em " + k); }
+  },
+  "2.2: Crédito sem cartão continua gasto comum": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03", cartoes: [] }, LAZER));
+    await p.clicar("#fab");
+    await p.digitar("#gValor", "40"); await p.digitar("#gDesc", "Jogo"); await escolher(p, "#gForma", "Crédito");
+    certo(!(await p.visivel("#gCred")), "sem cartão o grupo do cartão não aparece");
+    const dica = await p.texto("#gDica");
+    certo(dica.includes("Cadastre um cartão para ir à fatura"), "devia mostrar a dica: " + dica);
+    await escolher(p, "#gForma", "Pix"); certo(!(await p.visivel("#gDica")), "a dica só vale em Crédito");
+    await escolher(p, "#gForma", "Crédito");
+    await enviar(p, "#fGasto");
+    const s = await guardado(p), gs = (s.meses["2027-03"] || {}).gastos || [];
+    igual(s.compras.length, 0, "nenhuma compra");
+    igual(gs.length + "|" + gs[0].forma + "|" + gs[0].valor + "|" + gs[0].caixinha, "1|Crédito|40|lazer", "gasto comum no crédito");
+    igual((await gastoDe(p, "2027-03"))[0], 40, "pesa na caixinha do mês do gasto");
+  },
+  "2.2: dividida no crédito": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03", pessoas: [{ nome: "Ana", cor: "#C9A6F5" }] }, LAZER));
+    await p.clicar("#fab");
+    await p.digitar("#gValor", "100"); await p.digitar("#gDesc", "Jantar"); await escolher(p, "#gForma", "Crédito");
+    await escolher(p, "#gDono", "__div");
+    certo(await p.visivel("#gPartes"), "as partes aparecem");
+    await marcar(p, '#gPartes input[data-parte=""]'); await marcar(p, '#gPartes input[data-parte="Ana"]');
+    await p.digitar('#gPartes input[data-parte-v=""]', "60"); await p.digitar('#gPartes input[data-parte-v="Ana"]', "40");
+    const prev = await p.texto("#gPrev");
+    certo(prev.includes("440,00"), "o aviso conta só a sua parte (60): " + prev);
+    await enviar(p, "#fGasto");
+    const s = await guardado(p), c = s.compras[0];
+    igual(canon(c.partes), canon([{ p: "", v: 60 }, { p: "Ana", v: 40 }]), "partes 60/40");
+    igual((await gastoDe(p, c.inicio))[0], 60, "a parte da Ana não pesa na caixinha");
+    igual(c.dono, "", "dividida grava dono vazio");
+  },
+  "2.2: a folha em Crédito cabe no celular estreito e no PC (prints)": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03", pessoas: [{ nome: "Ana Beatriz de Souza Lima", cor: "#C9A6F5" }, { nome: "Leo", cor: "#8FD3B4" }],
+      cartoes: [{ id: "k1", nome: "Nubank", fecha: 1, vence: 10 }, { id: "k2", nome: "Cartão do banco com nome comprido", fecha: 5, vence: 12 }] }, LAZER));
+    for (const [w, h] of [[360, 780], [1280, 800]]) {
+      await p.tamanho(w, h); await p.recarregar(); await p.aba("cartao");
+      await p.clicar("#fab"); await p.digitar("#gValor", "300"); await p.digitar("#gDesc", "Presente com descrição comprida para conferir"); await escolher(p, "#gForma", "Crédito"); await p.digitar("#gParc", "3");
+      await p.print(`2-2-folha-credito-${w}`);
+      const caixa = await p.avaliar(() => { const r = document.querySelector(".folha-caixa").getBoundingClientRect(); return { l: Math.round(r.left), r: Math.round(r.right), sw: document.querySelector(".folha-caixa").scrollWidth - document.querySelector(".folha-caixa").clientWidth, vw: innerWidth }; });
+      certo(caixa.sw <= 0 && caixa.l >= 0 && caixa.r <= caixa.vw, `a folha estoura a largura em ${w}px: ` + JSON.stringify(caixa));
+      await escolher(p, "#gDono", "__div"); await marcar(p, '#gPartes input[data-parte=""]'); await marcar(p, '#gPartes input[data-parte="Leo"]');
+      await p.print(`2-2-folha-credito-dividida-${w}`);
+      const sw2 = await p.avaliar(() => document.querySelector(".folha-caixa").scrollWidth - document.querySelector(".folha-caixa").clientWidth);
+      certo(sw2 <= 0, `a folha dividida estoura a largura em ${w}px: ${sw2}`);
+    }
+  },
   "2.2: a 2.1 lê um backup da 2.2": async (p) => {
     const arq = join(RAIZ, "testes", "tmp-versao-2-1.html");
     const env = { ...process.env }; for (const v of ["GIT_DIR", "GIT_INDEX_FILE", "GIT_WORK_TREE"]) delete env[v];
@@ -3531,7 +3650,7 @@ Object.assign(TESTES, {
     try {
       await p.avaliar(() => { location.href = "/testes/tmp-versao-2-1.html"; }); await p.espera(700);
       certo(await p.ate(() => location.pathname.endsWith("tmp-versao-2-1.html") && document.readyState === "complete" && !!window.TemaCx), "a 2.1 não abriu");
-      certo(await p.avaliar(() => !!document.querySelector("#fCompra")), "a página devia ser a 2.1 (tem o formulário #fCompra, que a 2.2 tira)");
+      certo(await p.avaliar(() => !!document.querySelector("#fGasto")), "a página devia ser a 2.1 (tem o formulário #fGasto, que a 2.2 tira)");
       const bkp = { onboarded: true, guiaVisto: true, ...LAZER, cartoes: [{ id: "k1", nome: "Nubank", fecha: 1, vence: 10 }],
         compras: [COMPRA22({ data: "2027-03-02" })], cartaoNoPlanoDesde: "2027-03", avisoContas: "2027-03-09",
         meses: { "2027-03": { gastos: [], contas: { "f:a": { pago: "2027-03-05" } } } } };
