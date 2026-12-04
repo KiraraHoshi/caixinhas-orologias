@@ -5472,6 +5472,84 @@ Object.assign(TESTES, {
     }
   },
 });
+// 2.3 T5: o Início a partir da renda e o aviso de entradas a mais no Mês
+const FATIAS70 = { mercado: 40, lazer: 10, transporte: 10, guardar: 10 }; // 70%: 450 dos 1500 para dividir ficam sem caixinha
+const planoIni = (p) => p.texto("#inPlano");
+const corFita = (p) => p.avaliar(() => [...document.querySelectorAll("#inPlano .n-fita i")].map((i) => i.style.background));
+const rendaMais = (p) => p.avaliar(() => { const e = document.querySelector("#mesRendaMais"); return e && !e.hidden ? [...e.children].map((x) => x.textContent.replace(/\s+/g, " ").trim()).join(" | ") : null; });
+const ENT23 = (valor, id = "e1") => ({ id, valor, descricao: "Entrada", data: "2027-03-05" });
+Object.assign(TESTES, {
+  "2.3: Início mostra a renda como total": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, RENDA23({ fatias: FATIAS70 })); await p.aba("inicio");
+    const R = await resumo23(p, "2027-03");
+    igual(R.limite, 3000, "R.limite é a renda");
+    igual(await planoIni(p), "Renda R$ 3.000,00 · contas fixas R$ 1.500,00 · sem caixinha R$ 450,00", "linha do plano");
+    certo((await p.texto("#inResumo .n-fatos")).includes("de R$ 3.000,00"), "o total do Início é a renda");
+    // fita: contas fixas (neutra), as fatias na ordem das caixinhas (casa não tem fatia), sem caixinha (apagada)
+    igual((await corFita(p)).join(","), "var(--muted),rgb(156, 155, 245),rgb(156, 155, 245),rgb(156, 155, 245),rgb(156, 155, 245),var(--faint)", "pedaços da fita");
+    certo((await p.avaliar(() => document.querySelector("#arco").getAttribute("aria-label"))).includes("% da renda do mês gasto"), "o arco fala da renda");
+    for (const [w, h, nome] of [[320, 700, "320"], [412, 900, "412"], [1280, 800, "pc"]]) { await p.tamanho(w, h); await p.espera(200); await p.print("23-inicio-renda-" + nome, true); }
+    await p.tamanho(360, 780);
+    // fixos maiores que a renda: o plano avisa quanto falta
+    await comPessoas(p, RENDA23({ renda: 1000 })); await p.aba("inicio");
+    igual(await planoIni(p), "Renda R$ 1.000,00 · contas fixas R$ 1.500,00 · faltam R$ 500,00 para as contas", "linha do plano quando falta");
+    // mudar a renda refaz a linha (a renda está na chave do Início)
+    await p.avaliar(() => { window.__cx.salvarRendaPadrao({ renda: 4000 }); });
+    await p.aba("mes"); await p.aba("inicio");
+    igual(await planoIni(p), "Renda R$ 4.000,00 · contas fixas R$ 1.500,00 · sem caixinha R$ 0,00", "linha depois de mudar a renda");
+  },
+  "2.3: sem caixinha conta como sobra no Início": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, RENDA23({ fatias: FATIAS70, meses: { "2027-03": { gastos: [GASTO23({ valor: 200 })] } } })); await p.aba("inicio");
+    // limites das caixinhas somam 2550 (1500 + 1050); a renda é 3000: os 450 sem caixinha contam como sobra
+    igual(await p.texto("#inSobra"), "R$ 1.300,00", "sobram = renda − gastos (fixos 1500 + 200)");
+    igual(await p.texto("#inResumo .n-fatos b"), "R$ 1.700,00", "gasto");
+  },
+  "2.3: entrou a mais e dividir também": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    // sem o modo, nada de aviso mesmo com entradas acima de qualquer renda guardada
+    const sem = RENDA23({ fatias: FATIAS70, meses: { "2027-03": { gastos: [], entradas: [ENT23(3000), ENT23(800, "e2")] } } }); delete sem.renda; delete sem.rendaDesde;
+    await comPessoas(p, sem); await p.aba("mes");
+    igual(await rendaMais(p), null, "sem o modo, sem aviso");
+    // entradas iguais à renda: sem aviso
+    await comPessoas(p, RENDA23({ meses: { "2027-03": { gastos: [], entradas: [ENT23(3000)] } } })); await p.aba("mes");
+    igual(await rendaMais(p), null, "entradas iguais à renda, sem aviso");
+    await comPessoas(p, RENDA23({ fatias: FATIAS70, meses: { "2027-03": { gastos: [], entradas: [ENT23(3000), ENT23(800, "e2")] } } })); await p.aba("mes");
+    igual(await rendaMais(p), "Entrou R$ 800,00 a mais que a sua renda | Dividir também", "aviso com o botão");
+    const antes = await guardado(p);
+    igual("renda" in antes.meses["2027-03"], false, "antes do toque nada gravado");
+    await p.print("23-mes-renda-mais-360", true);
+    await p.clicar('[data-act="renda-dividir"]');
+    const s = await guardado(p);
+    igual(s.meses["2027-03"].renda, 3800, "a renda do mês é igual às entradas");
+    igual("fatias" in s.meses["2027-03"], false, "as fatias do mês seguem o padrão");
+    igual(s.renda, 3000, "a renda padrão não muda");
+    igual(await rendaMais(p), null, "o aviso some");
+    await p.aba("inicio");
+    igual(await planoIni(p), "Renda R$ 3.800,00 · contas fixas R$ 1.500,00 · sem caixinha R$ 690,00", "o Início divide a renda nova");
+    // voltar o mês ao padrão: o aviso volta e o Início também
+    await p.aba("mes"); await p.clicar('[data-act="lim-reset"]');
+    certo(await rendaMais(p), "o aviso volta depois de voltar ao padrão");
+    await p.aba("inicio");
+    igual(await planoIni(p), "Renda R$ 3.000,00 · contas fixas R$ 1.500,00 · sem caixinha R$ 450,00", "o Início volta à renda padrão");
+    // mês antes do modo: sem aviso
+    await comPessoas(p, RENDA23({ meses: { "2027-02": { gastos: [], entradas: [ENT23(9000)] } } })); await p.aba("mes"); await p.clicar('#v-mes [data-act="mes-prev"]');
+    igual(await rendaMais(p), null, "mês antes do modo, sem aviso");
+  },
+  "2.3: Início da 2.2 igual sem o modo": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    const base = RENDA23({ meses: { "2027-03": { gastos: [GASTO23()], entradas: [ENT23(5000)] } } }); delete base.renda; delete base.rendaDesde; delete base.fatias;
+    const ler = () => p.avaliar(() => [document.querySelector("#inResumo").innerText, document.querySelector("#inCx").innerText, document.querySelector("#arco").getAttribute("aria-label"), !!document.querySelector("#inPlano")]);
+    await comPessoas(p, base); await p.aba("inicio");
+    const sem = await ler();
+    await comPessoas(p, Object.assign({}, base, { fatias: FATIAS70 })); await p.aba("inicio");
+    igual(canon(await ler()), canon(sem), "o Início é o mesmo com fatias guardadas e sem renda");
+    igual(sem[3], false, "sem a linha do plano");
+    certo(sem[2].includes("% do limite do mês gasto"), "o arco fala do limite");
+    await p.aba("mes"); igual(await rendaMais(p), null, "sem aviso de entradas");
+  },
+});
 const srv = await servir();
 const base = `http://127.0.0.1:${srv.address().port}`;
 let cr;
