@@ -5598,6 +5598,53 @@ Object.assign(TESTES, {
     certo((await ajuda()).startsWith("Sobra do mês é a soma dos limites das caixinhas"), "sem o modo, a ajuda de antes");
   },
 });
+// 2.3 T6: a apresentação inicial pergunta a renda
+const onbLimites = async (p, vals) => { for (let i = 0; i < vals.length; i++) await p.digitar('[data-onb="1"][data-i="' + i + '"][data-f="limite"]', vals[i]); };
+Object.assign(TESTES, {
+  "2.3: apresentação com renda liga o modo": async (p) => {
+    await p.clicar('[data-act="onb-next"]');
+    const n = await p.avaliar(() => document.querySelectorAll('[data-onb="1"][data-f="limite"]').length);
+    await onbLimites(p, ["600", "300", "100", "0", "0", "0", "0", "0"].slice(0, n));
+    certo(await p.avaliar(() => !!document.querySelector("#onbRenda")), "o campo da renda aparece");
+    certo((await p.texto("#v-inicio .onb")).includes("Quanto você recebe por mês (opcional)"), "rótulo do campo");
+    await p.digitar("#onbRenda", "3.000,50");
+    await p.print("2.3-onb-renda-360");
+    await p.tamanho(320, 700); await p.espera(150); await p.print("2.3-onb-renda-320");
+    await p.tamanho(1280, 900); await p.espera(150); await p.print("2.3-onb-renda-pc");
+    igual(await p.avaliar(() => document.documentElement.scrollWidth <= window.innerWidth), true, "nada estoura a largura no PC");
+    await p.tamanho(320, 700); await p.espera(150);
+    igual(await p.avaliar(() => document.documentElement.scrollWidth <= window.innerWidth), true, "nada estoura a largura em 320 px");
+    await p.tamanho(360, 780);
+    await p.clicar('[data-act="onb-next"]'); await p.clicar('[data-act="onb-fim"]');
+    const s = await guardado(p);
+    igual(s.renda, 3000.5, "renda com vírgula lida como 3000,5");
+    certo(/^[0-9]{4}-[0-9]{2}$/.test(s.rendaDesde), "rendaDesde é o mês atual: " + s.rendaDesde);
+    const lim = s.limitesPadrao, ids = s.caixinhas.map((c) => c.id), tot = ids.reduce((a, id) => a + lim[id], 0);
+    igual(tot, 1000, "os limites digitados continuam em limitesPadrao");
+    igual(canon(s.fatias), canon(await p.avaliar(() => window.__cx.sugestaoRenda().fatias)), "fatias pela regra da sugestão");
+    igual(s.fatias[ids[0]], 60, "primeira fatia: 600 de 1000");
+    igual(await p.avaliar(() => window.__cx.modoRenda(new Date().toISOString().slice(0, 7))), true, "o modo está ligado");
+  },
+  "2.3: apresentação sem renda fica como antes": async (p) => {
+    for (const renda of [null, "", "0", "abc"]) {
+      await p.avaliar(() => { localStorage.clear(); }); await p.recarregar();
+      await p.clicar('[data-act="onb-next"]');
+      await p.digitar('[data-onb="1"][data-i="0"][data-f="limite"]', "500");
+      if (renda !== null) await p.digitar("#onbRenda", renda);
+      await p.clicar('[data-act="onb-next"]'); await p.clicar('[data-act="onb-fim"]');
+      const s = await guardado(p);
+      igual(s.renda === undefined && s.rendaDesde === undefined && s.fatias === undefined, true, "sem renda nada novo é gravado (renda=" + renda + ")");
+      igual(s.limitesPadrao[s.caixinhas[0].id], 500, "os limites são gravados como antes");
+    }
+    // reabrir a apresentação não mostra o campo e não liga nada
+    await p.clicar('[data-act="onb-skip"]').catch(() => {});
+    await p.avaliar(() => { window.location.hash = "#guia"; }); await p.espera(150);
+    await p.clicar('#v-guia [data-act="onb-replay"]'); await p.clicar('[data-act="onb-next"]');
+    igual(await p.avaliar(() => !!document.querySelector("#onbRenda")), false, "reabrir não mostra o campo");
+    await p.clicar('[data-act="onb-next"]'); await p.clicar('[data-act="onb-fim"]');
+    igual((await guardado(p)).renda, undefined, "reabrir não liga o modo");
+  },
+});
 const srv = await servir();
 const base = `http://127.0.0.1:${srv.address().port}`;
 let cr;
