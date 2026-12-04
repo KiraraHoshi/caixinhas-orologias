@@ -634,14 +634,25 @@ a.guia-card{color:var(--fg);text-decoration:none}
 .n-linha .desc{font-weight:500}
 .n-linha small{color:var(--muted);font-size:.76rem}
 .n-linha .num{flex:none;font-weight:600}
-/* 2.2: Início com setas de mês, "na conta" e as contas do mês */
+/* 2.2: Início com setas de mês; 2.3: o "na conta" e as contas do mês ficam no Mês */
 .n-arco-topo .icon.sm{flex:none}
 .n-arco-topo .n-hoje{position:absolute;left:0;top:0}
-#inNaConta{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 4px;margin:0;font-size:.84rem;color:var(--muted);text-align:center}
-#inNaConta[hidden]{display:none}
-#inNaConta b{color:var(--fg);font-weight:600}
-#inNaConta .qm{margin-left:2px}
-#inContas .vhead{align-items:center;flex-wrap:nowrap}
+#mesNaConta{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;margin:0;font-size:.84rem;color:var(--muted)}
+#mesNaConta b{color:var(--fg);font-weight:600}
+#mesNaConta .qm{margin-left:2px}
+#mesContas .vhead{align-items:center;flex-wrap:nowrap}
+#mesContas:focus{outline:none}
+/* 2.3: a linha curta das próximas contas no Início (tocar leva às contas do Mês) */
+.n-prox{flex-direction:row;align-items:center;gap:10px;width:100%;text-align:left;color:var(--fg);padding:12px 16px;transition:transform .12s ease-out}
+.n-prox:active{transform:scale(.99)}
+.n-prox-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.n-prox-t{font-size:.8rem;font-weight:500;color:var(--muted)}
+.n-prox-l{display:flex;min-width:0;font-size:.9rem}
+.n-prox-l .desc{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.n-prox-l .num{flex:none;white-space:nowrap}
+.n-prox-c{font-size:.8rem;font-weight:600;color:var(--gold)}
+.n-prox .go{flex:none;color:var(--gold);font-size:1.4rem;line-height:1}
+@media (prefers-reduced-motion:reduce){.n-prox{transition:none}}
 .n-cont{margin-left:auto;font-size:.8rem;color:var(--muted);white-space:nowrap}
 .n-conta{display:flex;align-items:center;gap:10px;width:100%;min-width:0;padding:10px 12px;border-radius:14px;text-align:left;color:var(--fg);font-size:.9rem;background:color-mix(in srgb,var(--fg) 5%,transparent);border:1px solid var(--glass-line)}
 .n-conta:active{transform:scale(.99)}
@@ -1021,7 +1032,7 @@ details.n-quit{box-shadow:none}
     <div class="n-arco" id="inResumo"></div>
     <div class="n-vidro n-arrumar" id="inArrumar" hidden></div><!-- 2.2: arrumar o que veio da 2.1 (só muda dados quando a pessoa toca) -->
     <div class="n-cxs" id="inCx"></div>
-    <div class="n-vidro" id="inContas" hidden></div><!-- 2.2: contas do mês (a fatura de cada cartão e os fixos à vista) -->
+    <button class="n-vidro n-prox" id="inProx" type="button" data-go="mes" data-focus="mesContas" hidden></button><!-- 2.3: as próximas contas a pagar; a lista inteira fica no Mês -->
     <a class="n-vidro n-ritmo" id="inRitmo" href="#graficos"></a>
     <div class="n-vidro" id="inMetas"></div>
     <div class="n-vidro" id="inUltimos" hidden></div>
@@ -1095,7 +1106,7 @@ details.n-quit{box-shadow:none}
       <summary>Gastos que se repetem todo mês</summary>
       <div class="inner">
         <p>Aluguel, internet, mensalidades: cadastre em <b>Mês → Gastos fixos (todo mês)</b>. O app lança sozinho a cada mês, no dia que você escolher, e a caixinha do gasto já fica com o valor reservado desde o dia 1. Por isso uma caixinha só de contas fixas aparece como “reservado para contas”, e não como estouro.</p>
-        <p>No <b>Início</b>, em <b>Contas do mês</b>, cada gasto fixo à vista aparece com a data de vencer. Toque nele para marcar que pagou.</p>
+        <p>No <b>Mês</b>, em <b>Contas do mês</b>, cada gasto fixo à vista aparece com a data de vencer. Toque nele para marcar que pagou.</p>
         <p class="hint">Fixo pago no crédito não aparece sozinho em Contas do mês: ele vai na fatura. Se você apagar o lançamento de um mês, ele não volta naquele mês. Para parar de vez, remova o gasto fixo.</p>
       </div>
     </details>
@@ -1124,7 +1135,7 @@ details.n-quit{box-shadow:none}
     <details>
       <summary>Contas do mês e “na conta”</summary>
       <div class="inner">
-        <p>No <b>Início</b>, <b>Contas do mês</b> junta a fatura de cada cartão que vence no mês e os gastos fixos à vista. Toque numa conta a pagar para marcar que pagou hoje; tocando numa conta paga você muda a data, desfaz ou (na fatura) informa o valor pago.</p>
+        <p>No <b>Mês</b>, <b>Contas do mês</b> junta a fatura de cada cartão que vence no mês e os gastos fixos à vista. Toque numa conta a pagar para marcar que pagou hoje; tocando numa conta paga você muda a data, desfaz ou (na fatura) informa o valor pago.</p>
         <p>Conta que venceu sem marca vale como <b>considerada paga</b>, e o app avisa no topo do cartão. Toque nela para confirmar que pagou ou dizer que ainda não pagou (fica <b>atrasada</b>).</p>
         <p><b>Pagar não muda o plano:</b> o valor já pesava nas caixinhas desde o início. O pagamento só muda o <b>na conta</b>, que é o dinheiro que deve estar no banco agora: o ponto de partida mais as entradas, menos os gastos à vista e as contas pagas, mais o que outras pessoas já te devolveram. “Depois das contas” desconta também o que ainda falta pagar.</p>
         <p class="hint">O saldo passa sozinho de um mês para o outro. Informe o saldo do banco uma vez e, daí em diante, cada mês continua de onde o anterior parou. Se não bater, informe o saldo inicial do mês em <b>Mês → Conferir com o saldo real</b>. Use as setas ‹ › do Início para ver outros meses, e toque numa caixinha para ver o que pesou nela e mudar o limite só daquele mês.</p>
@@ -1211,6 +1222,7 @@ details.n-quit{box-shadow:none}
     <div class="n-2col">
     <div class="n-coluna">
     <div id="mesResumo"></div>
+    <div class="n-vidro" id="mesContas" tabindex="-1" hidden></div><!-- 2.2: contas do mês (a fatura de cada cartão e os fixos à vista); no Mês desde a 2.3 -->
     <div class="boxes" id="mesBoxes"></div>
     <p class="hint" style="margin:-6px 0 0"><button class="link" type="button" data-go="ajustes/caixinhas" data-focus="cxn-0">Editar caixinhas: criar, remover, reordenar</button></p>
     </div>
@@ -2520,7 +2532,7 @@ function renderMes(){
   $('mesLabel').textContent = monthLabel(k);
   const exN = Object.values(S.meses).reduce((a,m)=>a+(m.gastos||[]).filter(g=>g.ex).length,0) + S.compras.filter(c=>c.ex).length + S.metas.filter(m=>m.ex).length;
   $('exBanner').innerHTML = backupBanner(exN) + (exN ? `<div class="banner"><span>Você está vendo dados de exemplo (marcados com “exemplo”).</span><button class="ghost" type="button" data-act="ex-clear">Apagar exemplos</button></div>` : '');
-  const porDia = dl > 0 ? R.sobra / dl : 0, cur = thisMonth(), ent = totalEntradas(k);
+  const porDia = dl > 0 ? R.sobra / dl : 0, cur = thisMonth(), ent = totalEntradas(k), nc = naConta(k);
   // fita: o arco do Início deitado (um pedaço por caixinha, o que passou do limite em vermelho) e o marcador de hoje no mês atual
   const escala = Math.max(R.limite, R.gasto), pedacos = [];
   S.caixinhas.forEach(c => { const p = R.por[c.id]; if (!(p.gasto > 0) || !(escala > 0)) return; const dentro = Math.min(p.gasto, Math.max(0, p.limite));
@@ -2529,6 +2541,7 @@ function renderMes(){
   $('mesResumo').innerHTML = `<div class="n-vidro n-resumo">
       <div class="n-resumo-topo"><span class="n-rot">Sobra do mês</span>${qm('sobra')}</div>
       <span class="big num ${R.sobra < 0 ? 'neg' : ''}" data-conta="${R.sobra}">${fmt(R.sobra)}</span>
+      <p id="mesNaConta"${nc ? '' : ' hidden'}>${nc ? `<span>na conta ≈ <b class="num">${fmt(nc.agora)}</b>${Math.abs(nc.depois - nc.agora) >= 0.005 ? ` · depois das contas ≈ <b class="num">${fmt(nc.depois)}</b>` : ''}</span>${qm('naconta')}` : ''}</p>
       <div class="n-chips">${dl > 0 ? (R.sobra < 0 ? `<span class="n-chip over">${fmt(-R.sobra)} acima do limite</span>` : `<span class="n-chip ok"><b class="num">${fmt(Math.max(0, porDia))}</b>&nbsp;por dia</span>`) + `<span class="n-chip">${k > cur ? 'mês ainda não começou' : dl === 1 ? 'último dia do mês' : 'faltam ' + dl + ' dias'}</span>` : `<span class="n-chip">mês encerrado</span>`}</div>
       ${fita(pedacos, k === cur ? new Date().getDate() / daysInMonth(k) : null)}
       <p class="n-fatos">gasto <b class="num">${fmt(R.gasto)}</b> de <b class="num">${fmt(R.limite)}</b>${ent ? ` · entrou <b class="num">${fmt(ent)}</b>` : ''}</p>
@@ -2556,6 +2569,7 @@ function renderMes(){
   previewGasto(); renderApagar();
 
   renderLista(k);
+  renderContas(k);
 
   // remanejar + limites
   const opts = S.caixinhas.map(c => `<option value="${esc(c.id)}">${esc(c.nome)} (sobra ${fmt(R.por[c.id].sobra)})</option>`).join('');
@@ -4024,7 +4038,7 @@ async function lembLigar(liga){
 function renderLembretes(){
   if (NATIVO && PLUG.Notif) {
     const c = lembCfg(), horas = Array.from({ length: 17 }, (_, i) => i + 6);
-    $('lembBox').innerHTML = `<p class="hint">O cartão <b>Contas do mês</b> do Início lista as faturas e os gastos fixos do mês, e diz “vence em 2 dias” para o que vence nos próximos 7 dias. Se quiser, o celular também avisa por notificação.</p>
+    $('lembBox').innerHTML = `<p class="hint">O cartão <b>Contas do mês</b> do Mês lista as faturas e os gastos fixos do mês, e diz “vence em 2 dias” para o que vence nos próximos 7 dias. Se quiser, o celular também avisa por notificação.</p>
       <label class="check"><input type="checkbox" id="lembLigar"${c.ligado ? ' checked' : ''}> Avisar por notificação</label>
       <div class="row tight"><label>Quando<select id="lembAntes"><option value="0">No dia</option><option value="1">1 dia antes</option><option value="3">3 dias antes</option></select></label>
       <label>Hora<select id="lembHora">${horas.map(h => `<option value="${h}">${h}h</option>`).join('')}</select></label></div>
@@ -4032,7 +4046,7 @@ function renderLembretes(){
     $('lembAntes').value = String(c.antes); $('lembHora').value = String(c.hora);
     return;
   }
-  $('lembBox').innerHTML = '<p class="hint">O cartão <b>Contas do mês</b> do Início lista as faturas e os gastos fixos do mês, e diz “vence em 2 dias” para o que vence nos próximos 7 dias.</p><p class="hint">A notificação no celular existe no app Android do Orolon Caixinhas.</p>';
+  $('lembBox').innerHTML = '<p class="hint">O cartão <b>Contas do mês</b> do Mês lista as faturas e os gastos fixos do mês, e diz “vence em 2 dias” para o que vence nos próximos 7 dias.</p><p class="hint">A notificação no celular existe no app Android do Orolon Caixinhas.</p>';
 }
 function renderAjustes(){
   renderLembretes();
@@ -4252,7 +4266,7 @@ document.addEventListener('click', e => {
       marcarConta(k, id, { pago: today() }); atualizarContas(id); toast('Marcada como paga hoje');
       break;
     }
-    case 'ini-ok': avisoContasOk(); renderInicio(); break;
+    case 'ini-ok': avisoContasOk(); renderMes(); renderInicio(); break;
     /* 2.2: Arrumar para a 2.2. Cada ação muda só o que a pessoa tocou e nada some: a compra ganha a caixinha;
        o gasto vira compra com os mesmos dados; o fixo vira assinatura (o que ele já lançou fica). */
     case 'cx-escolher': case 'cx-todas': {
@@ -4298,11 +4312,12 @@ document.addEventListener('click', e => {
     case 'fixo-para-ass': abrirFolha({ credito: true, assinatura: true, caixinha: $('xCx').value, valor: $('xValor').value.trim(), desc: $('xDesc').value.trim() }); break;
     case 'ini-conferir': {
       const c = contasNovasConsideradas()[0]; if (!c) break;
-      const kc = monthOf(c.vence); if (kc !== UI.mes) { irMes(kc); fecharAjudasInicio(); renderMes(); }
-      UI.destaque = kc + '|' + c.id; renderInicio();
-      const el = $('inContas').querySelector('.n-destaque');
+      const kc = monthOf(c.vence); if (kc !== UI.mes) { irMes(kc); fecharAjudasInicio(); }
+      UI.destaque = kc + '|' + c.id; renderMes(); renderInicio();
+      if (abaAtual() !== 'mes') go('mes');
+      const el = $('mesContas').querySelector('.n-destaque');
       if (el) { el.scrollIntoView({ block: 'center', behavior: movLigado() ? 'smooth' : 'instant' }); el.focus({ preventScroll: true }); }
-      setTimeout(() => { UI.destaque = null; document.querySelectorAll('#inContas .n-destaque').forEach(x => x.classList.remove('n-destaque')); }, 2600);
+      setTimeout(() => { UI.destaque = null; document.querySelectorAll('#mesContas .n-destaque').forEach(x => x.classList.remove('n-destaque')); }, 2600);
       break;
     }
     case 'pag-fechar': fecharPagamento(); break;
@@ -4596,10 +4611,10 @@ function fecharPagamento(peloVoltar){
   Pag.hist = false; Pag.c = null;
   try { if (Pag.antes && document.contains(Pag.antes)) Pag.antes.focus({ preventScroll: true }); } catch (err) {}
 }
-/* depois de mudar uma conta: o Início, o Mês (o "na conta" e o Conferir) e o foco volta para a mesma conta */
+/* depois de mudar uma conta: o Início (as próximas contas), o Mês (as contas, o "na conta" e o Conferir) e o foco volta para a mesma conta */
 function atualizarContas(id){
   renderInicio(); renderMes(); renderCartao();
-  const el = id ? [...document.querySelectorAll(abaAtual() === 'cartao' ? '#cartFaturas [data-id]' : '#inContas [data-id]')].find(x => x.dataset.id === id) : null;
+  const el = id ? [...document.querySelectorAll(abaAtual() === 'cartao' ? '#cartFaturas [data-id]' : '#mesContas [data-id]')].find(x => x.dataset.id === id) : null;
   if (el && !algumaFolha()) el.focus({ preventScroll: true });
 }
 $('fPag').addEventListener('submit', e => {
@@ -5379,8 +5394,8 @@ document.addEventListener('click', e => {
    ATENÇÃO: a condição abaixo repete as duas media queries do CSS que põem .n-cols em grade ("@media (min-width:900px)" e a do
    celular deitado, "(min-width:600px) and (max-width:899px) and (max-height:500px)"). Mudou uma, mude a outra. */
 const MQ_COLS = window.matchMedia ? window.matchMedia('(min-width:900px), (min-width:600px) and (max-height:500px)') : null;
-const COLUNAS = { esq: ['inResumo', 'inRitmo', 'inMetas', 'atalhos'], dir: ['inArrumar', 'inCx', 'inContas', 'inUltimos'] };
-const ORDEM_CEL = ['inResumo', 'inArrumar', 'inCx', 'inContas', 'inRitmo', 'inMetas', 'inUltimos', 'atalhos'];
+const COLUNAS = { esq: ['inResumo', 'inRitmo', 'inMetas', 'atalhos'], dir: ['inArrumar', 'inCx', 'inProx', 'inUltimos'] };
+const ORDEM_CEL = ['inResumo', 'inArrumar', 'inCx', 'inProx', 'inRitmo', 'inMetas', 'inUltimos', 'atalhos'];
 function arrumarColunas(){
   const raiz = $('inCols'), peca = id => id === 'atalhos' ? raiz.querySelector('.atalhos') : $(id), foco = document.activeElement;
   const col = { esq: raiz.querySelector('[data-col="esq"]'), dir: raiz.querySelector('[data-col="dir"]') };
@@ -5484,7 +5499,6 @@ function montarInicio(k, R, dl, ent, plano){
       <div class="n-arco-c"><span class="num" id="inSobra"></span>
         <p class="dia"><span data-d="rot">sobram</span><span data-d="pordia"> · <b class="num" id="inDia"></b> por dia</span></p></div>
     </div>
-    <p id="inNaConta" hidden><span id="inNaTxt"></span>${qm('naconta')}</p>
     <div class="n-chips"><span class="n-chip" id="chipRitmo"></span><span class="n-chip" id="chipDias">${k > cur ? 'mês ainda não começou' : k < cur ? 'mês encerrado' : dl === 1 ? 'último dia do mês' : 'faltam ' + dl + ' dias'}</span></div>
     <p class="n-fatos">gasto <b class="num" data-d="gasto"></b> de <b class="num">${fmt(R.limite)}</b>${ent ? ` · entrou <b class="num">${fmt(ent)}</b>` : ''}</p>${plano || ''}`;
   $('inCx').innerHTML = `<div class="n-sec"><h3>Caixinhas</h3><button class="link" type="button" data-go="mes">Ver o mês</button></div>
@@ -5648,7 +5662,7 @@ function ajudaNaConta(k){
     : 'Sem saldo informado: a conta começou do zero, só com as entradas lançadas. Informe o saldo inicial do mês na aba Mês para acertar.';
   return inicio + ' Soma as entradas e tira os gastos à vista e as contas pagas. “Depois das contas” já desconta o que ainda falta pagar.';
 }
-/* Contas do mês (a fatura de cada cartão e os fixos à vista): a lista do mês escolhido, o aviso das consideradas pagas e o que falta pagar */
+/* Contas do mês (a fatura de cada cartão e os fixos à vista), no Mês: a lista do mês escolhido, o aviso das consideradas pagas e o que falta pagar */
 function quandoConta(c){
   if (c.estado === 'paga') return 'paga em ' + ddmm(c.pagoEm) + (c.tipo === 'fatura' && c.valorPago < c.valor - 0.004 ? ' · faltou ' + fmt(r2(c.valor - c.valorPago)) : '');
   if (c.estado === 'considerada') return 'considerada paga em ' + ddmm(c.pagoEm);
@@ -5657,7 +5671,7 @@ function quandoConta(c){
   return n >= 0 && n <= 7 ? 'vence ' + quandoTxt(n) : 'vence dia ' + Number(c.vence.slice(8, 10));
 }
 function renderContas(k){
-  const cs = contasDoMes(k), novas = contasNovasConsideradas(), box = $('inContas');
+  const cs = contasDoMes(k), novas = contasNovasConsideradas(), box = $('mesContas');
   box.hidden = !cs.length && !novas.length;
   if (box.hidden) { UI.htmlContas = ''; UI.avisoChave = ''; return; }
   const feitas = cs.filter(c => c.estado === 'paga' || c.estado === 'considerada').length, falta = r2(cs.filter(c => c.estado === 'apagar' || c.estado === 'atrasada').reduce((a, c) => a + c.valor, 0));
@@ -5675,6 +5689,17 @@ function renderContas(k){
   const aviso = box.querySelector('.n-avisoc');
   if (aviso && UI.avisoChave !== avisoChave) anima(aviso, [{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' }); // o aviso entra uma vez; com "reduzir movimento" já aparece pronto
   UI.avisoChave = aviso ? avisoChave : '';
+}
+/* 2.3: a linha curta do Início: até duas contas a pagar do mês (as atrasadas também), pela data, e quantas há para conferir.
+   É um botão só, que abre o Mês nas contas do mês (data-go, data-focus). Sem nada a pagar nem a conferir, some. */
+function renderProx(k){
+  const box = $('inProx'), n = contasNovasConsideradas().length;
+  const cs = contasDoMes(k).filter(c => c.estado === 'apagar' || c.estado === 'atrasada').sort((a, b) => a.vence < b.vence ? -1 : a.vence > b.vence ? 1 : 0).slice(0, 2);
+  const html = !cs.length && !n ? '' : '<span class="n-prox-txt"><span class="n-prox-t">Próximas contas</span> '
+    + cs.map(c => `<span class="n-prox-l"><span class="desc">${esc(c.nome)}</span><span class="num">&nbsp;· dia ${Number(c.vence.slice(8, 10))} · ${fmt(c.valor)}</span></span> `).join('')
+    + (n ? `<span class="n-prox-c">${n} para conferir</span>` : '') + '</span><span class="go" aria-hidden="true">›</span>';
+  box.hidden = !html;
+  if (UI.htmlProx !== html) { UI.htmlProx = html; box.innerHTML = html; }
 }
 /* 2.2: "Arrumar para a 2.2", no Início (acima das caixinhas) e no Cartão. Só mostra: os seletores já vêm com uma sugestão,
    mas nada é gravado até a pessoa tocar no botão da linha. "Agora não" esconde o do Início até surgir pendência nova
@@ -5768,9 +5793,6 @@ function renderInicio(){
     L.el.classList.toggle('n-reserva', !!res); L.res.textContent = res || '';
     L.el.setAttribute('aria-label', res ? c.nome + ': ' + res : c.nome + ': sobra ' + fmt(R.por[c.id].sobra) + ' de ' + fmt(R.por[c.id].limite));
   });
-  const nc = naConta(k), nt = $('inNaTxt'), nbox = $('inNaConta');
-  nbox.hidden = !nc;
-  if (nc) nt.innerHTML = `na conta ≈ <b class="num">${fmt(nc.agora)}</b>` + (Math.abs(nc.depois - nc.agora) >= 0.005 ? ` · depois das contas ≈ <b class="num">${fmt(nc.depois)}</b>` : '');
   if (Vis.el.arco) Vis.el.arco.setAttribute('aria-label', (R.limite > 0 ? Math.round(R.gasto / R.limite * 100) : 0) + (R.renda !== null ? '% da renda do mês gasto, com ' : '% do limite do mês gasto, com ') + Math.round(diaPct) + '% do mês passado');
   if (!Vis.abriu) {
     // a abertura espera o Início estar à vista e haver dados; até lá, tudo aparece pronto
@@ -5796,7 +5818,8 @@ function renderInicio(){
     + (rt.limite > 0 ? '' : '<p class="hint">Defina os limites das caixinhas para ver o ritmo ideal.</p>');
   Graf.linha($('ritmoIni'), { serie: rt.acumulado, ideal: rt.ideal, total: rt.base, rotuloTotal: rt.base < rt.limite ? 'dia a dia' : 'limite', alto: 96, marca: ate ? (k === cur ? 'hoje · ' : 'total · ') + fmt0(rt.acumulado[ate - 1]) : '', vazio: 'Ainda sem gastos neste mês.',
     resumo: ate ? `Gasto do dia a dia acumulado de ${fmt(rt.acumulado[ate - 1])} até o dia ${ate}; no ritmo ideal seriam ${fmt(rt.ideal[ate - 1])}.` : 'Ritmo do mês ainda sem dias.' });
-  renderContas(k);
+  renderContas(k); // a lista do Mês se refaz também aqui: o aviso das consideradas segue o dia de hoje, como antes
+  renderProx(k);
   renderArrumar();
   const ms = S.metas.slice(0, 3);
   $('inMetas').innerHTML = `<div class="vhead"><h3>Metas</h3><button class="link" type="button" data-go="metas">${S.metas.length ? 'Ver todas' : 'Criar'}</button></div>` + (ms.length ? ms.map(m => {

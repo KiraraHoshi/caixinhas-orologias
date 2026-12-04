@@ -508,7 +508,7 @@ const TESTES = {
       return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(1000 - gs.reduce((a, g) => a + g.valor, 0)).replace(/\s/g, " ");
     });
     igual(await p.texto("#inSobra"), esperado, "sobra com os gastos fixos lançados");
-    certo((await p.texto("#inContas")).includes("Internet"), "o fixo continua nas contas do mês do Início");
+    certo((await p.texto("#mesContas")).includes("Internet"), "o fixo continua nas contas do mês (no Mês)");
     await p.aba("mes");
     certo((await p.texto("#mesLista")).includes("Internet"), "os lançamentos continuam no Mês");
     await p.aba("ajustes/aparencia");
@@ -1566,7 +1566,7 @@ const TESTES = {
     await fixarHoje(p, "2027-03-10"); // as datas do estado são relativas a "hoje": com o dia fixo o teste não depende do fim do mês
     await semearContas(p);
     await p.recarregar();
-    const t = await p.texto("#inContas");
+    const t = await p.texto("#mesContas");
     certo(t.includes("Contas do mês"), "o cartão Contas do mês não apareceu: " + t);
     certo(/Fatura Nubank.*vence amanhã.*R\$ 44,90/.test(t), "fatura de amanhã com o total do cartão: " + t);
     certo(/Internet.*vence em 3 dias.*R\$ 100,00/.test(t), "gasto fixo em 3 dias: " + t);
@@ -1575,12 +1575,13 @@ const TESTES = {
     certo(!t.includes("Academia"), "fixo apagado neste mês não entra: " + t);
     certo(/Seguro.*vence dia 20/.test(t) && !/Seguro.*vence em/.test(t), "o que vence depois de 7 dias mostra só o dia: " + t);
     certo(!t.includes("Fatura Vazio"), "cartão sem compras não tem fatura a pagar: " + t);
+    await p.aba("mes");
     await p.print("13-a-vencer");
   },
   "Sem nenhuma conta no mês, o cartão Contas do mês não aparece": async (p) => {
     await p.avaliar(() => { localStorage.setItem("caixinhas-orologia-v1", JSON.stringify({ onboarded: true, caixinhas: [{ id: "a", nome: "Tudo", cor: "#9C9BF5" }], limitesPadrao: { a: 100 } })); });
     await p.recarregar();
-    igual(await p.visivel("#inContas"), false, "cartão Contas do mês sem contas");
+    igual(await p.visivel("#mesContas"), false, "cartão Contas do mês sem contas");
   },
   "Ajustes abre numa lista de partes e mostra uma por vez": async (p) => {
     await comExemplo(p); await p.aba("ajustes");
@@ -2248,26 +2249,26 @@ const TESTES = {
   },
   "PC: Início em duas colunas, sem passar da largura": async (p) => {
     await comExemplo(p);
-    // no celular a ordem continua a de uma coluna: arco, caixinhas, contas do mês, ritmo, metas, últimos gastos, atalhos
-    const tops = () => p.avaliar(() => Object.fromEntries(["inResumo", "inCx", "inContas", "inRitmo", "inMetas", "inUltimos"].map((id) => [id, Math.round(document.getElementById(id).getBoundingClientRect().top)]).concat([["atalhos", Math.round(document.querySelector("#v-inicio .atalhos").getBoundingClientRect().top)]])));
+    // no celular a ordem continua a de uma coluna: arco, caixinhas, próximas contas, ritmo, metas, últimos gastos, atalhos
+    const tops = () => p.avaliar(() => Object.fromEntries(["inResumo", "inCx", "inProx", "inRitmo", "inMetas", "inUltimos"].map((id) => [id, Math.round(document.getElementById(id).getBoundingClientRect().top)]).concat([["atalhos", Math.round(document.querySelector("#v-inicio .atalhos").getBoundingClientRect().top)]])));
     const t360 = await tops();
-    certo(t360.inContas > 0, "com o exemplo (tem fatura) as contas do mês aparecem: " + JSON.stringify(t360));
-    certo(t360.inResumo < t360.inCx && t360.inCx < t360.inContas && t360.inContas < t360.inRitmo && t360.inRitmo < t360.inMetas && t360.inMetas < t360.inUltimos && t360.inUltimos < t360.atalhos, "ordem do Início no celular: " + JSON.stringify(t360));
+    certo(t360.inProx > 0, "com o exemplo (tem fatura) a linha das próximas contas aparece: " + JSON.stringify(t360));
+    certo(t360.inResumo < t360.inCx && t360.inCx < t360.inProx && t360.inProx < t360.inRitmo && t360.inRitmo < t360.inMetas && t360.inMetas < t360.inUltimos && t360.inUltimos < t360.atalhos, "ordem do Início no celular: " + JSON.stringify(t360));
     // a ordem de leitura (Tab, TalkBack) é a mesma que se vê: no celular, uma coluna; no PC, a coluna da esquerda e depois a da direita
     const ordemHTML = () => p.avaliar(() => {
-      const els = ["inResumo", "inCx", "inContas", "inRitmo", "inMetas", "inUltimos"].map((id) => document.getElementById(id)).concat([document.querySelector("#v-inicio .atalhos")]);
+      const els = ["inResumo", "inCx", "inProx", "inRitmo", "inMetas", "inUltimos"].map((id) => document.getElementById(id)).concat([document.querySelector("#v-inicio .atalhos")]);
       return els.slice().sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)).map((e) => e.id || "atalhos").join(",");
     });
-    igual(await ordemHTML(), "inResumo,inCx,inContas,inRitmo,inMetas,inUltimos,atalhos", "ordem de leitura do Início no celular");
+    igual(await ordemHTML(), "inResumo,inCx,inProx,inRitmo,inMetas,inUltimos,atalhos", "ordem de leitura do Início no celular");
     await p.tamanho(1280, 800); await p.recarregar();
-    igual(await ordemHTML(), "inResumo,inRitmo,inMetas,atalhos,inCx,inContas,inUltimos", "ordem de leitura do Início no PC (esquerda, depois direita)");
+    igual(await ordemHTML(), "inResumo,inRitmo,inMetas,atalhos,inCx,inProx,inUltimos", "ordem de leitura do Início no PC (esquerda, depois direita)");
     certo(await p.avaliar(() => !!document.querySelector("#v-inicio .n-cols")), "o Início devia ter o contêiner de colunas .n-cols");
     const r = await p.avaliar(() => { const a = document.querySelector("#arco").getBoundingClientRect(), c = document.querySelector("#inCx").getBoundingClientRect(); return { aL: a.left, aT: a.top, cL: c.left, cT: c.top }; });
     certo(r.cL - r.aL > 200, "o arco e as caixinhas deviam ficar lado a lado: " + JSON.stringify(r));
     certo(Math.abs(r.aT - r.cT) < 80, "o arco e as caixinhas deviam começar na mesma altura: " + JSON.stringify(r));
-    // coluna esquerda: arco, ritmo, metas; direita: caixinhas, contas do mês, últimos gastos (os Últimos 6 meses ficam só nos Gráficos)
-    const col = await p.avaliar(() => Object.fromEntries(["inResumo", "inRitmo", "inMetas", "inCx", "inContas", "inUltimos"].map((id) => { const e = document.getElementById(id); return [id, e ? e.parentElement.dataset.col || "" : "falta"]; })));
-    igual(JSON.stringify(col), JSON.stringify({ inResumo: "esq", inRitmo: "esq", inMetas: "esq", inCx: "dir", inContas: "dir", inUltimos: "dir" }), "colunas do Início");
+    // coluna esquerda: arco, ritmo, metas; direita: caixinhas, próximas contas, últimos gastos (os Últimos 6 meses ficam só nos Gráficos)
+    const col = await p.avaliar(() => Object.fromEntries(["inResumo", "inRitmo", "inMetas", "inCx", "inProx", "inUltimos"].map((id) => { const e = document.getElementById(id); return [id, e ? e.parentElement.dataset.col || "" : "falta"]; })));
+    igual(JSON.stringify(col), JSON.stringify({ inResumo: "esq", inRitmo: "esq", inMetas: "esq", inCx: "dir", inProx: "dir", inUltimos: "dir" }), "colunas do Início");
     // no PC as caixinhas ficam em grade, sem rolar de lado
     const g = await p.avaliar(() => { const b = [...document.querySelectorAll("#inCx .n-bloco")].map((x) => x.getBoundingClientRect()); const f = document.querySelector("#inCx .n-blocos"); return { linhas: new Set(b.map((x) => Math.round(x.top))).size, rola: f.scrollWidth > f.clientWidth + 1 }; });
     certo(g.linhas >= 2 && !g.rola, "as caixinhas deviam ficar em grade no PC: " + JSON.stringify(g));
@@ -4076,24 +4077,25 @@ Object.assign(TESTES, {
 /* 2.2 (tarefa 6): Início novo (contas do mês, na conta, setas de mês, ritmo do dia a dia) e a folha de pagamento */
 const F6 = (extra = {}) => FIXO22(Object.assign({ dia: 8, desde: "2027-03" }, extra));
 const CONTAS6 = (extra = {}) => baseContas(Object.assign({ fixos: [F6()], compras: [COMPRA22({ caixinha: "a", partes: undefined })] }, extra));
-const linhaConta = (p, id) => p.avaliar((id) => { const e = document.querySelector('#inContas [data-id="' + id + '"]'); return e ? e.textContent.replace(/\s+/g, " ").trim() : null; }, id);
+const linhaConta = (p, id) => p.avaliar((id) => { const e = document.querySelector('#mesContas [data-id="' + id + '"]'); return e ? e.textContent.replace(/\s+/g, " ").trim() : null; }, id);
 Object.assign(TESTES, {
   "2.2: Início com contas do mês num cartão só": async (p) => {
     await fixarHoje(p, "2027-03-06");
     await comPessoas(p, CONTAS6());
     await p.aba("inicio");
     igual(await p.avaliar(() => !!document.querySelector("#inVencer") || !!document.querySelector("#inFatura")), false, "o A vencer e a Fatura saíram do Início");
-    const t = await p.texto("#inContas");
+    const t = await p.texto("#mesContas");
     certo(t.includes("Contas do mês") && t.includes("Fatura Nubank") && t.includes("Aluguel"), "a fatura e os fixos na mesma lista: " + t);
     certo(t.includes("0 de 2 pagas"), "contagem: " + t);
     certo((await linhaConta(p, "f:f1")).includes("vence em 2 dias"), "vence em 2 dias: " + await linhaConta(p, "f:f1"));
     certo((await linhaConta(p, "c:k1")).includes("vence em 4 dias") && (await linhaConta(p, "c:k1")).includes("R$ 100,00"), "a fatura: " + await linhaConta(p, "c:k1"));
     certo(t.includes("falta pagar R$ 1.100,00"), "o que falta pagar: " + t);
-    await p.clicar('#inContas [data-id="f:f1"]');
+    await p.aba("mes");
+    await p.clicar('#mesContas [data-id="f:f1"]');
     certo((await linhaConta(p, "f:f1")).includes("paga em 06/03"), "tocar em a pagar marca paga hoje: " + await linhaConta(p, "f:f1"));
     igual(await p.avaliar(() => !!document.querySelector("#folhaPag") && !document.querySelector("#folhaPag").hidden), false, "marcar não abre a folha");
     igual((await guardado(p)).meses["2027-03"].contas["f:f1"].pago, "2027-03-06", "gravado com a data de hoje");
-    const t2 = await p.texto("#inContas");
+    const t2 = await p.texto("#mesContas");
     certo(t2.includes("1 de 2 pagas") && t2.includes("falta pagar R$ 100,00"), "depois de pagar: " + t2);
   },
   "2.2: ritmo ignora os fixos": async (p) => {
@@ -4140,7 +4142,7 @@ Object.assign(TESTES, {
     await p.aba("inicio"); await p.aba("mes"); await p.aba("inicio");
     await p.espera(3800);
     igual(await p.avaliar(() => document.querySelector('#inCx .n-bloco[data-cx="a"] .n-fita i').style.width), "25%", "a barrinha chega ao uso real (1000 de 4000)");
-    igual(await p.avaliar(() => getComputedStyle(document.querySelector("#inContas .n-avisoc")).opacity), "1", "o aviso termina visível");
+    igual(await p.avaliar(() => getComputedStyle(document.querySelector("#mesContas .n-avisoc")).opacity), "1", "o aviso termina visível");
     igual(await animando(p), 0, "nenhuma animação sobra");
   } },
   "2.2: caixinha estourada por fixos continua avisando": async (p) => {
@@ -4170,25 +4172,25 @@ Object.assign(TESTES, {
     igual((await p.texto("#inResumo .n-mes")).toLowerCase(), "abril", "seta para frente");
     certo((await p.texto("#chipDias")).includes("ainda não começou"), "mês futuro: " + await p.texto("#chipDias"));
     await p.aba("mes"); igual(await p.texto("#mesLabel"), "Abril de 2027", "o Mês acompanha");
-    // as contas do Início são as do mês escolhido (abril: só o Aluguel e a fatura da 2ª parcela)
+    // as contas do mês (agora no Mês) são as do mês escolhido no Início (abril: só o Aluguel e a fatura da 2ª parcela)
     await p.aba("inicio");
-    const t = await p.texto("#inContas");
+    const t = await p.texto("#mesContas");
     certo(t.includes("Aluguel") && t.includes("Fatura Nubank") && t.includes("vence dia 8"), "contas de abril: " + t);
   },
   "2.2: aviso de consideradas aparece uma vez": async (p) => {
     await fixarHoje(p, "2027-03-06");
     await comPessoas(p, baseContas({ fixos: [FIXO22()], compras: [] })); // Aluguel dia 5 desde janeiro: fevereiro e março já viraram considerada
-    await p.aba("inicio");
-    const av = () => p.texto("#inContas .n-avisoc");
+    await p.aba("mes");
+    const av = () => p.texto("#mesContas .n-avisoc");
     certo((await av() || "").includes("2 contas venceram e foram consideradas pagas"), "o aviso: " + await av());
-    await p.clicar('#inContas [data-act="ini-ok"]');
-    igual(await p.avaliar(() => !!document.querySelector("#inContas .n-avisoc")), false, "o Ok tira o aviso");
+    await p.clicar('#mesContas [data-act="ini-ok"]');
+    igual(await p.avaliar(() => !!document.querySelector("#mesContas .n-avisoc")), false, "o Ok tira o aviso");
     igual((await guardado(p)).avisoContas, "2027-03-06", "e grava o dia");
-    await p.recarregar(); await p.aba("inicio");
-    igual(await p.avaliar(() => !!document.querySelector("#inContas .n-avisoc")), false, "recarregar não traz de volta");
+    await p.recarregar(); await p.aba("mes");
+    igual(await p.avaliar(() => !!document.querySelector("#mesContas .n-avisoc")), false, "recarregar não traz de volta");
     // uma conta nova que vence depois do Ok traz o aviso de novo, só com ela
     await fixarHoje(p, "2027-04-06");
-    await p.aba("inicio");
+    await p.aba("mes");
     certo((await av() || "").includes("1 conta venceu e foi considerada paga"), "aviso da conta nova: " + await av());
   },
   "2.2: Conferir leva à primeira conta do aviso": async (p) => {
@@ -4196,11 +4198,54 @@ Object.assign(TESTES, {
     await comPessoas(p, baseContas({ fixos: [FIXO22({ desde: "2027-03", dia: 31 })], compras: [], avisoContas: "2027-03-30" })); // Aluguel de março (dia 31) é a conta do aviso
     await p.aba("inicio");
     certo((await p.texto("#inResumo .n-mes")).toLowerCase() === "abril", "o Início abre em abril");
-    await p.clicar('#inContas [data-act="ini-conferir"]');
+    await p.aba("mes");
+    await p.clicar('#mesContas [data-act="ini-conferir"]');
     igual((await p.texto("#inResumo .n-mes")).toLowerCase(), "março", "Conferir vai ao mês da conta");
-    const marcada = await p.avaliar(() => { const e = document.querySelector('#inContas [data-id="f:f1"]'); return !!e && e.classList.contains("n-destaque"); });
+    igual(await p.texto("#mesLabel"), "Março de 2027", "o Mês mostra o mês da conta");
+    igual(await p.abaAtual(), "mes", "continua no Mês");
+    const marcada = await p.avaliar(() => { const e = document.querySelector('#mesContas [data-id="f:f1"]'); return !!e && e.classList.contains("n-destaque"); });
     igual(marcada, true, "a conta fica em destaque");
     certo((await linhaConta(p, "f:f1")).includes("considerada paga em 31/03"), "a conta: " + await linhaConta(p, "f:f1"));
+  },
+  "2.3: Início mostra as próximas contas": async (p) => {
+    await fixarHoje(p, "2027-03-06");
+    await comPessoas(p, CONTAS6({ fixos: [F6(), FIXO22({ id: "f2", desc: "Seguro", dia: 20, desde: "2027-03", valor: 70 })] }));
+    await p.aba("inicio");
+    certo(await p.visivel("#inProx"), "a linha das próximas contas aparece");
+    const t = await p.texto("#inProx");
+    certo(t.includes("Aluguel · dia 8 · R$ 1.000,00") && t.includes("Fatura Nubank · dia 10 · R$ 100,00"), "o fixo e a fatura: " + t);
+    certo(t.indexOf("Aluguel") < t.indexOf("Fatura Nubank"), "pela data: " + t);
+    certo(!t.includes("Seguro"), "só as duas primeiras: " + t);
+    certo(!t.includes("para conferir"), "nada para conferir: " + t);
+    igual(await p.avaliar(() => { const b = document.getElementById("inProx"); return b.tagName + "|" + b.dataset.go; }), "BUTTON|mes", "é um botão que leva ao Mês");
+    await p.print("2-3-inicio-proximas");
+    await p.clicar("#inProx"); await p.espera(300);
+    igual(await p.avaliar(() => location.hash), "#mes", "tocar abre o Mês");
+    certo(await p.visivel("#mesContas"), "as contas do mês aparecem no Mês");
+    const vista = await p.avaliar(() => { const r = document.getElementById("mesContas").getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; });
+    igual(vista, true, "a tela rola até as contas do mês");
+    // pagar no Mês atualiza a linha do Início
+    await p.clicar('#mesContas [data-id="f:f1"]');
+    await p.aba("inicio");
+    const t2 = await p.texto("#inProx");
+    certo(!t2.includes("Aluguel") && t2.includes("Fatura Nubank") && t2.includes("Seguro · dia 20 · R$ 70,00"), "depois de pagar o Aluguel: " + t2);
+    // contas consideradas pagas novas: "N para conferir"
+    await comPessoas(p, baseContas({ fixos: [FIXO22()], compras: [] })); // Aluguel dia 5 desde janeiro: fevereiro e março consideradas
+    await p.aba("inicio");
+    certo(await p.visivel("#inProx"), "só com contas para conferir a linha aparece");
+    certo((await p.texto("#inProx")).includes("2 para conferir"), "para conferir: " + await p.texto("#inProx"));
+  },
+  "2.3: Início sem contas não mostra a linha": async (p) => {
+    await p.avaliar(() => { localStorage.setItem("caixinhas-orologia-v1", JSON.stringify({ onboarded: true, caixinhas: [{ id: "a", nome: "Tudo", cor: "#9C9BF5" }], limitesPadrao: { a: 100 } })); });
+    await p.recarregar();
+    igual(await p.visivel("#inProx"), false, "sem contas, nada de linha");
+    igual(await p.avaliar(() => document.getElementById("inProx").hidden), true, "a linha fica escondida");
+    // todas pagas e nada para conferir: também some
+    await fixarHoje(p, "2027-03-06");
+    await comPessoas(p, CONTAS6());
+    await p.avaliar(() => { window.__cx.marcarConta("2027-03", "f:f1", { pago: "2027-03-06" }); window.__cx.marcarConta("2027-03", "c:k1", { pago: "2027-03-06" }); });
+    await p.recarregar(); await p.aba("inicio");
+    igual(await p.visivel("#inProx"), false, "tudo pago: nada de linha");
   },
   "2.2: Últimos 6 meses não fica no Início do PC": async (p) => {
     await comExemplo(p);
@@ -4213,10 +4258,10 @@ Object.assign(TESTES, {
   "2.2: folha de pagamento: data, desfazer e ainda não paguei": { nativo: true, fn: async (p) => {
     await fixarHoje(p, "2027-03-06");
     await comPessoas(p, CONTAS6({ fixos: [F6(), FIXO22({ id: "f2", desc: "Seguro", dia: 3, desde: "2027-03", valor: 70 })] }));
-    await p.aba("inicio");
+    await p.aba("mes");
     const aberta = () => p.avaliar(() => { const e = document.querySelector("#folhaPag"); return !!e && !e.hidden; });
     // considerada paga: abre "Confirmar que paguei" e "Ainda não paguei"
-    await p.clicar('#inContas [data-id="f:f2"]');
+    await p.clicar('#mesContas [data-id="f:f2"]');
     igual(await aberta(), true, "tocar numa considerada abre a folha");
     igual(await p.avaliar(() => document.querySelector("#pData").value), "2027-03-03", "a data vem do vencimento");
     certo((await p.texto("#folhaPag")).includes("Seguro"), "diz qual conta");
@@ -4227,26 +4272,26 @@ Object.assign(TESTES, {
     certo((await linhaConta(p, "f:f2")).includes("atrasada desde 03/03"), "atrasada: " + await linhaConta(p, "f:f2"));
     igual(JSON.stringify((await guardado(p)).meses["2027-03"].contas["f:f2"]), JSON.stringify({ pago: false }), "gravada como não paga");
     // atrasada: pode marcar paga com outra data
-    await p.clicar('#inContas [data-id="f:f2"]');
+    await p.clicar('#mesContas [data-id="f:f2"]');
     await p.digitar("#pData", "2027-03-05");
     await enviar(p, "#fPag");
     certo((await linhaConta(p, "f:f2")).includes("paga em 05/03"), "paga na data escolhida: " + await linhaConta(p, "f:f2"));
     // paga: desfazer volta ao automático (considerada, pois já venceu)
-    await p.clicar('#inContas [data-id="f:f2"]');
+    await p.clicar('#mesContas [data-id="f:f2"]');
     await p.clicar('#folhaPag [data-act="pag-desfazer"]');
     certo((await linhaConta(p, "f:f2")).includes("considerada paga em 03/03"), "desfeita: " + await linhaConta(p, "f:f2"));
     igual("f:f2" in ((await guardado(p)).meses["2027-03"].contas || {}), false, "a marca saiu do que está guardado");
     // data vazia não salva
-    await p.clicar('#inContas [data-id="f:f2"]'); await p.digitar("#pData", ""); await enviar(p, "#fPag");
+    await p.clicar('#mesContas [data-id="f:f2"]'); await p.digitar("#pData", ""); await enviar(p, "#fPag");
     igual(await aberta(), true, "sem data a folha continua aberta");
     // Esc fecha; o voltar do Android também
     await tecla(p, "Escape"); await p.espera(300);
     igual(await aberta(), false, "o Esc fecha a folha");
-    await p.clicar('#inContas [data-id="f:f2"]');
+    await p.clicar('#mesContas [data-id="f:f2"]');
     await p.avaliar(() => { window.__nativo.voltar(); }); await p.espera(350);
     igual(await aberta(), false, "o voltar do Android fecha a folha");
-    igual(await p.abaAtual(), "inicio", "e continua no Início");
-    await p.clicar('#inContas [data-id="f:f2"]');
+    igual(await p.abaAtual(), "mes", "e continua no Mês");
+    await p.clicar('#mesContas [data-id="f:f2"]');
     await p.clicar("#folhaPag .folha-fundo");
     igual(await aberta(), false, "tocar no fundo fecha");
   } },
@@ -4254,12 +4299,12 @@ Object.assign(TESTES, {
     await fixarHoje(p, "2027-03-06");
     await comPessoas(p, CONTAS6());
     await p.avaliar(() => window.__cx.marcarConta("2027-03", "c:k1", { pago: "2027-03-06", valor: 80 }));
-    await p.recarregar(); await p.aba("inicio");
+    await p.recarregar(); await p.aba("mes");
     certo((await linhaConta(p, "c:k1")).includes("faltou R$ 20,00"), "na lista: " + await linhaConta(p, "c:k1"));
-    await p.clicar('#inContas [data-act="qm"]');
-    certo((await p.texto("#inContas .qmtxt")).includes("Se já pagou junto, ou quando pagar, corrija o valor pago"), "a ajuda das contas: " + await p.texto("#inContas .qmtxt"));
-    await p.clicar('#inContas [data-act="qm"]');
-    await p.clicar('#inContas [data-id="c:k1"]');
+    await p.clicar('#mesContas [data-act="qm"]');
+    certo((await p.texto("#mesContas .qmtxt")).includes("Se já pagou junto, ou quando pagar, corrija o valor pago"), "a ajuda das contas: " + await p.texto("#mesContas .qmtxt"));
+    await p.clicar('#mesContas [data-act="qm"]');
+    await p.clicar('#mesContas [data-id="c:k1"]');
     certo((await p.texto("#folhaPag")).includes("faltou R$ 20,00 da fatura"), "na folha: " + await p.texto("#folhaPag"));
     certo((await p.texto("#folhaPag")).includes("Se já pagou junto, ou quando pagar, corrija aqui o valor pago."), "a orientação do faltou: " + await p.texto("#folhaPag"));
     igual(await p.avaliar(() => document.querySelector("#pValor").value), "80", "o valor pago vem preenchido");
@@ -4270,29 +4315,31 @@ Object.assign(TESTES, {
     await enviar(p, "#fPag");
     igual((await guardado(p)).meses["2027-03"].contas["c:k1"].valor, 70, "o valor pago fica gravado");
     // total: a marca guarda o valor pago (se a fatura mudar depois, o que saiu da conta não muda)
-    await p.clicar('#inContas [data-id="c:k1"]'); await p.digitar("#pValor", "100"); await enviar(p, "#fPag");
+    await p.clicar('#mesContas [data-id="c:k1"]'); await p.digitar("#pValor", "100"); await enviar(p, "#fPag");
     igual(JSON.stringify((await guardado(p)).meses["2027-03"].contas["c:k1"]), JSON.stringify({ pago: "2027-03-06", valor: 100 }), "o valor igual ao total também é guardado");
     // valor inválido
-    await p.clicar('#inContas [data-id="c:k1"]'); await p.digitar("#pValor", "0"); await enviar(p, "#fPag");
+    await p.clicar('#mesContas [data-id="c:k1"]'); await p.digitar("#pValor", "0"); await enviar(p, "#fPag");
     igual(await p.avaliar(() => !document.querySelector("#folhaPag").hidden), true, "valor zero não salva");
   },
-  "2.2: na conta aparece embaixo do sobram": async (p) => {
+  "2.3: na conta fica no Mês": async (p) => {
     await fixarHoje(p, "2027-03-06");
     await comPessoas(p, baseSaldo());
     await p.aba("inicio");
-    const t = await p.texto("#inNaConta");
+    igual(await p.avaliar(() => !!document.getElementById("inNaConta")), false, "o na conta saiu do Início");
+    await p.aba("mes");
+    const t = await p.texto("#mesNaConta");
     certo(t.includes("na conta ≈ R$ 2.000,00") && t.includes("depois das contas ≈ R$ 1.500,00"), "na conta: " + t);
-    const ordem = await p.avaliar(() => { const a = document.querySelector("#inResumo .dia").getBoundingClientRect().top, b = document.querySelector("#inNaConta").getBoundingClientRect().top, c = document.querySelector("#chipDias").getBoundingClientRect().top; return a < b && b < c; });
-    igual(ordem, true, "fica entre o sobram e as etiquetas");
-    await p.clicar('#inNaConta [data-act="qm"]');
-    certo((await p.texto("#v-inicio .qmtxt")).includes("saldo que você informou em março de 2027"), "o ? diz de onde veio: " + await p.texto("#v-inicio .qmtxt"));
-    await p.clicar('#inResumo [data-act="ini-next"]');
-    certo((await p.texto("#inNaConta")).includes("na conta ≈ R$ 1.500,00"), "abril: " + await p.texto("#inNaConta"));
-    await p.clicar('#inNaConta [data-act="qm"]');
-    certo((await p.texto("#v-inicio .qmtxt")).includes("Continua de março de 2027"), "abril continua de março: " + await p.texto("#v-inicio .qmtxt"));
+    const ordem = await p.avaliar(() => { const a = document.querySelector("#mesResumo .big").getBoundingClientRect().top, b = document.querySelector("#mesNaConta").getBoundingClientRect().top, c = document.querySelector("#mesResumo .n-chips").getBoundingClientRect().top; return a < b && b < c; });
+    igual(ordem, true, "fica entre a sobra e as etiquetas");
+    await p.clicar('#mesNaConta [data-act="qm"]');
+    certo((await p.texto("#v-mes .qmtxt")).includes("saldo que você informou em março de 2027"), "o ? diz de onde veio: " + await p.texto("#v-mes .qmtxt"));
+    await p.clicar('#v-mes [data-act="mes-next"]');
+    certo((await p.texto("#mesNaConta")).includes("na conta ≈ R$ 1.500,00"), "abril: " + await p.texto("#mesNaConta"));
+    await p.clicar('#mesNaConta [data-act="qm"]');
+    certo((await p.texto("#v-mes .qmtxt")).includes("Continua de março de 2027"), "abril continua de março: " + await p.texto("#v-mes .qmtxt"));
     // sem ponto de partida o app fica calado
-    await comPessoas(p, CONTAS6()); await p.aba("inicio");
-    igual(await p.visivel("#inNaConta"), false, "sem entradas nem saldo, nada de na conta");
+    await comPessoas(p, CONTAS6()); await p.aba("mes");
+    igual(await p.visivel("#mesNaConta"), false, "sem entradas nem saldo, nada de na conta");
   },
   "2.2: virada do mês com o app aberto mostra o mês novo no Início": async (p) => {
     await p.injetar(`(() => { const R = Date; window.__T = new R(2027, 2, 31, 12).getTime();
@@ -4302,7 +4349,7 @@ Object.assign(TESTES, {
     await comPessoas(p, baseSaldo({ fixos: [FIXO22({ dia: 31, desde: "2027-03" })], compras: [] }));
     await p.aba("inicio");
     igual((await p.texto("#inResumo .n-mes")).toLowerCase(), "março", "31/03: o Início mostra março");
-    igual(await p.avaliar(() => !!document.querySelector("#inContas .n-avisoc")), false, "31/03: o Aluguel ainda está a pagar, sem aviso");
+    igual(await p.avaliar(() => !!document.querySelector("#mesContas .n-avisoc")), false, "31/03: o Aluguel ainda está a pagar, sem aviso");
     const virar = () => p.avaliar(() => {
       window.__oculto = true; document.dispatchEvent(new Event("visibilitychange"));
       window.__T = new Date(2027, 3, 1, 9).getTime();
@@ -4310,11 +4357,12 @@ Object.assign(TESTES, {
     });
     await virar(); await p.espera(300);
     igual((await p.texto("#inResumo .n-mes")).toLowerCase(), "abril", "01/04: o Início passa para abril");
-    certo((await p.texto("#inContas .n-avisoc")).includes("1 conta venceu e foi considerada paga"), "o aviso das consideradas de março: " + await p.texto("#inContas"));
-    await p.clicar('#inContas [data-act="ini-ok"]');
+    certo((await p.texto("#mesContas .n-avisoc")).includes("1 conta venceu e foi considerada paga"), "o aviso das consideradas de março: " + await p.texto("#mesContas"));
+    await p.aba("mes");
+    await p.clicar('#mesContas [data-act="ini-ok"]');
     await p.avaliar(() => { window.__oculto = true; document.dispatchEvent(new Event("visibilitychange")); window.__oculto = false; document.dispatchEvent(new Event("visibilitychange")); });
     await p.espera(200);
-    igual(await p.avaliar(() => !!document.querySelector("#inContas .n-avisoc")), false, "depois do Ok, voltar ao app não traz o aviso de novo");
+    igual(await p.avaliar(() => !!document.querySelector("#mesContas .n-avisoc")), false, "depois do Ok, voltar ao app não traz o aviso de novo");
     igual(await p.texto("#mesLabel"), "Abril de 2027", "o Mês que seguia o mês de hoje também passa");
   },
   "2.2: Início novo cabe nas telas (prints)": async (p) => {
@@ -4329,13 +4377,18 @@ Object.assign(TESTES, {
       await p.tamanho(w, h); await p.recarregar(); await p.aba("ajustes/aparencia");
       for (const [tema, id] of [["escuro", "noite"], ["claro", "dia"]]) {
         await p.clicar('#temaBox [data-tm="usar"][data-id="' + id + '"]'); await p.aba("inicio"); await p.espera(300);
-        const r = await p.avaliar(() => { const arco = document.querySelector("#inResumo").getBoundingClientRect(), na = document.querySelector("#inNaConta").getBoundingClientRect();
-          return { sobra: document.documentElement.scrollWidth - innerWidth,
-            fora: [...document.querySelectorAll("#v-inicio .n-conta, #v-inicio .n-bloco, #inContas .n-avisoc")].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.className),
-            naConta: na.width > 0 && na.left >= arco.left - 1 && na.right <= arco.right + 1 }; });
-        certo(r.naConta, `a linha "na conta" sai do cartão em ${w}px (${tema})`);
+        const r = await p.avaliar(() => ({ sobra: document.documentElement.scrollWidth - innerWidth,
+            fora: [...document.querySelectorAll("#v-inicio .n-bloco, #inProx, #inProx .n-prox-l")].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.className) }));
         certo(r.sobra <= 0 && r.fora.length === 0, `Início passa da largura em ${w}px (${tema}): ` + JSON.stringify(r));
         await p.print(`2-2-inicio-${tema}-${w}`, true);
+        await p.aba("mes"); await p.espera(300);
+        const m = await p.avaliar(() => { const cartao = document.querySelector("#mesResumo .n-resumo").getBoundingClientRect(), na = document.querySelector("#mesNaConta").getBoundingClientRect();
+          return { sobra: document.documentElement.scrollWidth - innerWidth,
+            fora: [...document.querySelectorAll("#mesContas .n-conta, #mesContas .n-avisoc")].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.className),
+            naConta: na.width > 0 && na.left >= cartao.left - 1 && na.right <= cartao.right + 1 }; });
+        certo(m.naConta, `a linha "na conta" sai do cartão em ${w}px (${tema})`);
+        certo(m.sobra <= 0 && m.fora.length === 0, `Mês passa da largura em ${w}px (${tema}): ` + JSON.stringify(m));
+        await p.print(`2-3-mes-contas-${tema}-${w}`);
       }
     }
   },
@@ -4882,17 +4935,17 @@ Object.assign(TESTES, {
   "2.2: valor pago acompanha a fatura": async (p) => {
     await fixarHoje(p, "2027-03-12");
     await comPessoas(p, baseSaldo());
-    await p.aba("inicio");
-    await p.clicar('#inContas [data-id="c:k1"]'); // considerada paga: abre a folha com o total
+    await p.aba("mes");
+    await p.clicar('#mesContas [data-id="c:k1"]'); // considerada paga: abre a folha com o total
     igual(await p.avaliar(() => document.querySelector("#pValor").value), "500", "a folha vem com o total");
     await enviar(p, "#fPag");
     igual((await guardado(p)).meses["2027-03"].contas["c:k1"].valor, 500, "pagar pelo total grava o valor");
     const antes = await agoraDe(p, "2027-03");
     await mexer(p, (s) => { s.compras.push({ id: "c2", cartao: "k1", desc: "Jogo", valorParcela: 80, parcelas: 1, inicio: "2027-03", caixinha: "a", dono: "" }); });
-    await p.recarregar(); await p.aba("inicio");
+    await p.recarregar(); await p.aba("mes");
     igual(await agoraDe(p, "2027-03"), antes, "a compra nova na fatura já paga não muda o que saiu da conta");
     certo((await linhaConta(p, "c:k1")).includes("faltou R$ 80,00"), "a lista mostra o que faltou: " + await linhaConta(p, "c:k1"));
-    await p.clicar('#inContas [data-id="c:k1"]');
+    await p.clicar('#mesContas [data-id="c:k1"]');
     certo((await p.texto("#folhaPag")).includes("faltou R$ 80,00 da fatura"), "a folha mostra o que faltou: " + await p.texto("#folhaPag"));
     certo((await p.texto("#folhaPag")).includes("depois das contas"), "e explica o resto: " + await p.texto("#folhaPag"));
   },
