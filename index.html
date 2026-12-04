@@ -2486,11 +2486,13 @@ function resumoMes(k){
 function ensureMes(k){ if (!S.meses[k]) S.meses[k] = { gastos: [] }; if (!S.meses[k].gastos) S.meses[k].gastos = []; return S.meses[k]; }
 /* f (opcional, 2.3 com o modo no mês): { fixos, fatia } da caixinha em planoRenda. O "atenção" olha só a parte livre, o gasto além dos
    fixos contra a fatia: uma caixinha só de contas, com tudo lançado, fica tranquila. Passar de fixos + fatia continua estourando. */
+// "atenção": 80% do limite; com f (modo da renda), 80% da fatia pela parte livre. Usada pelo status do Mês e pela cor dos blocos do Início
+function emAtencao(gasto, limite, f){ return f ? f.fatia > 0 && Math.max(0, gasto - f.fixos) >= f.fatia * 0.8 : limite > 0 && gasto >= limite * 0.8; }
 function status(p, f){
-  if (f && p.sobra >= 0 && (p.limite > 0 || p.gasto > 0)) return f.fatia > 0 && Math.max(0, p.gasto - f.fixos) >= f.fatia * 0.8 ? ['p-warn','atenção'] : ['p-ok','tranquilo'];
+  if (f && p.sobra >= 0 && (p.limite > 0 || p.gasto > 0)) return emAtencao(p.gasto, p.limite, f) ? ['p-warn','atenção'] : ['p-ok','tranquilo'];
   if (p.limite <= 0 && p.gasto <= 0) return ['p-mute','sem limite'];
   if (p.sobra < 0) return ['p-over','estourou'];
-  if (p.gasto >= p.limite * 0.8) return ['p-warn','atenção'];
+  if (emAtencao(p.gasto, p.limite)) return ['p-warn','atenção'];
   return ['p-ok','tranquilo'];
 }
 
@@ -5410,9 +5412,9 @@ function ritmoMes(k){
 }
 /* 2.3: a linha do plano no modo da renda: a fita em pedaços (contas fixas, a fatia de cada caixinha, "Sem caixinha") e os números ao lado.
    Sem o modo no mês, nada (o Início fica como na 2.2). */
-function planoInicio(k, R){
-  if (R.renda === null) return '';
-  const P = planoRenda(k), tot = P.renda > 0 ? P.renda : 0, w = v => tot > 0 ? v / tot : 0;
+function planoInicio(R, P){
+  if (R.renda === null || !P) return '';
+  const tot = P.renda > 0 ? P.renda : 0, w = v => tot > 0 ? v / tot : 0;
   const pedacos = [{ w: w(P.fixos), cor: 'var(--muted)' }, ...S.caixinhas.map(c => ({ w: w(P.por[c.id].fatia), cor: corOk(c.cor) })), { w: w(P.livre), cor: 'var(--faint)' }];
   if (P.falta > 0) pedacos[0].w = 1; // as contas passam da renda: a fita inteira é das contas
   // cada rótulo fica junto do seu valor: a linha só quebra nos " · "
@@ -5481,7 +5483,7 @@ function desenharInicio(){
     gasto += gn;
     const frac = lim > 0 ? Math.min(1, g / lim) : (g > 0 ? 1 : 0);
     L.anel.style.width = n2(Math.max(0, frac) * 100) + '%'; L.anel.style.background = passou ? 'var(--over)' : L.cor; // a barrinha de uso da caixinha
-    L.v.textContent = fmt(r2(lim - gn)); L.v.style.color = passouN ? 'var(--over)' : (lim > 0 && gn >= lim * 0.8 ? 'var(--warn)' : '');
+    L.v.textContent = fmt(r2(lim - gn)); L.v.style.color = passouN ? 'var(--over)' : (emAtencao(gn, lim, Vis.fx && Vis.fx[id]) ? 'var(--warn)' : ''); // 2.3: no modo, pela parte livre (Vis.fx)
     L.v.classList.toggle('longo', Math.max(Math.abs(lim), Math.abs(lim - gn)) >= 100000);
     L.aviso.textContent = passouN ? 'passou ' + fmt(r2(gn - lim)) : '';
     const e = Vis.ent[id]; L.el.style.opacity = e >= 1 ? '' : e; L.el.style.transform = e >= 1 ? '' : 'translateY(' + n2((1 - e) * 10) + 'px)';
@@ -5703,8 +5705,10 @@ function renderInicio(){
   const exN = Object.values(S.meses).reduce((a,m)=>a+(m.gastos||[]).filter(g=>g.ex).length,0) + S.compras.filter(c=>c.ex).length + S.metas.filter(m=>m.ex).length;
   $('inBanner').innerHTML = backupBanner(exN);
   const diaPct = rt.hoje / rt.dias * 100;
-  const plano = planoInicio(k, R); // 2.3: a linha da renda ('' sem o modo); entra na chave, então mudar a renda, os fixos ou as fatias refaz o Início
-  const chave = JSON.stringify([k, k === cur, dl, ent, R.limite, plano, S.caixinhas.map(c => [c.id, c.nome, corOk(c.cor), iconeDe(c), R.por[c.id].limite, R.por[c.id].gasto > 0])]);
+  // 2.3: o plano da renda (null sem o modo). A linha dele e os fixos/fatia de cada caixinha (a cor de atenção dos blocos, emAtencao) entram na chave
+  const PR = R.renda !== null ? planoRenda(k) : null, plano = planoInicio(R, PR);
+  Vis.fx = PR ? PR.por : null;
+  const chave = JSON.stringify([k, k === cur, dl, ent, R.limite, plano, S.caixinhas.map(c => [c.id, c.nome, corOk(c.cor), iconeDe(c), R.por[c.id].limite, R.por[c.id].gasto > 0, PR ? PR.por[c.id].fixos : null])]);
   const alvo = {}; S.caixinhas.forEach(c => { alvo[c.id] = R.por[c.id].gasto; });
   const alvoTxt = JSON.stringify(alvo);
   Vis.fin = R.sobra;

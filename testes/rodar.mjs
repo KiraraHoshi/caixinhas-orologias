@@ -5572,6 +5572,21 @@ Object.assign(TESTES, {
     m = await marcas();
     igual([m.casa, m.lazer, m.mercado, m.transporte].join(","), "atenção,tranquilo,tranquilo,sem limite", "sem o modo, como antes");
   },
+  "2.3: Início sem cor de atenção na caixinha só de contas": async (p) => {
+    const cores = () => p.avaliar(() => Object.fromEntries([...document.querySelectorAll("#inCx .n-bloco[data-cx]")].map((b) => [b.dataset.cx, b.querySelector(".v").style.color])));
+    await fixarHoje(p, "2027-03-10");
+    const meses = { "2027-03": { gastos: [GASTO23({ valor: 130 }), GASTO23({ id: "g2", caixinha: "mercado" })] } };
+    await comPessoas(p, RENDA23({ fatias: FATIAS70, meses })); await p.aba("inicio");
+    let c = await cores();
+    igual([c.casa, c.lazer, c.mercado].join(","), ",var(--warn),", "no modo: a casa só de contas sem cor de atenção; o lazer com 87% da fatia, com");
+    // fatia de 500,10 na casa e 100 além dos fixos: 80% do limite, mas 20% da fatia
+    await comPessoas(p, RENDA23({ fatias: { casa: 33.34 }, meses: { "2027-03": { gastos: [GASTO23({ caixinha: "casa", valor: 100 })] } } })); await p.aba("inicio");
+    igual((await cores()).casa, "", "no modo: a parte livre da casa usou só 20% da fatia");
+    const sem = RENDA23({ meses }); delete sem.renda; delete sem.rendaDesde; delete sem.fatias;
+    await comPessoas(p, sem); await p.aba("inicio");
+    c = await cores();
+    igual([c.casa, c.lazer, c.mercado].join(","), "var(--warn),,", "sem o modo, como antes");
+  },
   "2.3: ajuda da sobra fala da renda no modo": async (p) => {
     const ajuda = async () => { await p.clicar('#mesResumo [data-act="qm"]'); return p.texto("#mesResumo .qmtxt"); };
     await fixarHoje(p, "2027-03-10");
