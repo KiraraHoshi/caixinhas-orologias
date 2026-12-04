@@ -5288,7 +5288,7 @@ Object.assign(TESTES, {
     await comPessoas(p, RENDAT23({ rendaDesde: "2027-01", meses: { "2027-02": { gastos: [], fatias: { a: 60, b: 40 } } } }));
     const jan = await resumo23(p, "2027-01"), fev = await resumo23(p, "2027-02");
     await abrirLimites(p);
-    await p.digitar("#limRendaV", "3500"); await p.clicar("#limS2 + label"); await enviar(p, "#fLim");
+    await p.clicar("#limS2 + label"); await p.digitar("#limRendaV", "3500"); await enviar(p, "#fLim"); // "Padrão" recarrega os campos: marcar antes de digitar
     igual(canon(await resumo23(p, "2027-01")), canon(jan), "janeiro igual");
     igual(canon(await resumo23(p, "2027-02")), canon(fev), "fevereiro igual");
     igual((await resumo23(p, "2027-03")).renda, 3500, "março com a renda nova");
@@ -5317,7 +5317,7 @@ Object.assign(TESTES, {
     await p.digitar("#limRendaV", "2800"); await p.clicar("#limS1 + label"); await enviar(p, "#fLim");
     const s2 = await guardado(p);
     igual(s2.meses["2027-02"].renda + "|" + s2.renda + "|" + s2.meses["2027-01"].renda + "|" + ("2027-03" in s2.meses && "renda" in s2.meses["2027-03"]), "2800|3000|4000|false", "só fevereiro mudou");
-    igual(canon(s2.meses["2027-02"].fatias), canon({ a: 50, b: 30, c: 20 }), "o mapa inteiro do mês fica com ele");
+    igual("fatias" in s2.meses["2027-02"], false, "só a renda mudou: as fatias do mês não são gravadas");
     // voltar este mês ao padrão apaga a renda e as fatias do mês
     await p.clicar('[data-act="lim-reset"]');
     const s3 = await guardado(p);
@@ -5643,6 +5643,75 @@ Object.assign(TESTES, {
     igual(await p.avaliar(() => !!document.querySelector("#onbRenda")), false, "reabrir não mostra o campo");
     await p.clicar('[data-act="onb-next"]'); await p.clicar('[data-act="onb-fim"]');
     igual((await guardado(p)).renda, undefined, "reabrir não liga o modo");
+  },
+});
+// 2.3: acertos da revisão final
+Object.assign(TESTES, {
+  "2.3: Padrão na tela de limites mostra e grava o padrão": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, RENDAT23({ meses: { "2027-03": { gastos: [], renda: 3800, fatias: { a: 60, b: 20, c: 20 } } } }));
+    await abrirLimites(p);
+    igual(await p.avaliar(() => document.querySelector("#limRendaV").value) + "|" + await pctsNaTela(p), "3800|a=60,b=20,c=20", "só este mês: a renda e as fatias do mês");
+    await p.clicar("#limS2 + label");
+    igual(await p.avaliar(() => document.querySelector("#limRendaV").value) + "|" + await pctsNaTela(p), "3000|a=50,b=30,c=20", "Padrão: a renda e as fatias padrão");
+    await p.digitar('#limInputs [data-pct="a"]', "40"); await enviar(p, "#fLim");
+    const s = await guardado(p);
+    igual(s.renda + "|" + canon(s.fatias), "3000|" + canon({ a: 40, b: 30, c: 20 }), "o padrão muda só na fatia mexida; a renda própria do mês não vira padrão");
+    igual(s.meses["2027-03"].renda + "|" + canon(s.meses["2027-03"].fatias), "3800|" + canon({ a: 60, b: 20, c: 20 }), "o mês continua com o ajuste dele");
+    await p.clicar("#limS1 + label");
+    igual(await p.avaliar(() => document.querySelector("#limRendaV").value) + "|" + await pctsNaTela(p), "3800|a=60,b=20,c=20", "voltar a só este mês mostra o mês de novo");
+  },
+  "2.3: só este mês grava só o que mudou": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, RENDAT23());
+    await abrirLimites(p); await p.digitar("#limRendaV", "3500"); await enviar(p, "#fLim");
+    let m = (await guardado(p)).meses["2027-03"];
+    igual(m.renda + "|" + ("fatias" in m), "3500|false", "só a renda mudou: grava a renda e não as fatias");
+    await comPessoas(p, RENDAT23());
+    await abrirLimites(p); await p.digitar('#limInputs [data-pct="a"]', "40"); await p.digitar('#limInputs [data-pct="b"]', "40"); await enviar(p, "#fLim");
+    m = (await guardado(p)).meses["2027-03"];
+    igual(("renda" in m) + "|" + canon(m.fatias), "false|" + canon({ a: 40, b: 40, c: 20 }), "só as fatias mudaram: grava o mapa inteiro e não a renda");
+    await comPessoas(p, RENDAT23({ meses: { "2027-03": { gastos: [], renda: 3800 } } }));
+    await abrirLimites(p); await p.digitar('#limInputs [data-pct="c"]', "10"); await enviar(p, "#fLim");
+    m = (await guardado(p)).meses["2027-03"];
+    igual(m.renda + "|" + canon(m.fatias), "3800|" + canon({ a: 50, b: 30, c: 10 }), "a renda própria que já existia continua");
+    await comPessoas(p, RENDAT23());
+    await abrirLimites(p); await enviar(p, "#fLim");
+    m = (await guardado(p)).meses["2027-03"];
+    igual(!!m && ("renda" in m || "fatias" in m), false, "nada mudou: nada é gravado");
+  },
+  "2.3: renda acima de 1 bilhão é recusada": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    const lido = async (extra) => { await importarBackup(p, JSON.stringify(Object.assign({ onboarded: true, guiaVisto: true, ...LAZER }, extra))); return guardado(p); };
+    igual("renda" in (await lido({ renda: 1e308, rendaDesde: "2027-03" })), false, "renda 1e308 do backup é descartada");
+    igual("renda" in (await lido({ renda: 1e9 + 1 })), false, "acima de 1 bilhão é descartada");
+    igual((await lido({ renda: 1e9 })).renda, 1e9, "1 bilhão ainda vale");
+    const s = await lido({ renda: 3000, rendaDesde: "2027-03", meses: { "2027-03": { gastos: [], renda: 1e308 } } });
+    igual("renda" in s.meses["2027-03"], false, "a renda do mês também tem teto");
+    igual(await p.avaliar(() => window.__cx.salvarRendaMes("2027-03", { renda: 2e9 })), false, "gravar acima do teto é recusado");
+    const inf = await p.avaliar(() => { const t = document.body.innerText, i = t.indexOf("Infinity"); return i < 0 ? "" : t.slice(Math.max(0, i - 80), i + 20); });
+    igual(inf, "", "nada de Infinity na tela");
+  },
+  "2.3: contas sem caixinha na tela de limites": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, RENDAT23());
+    await abrirLimites(p);
+    igual(await p.avaliar(() => /Contas sem caixinha/.test(document.querySelector("#limInputs").innerText)), false, "sem conta órfã, sem a linha");
+    await comPessoas(p, RENDAT23({ fixos: [{ id: "f1", desc: "Velho", valor: 200, caixinha: "sumiu", forma: "Pix", dia: 5, desde: "2027-01", pulados: [] }] }));
+    await abrirLimites(p);
+    const t = await p.avaliar(() => document.querySelector("#limInputs").innerText.replace(/\s+/g, " ")); // innerText: só o que aparece
+    certo(/Contas sem caixinha\s*R\$ 200,00/.test(t), "a linha aparece com o valor: " + t);
+    certo(/Contas fixas\s*R\$ 200,00/.test(t), "o valor continua dentro das contas fixas: " + t);
+  },
+  "2.3: apresentação com limites zerados divide em partes iguais": async (p) => {
+    await p.clicar('[data-act="onb-next"]');
+    const n = await p.avaliar(() => document.querySelectorAll('[data-onb="1"][data-f="limite"]').length);
+    await onbLimites(p, Array(n).fill("0"));
+    await p.digitar("#onbRenda", "3000");
+    await p.clicar('[data-act="onb-next"]'); await p.clicar('[data-act="onb-fim"]');
+    const s = await guardado(p), ids = s.caixinhas.map((c) => c.id), cada = Math.floor(10000 / ids.length) / 100;
+    igual(ids.map((id) => s.fatias[id]).join(","), ids.map(() => cada).join(","), "cada caixinha com a mesma fatia, para baixo em centavos de %");
+    certo(ids.reduce((a, id) => a + s.fatias[id], 0) <= 100, "a soma não passa de 100");
   },
 });
 const srv = await servir();
