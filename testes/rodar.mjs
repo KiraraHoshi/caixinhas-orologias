@@ -5549,6 +5549,39 @@ Object.assign(TESTES, {
     certo(sem[2].includes("% do limite do mês gasto"), "o arco fala do limite");
     await p.aba("mes"); igual(await rendaMais(p), null, "sem aviso de entradas");
   },
+  "2.3: caixinha só de contas sem marca de atenção": async (p) => {
+    const marcas = () => p.avaliar(() => Object.fromEntries([...document.querySelectorAll("#mesBoxes .box")].map((b) => [b.dataset.cx, b.querySelector(".pill").textContent])));
+    await fixarHoje(p, "2027-03-10");
+    // casa: limite = fixos (1500), tudo lançado; lazer: fatia 150, gastou 130 (mais de 80%); mercado: fatia 600, gastou 100
+    const meses = { "2027-03": { gastos: [GASTO23({ valor: 130 }), GASTO23({ id: "g2", caixinha: "mercado" })] } };
+    await comPessoas(p, RENDA23({ fatias: FATIAS70, meses })); await p.aba("mes");
+    let m = await marcas();
+    igual([m.casa, m.lazer, m.mercado].join(","), "tranquilo,atenção,tranquilo", "no modo: a casa só de contas não leva atenção; o lazer leva");
+    // casa: fixos de 1500 e uma fatia de 500,10 (limite 2000,10). Gastou 100 além dos fixos: 80% do limite, mas só 20% da fatia
+    const casa = (v) => RENDA23({ fatias: { casa: 33.34 }, meses: { "2027-03": { gastos: [GASTO23({ caixinha: "casa", valor: v })] } } });
+    await comPessoas(p, casa(100)); await p.aba("mes");
+    igual((await marcas()).casa, "tranquilo", "no modo: a parte livre da casa usou 20% da fatia");
+    await comPessoas(p, casa(420)); await p.aba("mes");
+    igual((await marcas()).casa, "atenção", "no modo: a parte livre da casa passou de 80% da fatia");
+    // gastou além de fixos + fatia: continua estourando
+    await comPessoas(p, RENDA23({ fatias: FATIAS70, meses: { "2027-03": { gastos: [GASTO23({ caixinha: "casa", valor: 50 })] } } })); await p.aba("mes");
+    igual((await marcas()).casa, "estourou", "no modo: passou de fixos + fatia");
+    // sem o modo: igual à 2.2 (casa com limite 1500 e 1500 gastos fica em atenção)
+    const sem = RENDA23({ meses }); delete sem.renda; delete sem.rendaDesde; delete sem.fatias;
+    await comPessoas(p, sem); await p.aba("mes");
+    m = await marcas();
+    igual([m.casa, m.lazer, m.mercado, m.transporte].join(","), "atenção,tranquilo,tranquilo,sem limite", "sem o modo, como antes");
+  },
+  "2.3: ajuda da sobra fala da renda no modo": async (p) => {
+    const ajuda = async () => { await p.clicar('#mesResumo [data-act="qm"]'); return p.texto("#mesResumo .qmtxt"); };
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, RENDA23()); await p.aba("mes");
+    const com = await ajuda();
+    certo(com.includes("renda") && !com.includes("soma dos limites"), "no modo a ajuda fala da renda: " + com);
+    const sem = RENDA23(); delete sem.renda; delete sem.rendaDesde;
+    await comPessoas(p, sem); await p.aba("mes");
+    certo((await ajuda()).startsWith("Sobra do mês é a soma dos limites das caixinhas"), "sem o modo, a ajuda de antes");
+  },
 });
 const srv = await servir();
 const base = `http://127.0.0.1:${srv.address().port}`;
