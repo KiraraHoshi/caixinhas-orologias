@@ -2326,7 +2326,7 @@ function confirmarImport(o){
   const ng = Object.values(o.meses && typeof o.meses === 'object' ? o.meses : {}).reduce((a,m)=>a+n(m && m.gastos),0);
   $('impConfirm').innerHTML = `<div class="banner"><span>Backup com ${ng} gastos, ${n(o.compras)} compras e ${n(o.metas)} metas. Importar substitui tudo o que está aqui.</span><span class="btns"><button class="primary" type="button" data-act="imp-ok">Substituir</button><button class="ghost" type="button" data-act="imp-no">Cancelar</button></span></div>`;
 }
-const UI = { mes: thisMonth(), cart: thisMonth(), armed: null, armedT: null, editMeta: null, editC: null, editP: null, pCor: null, pRasc: null, ren: null, calc: 'liq', cxDraft: null, imp: null, editG: null, onb: 0, onbVals: null, onbReplay: false, onbCx: null, cxMoves: {}, cxSoma: [], cxPend: null, arrH: {}, arrVer: false, limLigar: false };
+const UI = { mes: thisMonth(), cart: thisMonth(), armed: null, armedT: null, editMeta: null, editC: null, editP: null, pCor: null, pRasc: null, ren: null, calc: 'liq', cxDraft: null, imp: null, editG: null, onb: 0, onbVals: null, onbReplay: false, onbCx: null, onbRenda: '', cxMoves: {}, cxSoma: [], cxPend: null, arrH: {}, arrVer: false, limLigar: false };
 
 /* ---------- Armazenamento: tudo fica neste aparelho ---------- */
 function setSync(state, txt){ $('sync').dataset.s = state; $('syncTxt').textContent = txt; $('sync').title = txt; }
@@ -4167,7 +4167,7 @@ document.addEventListener('click', e => {
       const t = document.createElement('p'); t.className = 'qmtxt'; t.dataset.for = id; t.setAttribute('role', 'note'); t.textContent = id === 'naconta' ? ajudaNaConta(UI.mes) : id === 'sobra' && modoRenda(UI.mes) ? AJUDAS.sobraRenda : AJUDAS[id] || '';
       host.insertAdjacentElement('afterend', t); b.setAttribute('aria-expanded', 'true'); break;
     }
-    case 'onb-replay': UI.onb = 0; UI.onbVals = null; UI.onbCx = null; UI.onbReplay = true; go('inicio'); renderInicio(); window.scrollTo(0, 0); break;
+    case 'onb-replay': UI.onb = 0; UI.onbVals = null; UI.onbCx = null; UI.onbRenda = ''; UI.onbReplay = true; go('inicio'); renderInicio(); window.scrollTo(0, 0); break;
     case 'ed-gasto': {
       const a = achaGasto(id); if (!a) break;
       if (UI.editC) sairEdicaoCompra();
@@ -4207,8 +4207,14 @@ document.addEventListener('click', e => {
     case 'onb-cx-add': UI.onbCx.push({ id: 'cx' + uid(), nome: 'Nova caixinha', cor: PALETA[UI.onbCx.length % PALETA.length], ajuda: '', limite: '0' }); renderInicio(); break;
     case 'onb-cx-del': if (UI.onbCx.length > 1) { UI.onbCx.splice(+b.dataset.i, 1); renderInicio(); } break;
     case 'onb-prev': UI.onb = Math.max(0, UI.onb - 1); renderInicio(); break;
-    case 'onb-skip': UI.onbReplay = false; UI.onbCx = null; S.onboarded = true; persist({ estado: true }); renderAll(); break;
-    case 'onb-fim': UI.onbReplay = false; UI.onbCx = null; S.onboarded = true; persist({ estado: true }); UI.onb = 0; renderAll(); go('inicio'); toast('Pronto! Toque no + para lançar o primeiro gasto.'); break;
+    case 'onb-skip': UI.onbReplay = false; UI.onbCx = null; UI.onbRenda = ''; S.onboarded = true; persist({ estado: true }); renderAll(); break;
+    case 'onb-fim': {
+      // 2.3: renda informada no passo das caixinhas (só na primeira vez) liga o modo; as fatias saem da mesma regra de sugestaoRenda, sobre os limites já gravados
+      const renda = UI.onbReplay ? NaN : parseNum(UI.onbRenda);
+      UI.onbReplay = false; UI.onbCx = null; UI.onbRenda = ''; S.onboarded = true; persist({ estado: true });
+      if (Number.isFinite(renda) && renda > 0) ligarRenda({ renda, fatias: sugestaoRenda().fatias });
+      UI.onb = 0; renderAll(); go('inicio'); toast('Pronto! Toque no + para lançar o primeiro gasto.'); break;
+    }
     case 'onb-exemplo': S.onboarded = true; carregarExemplo(); break;
     case 'onb-tema': usarTema(id); renderInicio(); break;
     case 'mes-prev': case 'mes-next': case 'mes-hoje':
@@ -4833,7 +4839,8 @@ $('fFixo').addEventListener('submit', e => {
   persist({ estado: true }); aplicarFixos(); ['xValor','xDesc','xDia'].forEach(id => $(id).value = ''); renderAll(); toast('Gasto fixo criado e lançado neste mês');
 });
 $('inOnb').addEventListener('input', e => {
-  const t = e.target; if (!t.dataset.onb) return;
+  const t = e.target; if (t.id === 'onbRenda') { UI.onbRenda = t.value; return; }
+  if (!t.dataset.onb) return;
   const i = +t.dataset.i, f = t.dataset.f; if (UI.onbCx && UI.onbCx[i] && f) UI.onbCx[i][f] = t.value;
 });
 $('gValor').addEventListener('input', previewGasto);
@@ -5369,6 +5376,8 @@ function renderOnb(){
     const livre = !UI.onbReplay;
     corpo = `<h3>Suas caixinhas</h3>
     <p class="hint">${livre ? 'Escolha um modelo ou monte as suas.' : 'Ajuste nomes e limites.'} Informe quanto cabe em cada uma por mês. Dá para mudar tudo depois em Ajustes → Caixinhas.</p>
+    ${livre ? `<label>Quanto você recebe por mês (opcional)<input id="onbRenda" inputmode="decimal" placeholder="Ex.: 3.000,00" value="${esc(UI.onbRenda)}"></label>
+    <p class="hint">Com a renda, o app separa primeiro as contas fixas e divide o que sobra entre as caixinhas em porcentagens (as fatias, calculadas pelos limites abaixo). O que não entrar em nenhuma fica em "Sem caixinha". Pode deixar em branco: dá para ligar depois em Mês → Ajustar limites.</p>` : ''}
     ${livre ? `<div class="btns">${MODELOS.map(m => `<button class="ghost" type="button" data-act="onb-modelo" data-id="${m.id}">${m.nome} (${m.cx.length})</button>`).join('')}</div>` : ''}
     ${UI.onbCx.map((c, i) => `<div class="row tight"><label><span style="display:flex;align-items:center;gap:6px">${cxi(c, 'xs')}Nome</span><input data-onb="1" data-i="${i}" data-f="nome" value="${esc(c.nome)}" maxlength="30"></label>
       <label>Limite (R$)<input data-onb="1" data-i="${i}" data-f="limite" inputmode="decimal" value="${esc(c.limite)}"></label>
