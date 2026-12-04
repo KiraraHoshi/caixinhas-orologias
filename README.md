@@ -20,7 +20,7 @@ App de finanças pessoais em que o dinheiro do mês fica dividido em **caixinhas
 
 ## Novidades da 2.3 "Renda e fatias"
 
-- **Dividir a minha renda (opcional):** informe a renda, as contas fixas saem primeiro e o resto vira fatias em porcentagem por caixinha, com "Sem caixinha" para o que sobra. Dá para ajustar só um mês, e o app avisa quando entra mais que a renda. Quem não ligar continua com limites em reais, e os meses passados não mudam.
+- **Dividir a minha renda (opcional):** informe a renda, as contas fixas saem primeiro e o resto vira fatias em porcentagem por caixinha, com "Sem caixinha" para o que sobra. Dá para ajustar só um mês, e o app avisa quando entra mais que a renda. Com a renda dividida ligada, mudar o padrão vale do mês atual em diante e os meses passados não mudam. Quem não ligar continua com limites em reais, como antes.
 
 ## Novidades da 2.2 "Contas do mês"
 

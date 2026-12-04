@@ -10,7 +10,7 @@ Um jeito opcional de montar o plano do mês: você diz quanto ganha, as contas f
 - **O limite de cada caixinha** é a fatia dela mais as contas fixas dela. A fatura do cartão não sai da renda junto com os fixos: as parcelas já pesam nas caixinhas.
 - **Sem caixinha:** o que as fatias não cobrem (até chegar a 100%, mais os centavos do arredondamento) aparece como dinheiro livre e conta como sobra do mês. A soma do plano nunca passa da renda.
 - **Só este mês:** hora extra, 13º ou mês fraco? Mude a renda ou as fatias só no mês que você está vendo. "Padrão" vale do mês atual em diante.
-- **Entrou mais que a renda:** se entrar dinheiro além da renda informada, o Mês avisa ("Entrou R$ 500 a mais que a sua renda") e oferece "Dividir também", que usa o que entrou como a renda só daquele mês.
+- **Entrou mais que a renda:** se entrar dinheiro além da renda informada (o 13º, por exemplo), o Mês avisa ("Entrou R$ 500 a mais que a sua renda") e oferece "Dividir também", que usa o que entrou como a renda só daquele mês.
 - **Apresentação inicial:** quem abre o app pela primeira vez pode informar a renda já na apresentação, ou pular.
 - Valores com milhar e vírgula ("3.000,50") e fatias com vírgula ("33,33") são aceitos.
 
