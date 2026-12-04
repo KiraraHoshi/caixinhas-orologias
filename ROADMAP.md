@@ -19,7 +19,17 @@ A **2.3 "Renda e fatias"** acrescenta o modo opcional de dividir a renda em fati
    - vários testes de movimento dependem de esperas fixas (podem falhar num computador lento);
    - a marca `.teste` do APK de teste e a limpeza das cópias por aparelho são feitas no Java: só o aparelho prova;
    - pasta do backup no PC que não responde (rede fora do ar) deixa a escolha da subpasta pendurada: nada é gravado e a tela não avisa; trocar de pasta ou parar resolve;
-   - no Android, se a pasta "Orolon Caixinhas" for recriada com outro nome, a tela mostra o nome antigo até a pasta ser escolhida de novo.
+   - no Android, se a pasta "Orolon Caixinhas" for recriada com outro nome, a tela mostra o nome antigo até a pasta ser escolhida de novo;
+   - **da 2.3 (renda dividida):**
+     - trocar "Só este mês"/"Padrão" na tela de limites recarrega os campos e perde o que estava digitado sem salvar;
+     - com "Padrão" marcado, a prévia de "Sem caixinha"/"Faltam" usa as contas fixas do mês visto;
+     - renda acima do teto digitada na tela cai na mensagem "Digite a renda do mês";
+     - fatia ilegível ("abc") vira 0% sem aviso; a marca "nova" olha só as fatias padrão; mês só com renda própria não mostra "Voltar ao padrão" no painel da caixinha;
+     - religar a renda apaga sem aviso os ajustes "só este mês" de meses futuros de quando ela esteve ligada antes;
+     - repetir a apresentação e tirar uma caixinha deixa a fatia dela guardada (não entra na conta);
+     - o aviso "Entrou a mais" pode ser lido de novo pelo leitor de tela a cada atualização; falta conferir o Início e o aviso no tema claro;
+     - ao ligar a renda pela tela de limites sem limites digitados, as fatias vêm com 0% (na apresentação elas se dividem por igual);
+     - com muitos fixos e gastos, a conta das contas fixas se repete várias vezes por tela (hoje não pesa).
 
 5. **Conferência de fatura e interface mais clara** (pedido do Jo-ah em 01/12/2026, depois de conferir as faturas do cartão no app). Desenho em [`docs/superpowers/specs/2026-12-01-conferencia-de-fatura-design.md`](docs/superpowers/specs/2026-12-01-conferencia-de-fatura-design.md):
    - **setas de mês no Início** (a virada para dezembro passou despercebida: fez falta);
