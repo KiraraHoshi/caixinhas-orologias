@@ -5281,6 +5281,7 @@ function route(){
   if (t === 'graficos') { if (trocou) renderGraf(UI.mes); } // à vista, ele se refaz pelo renderMes; refazer aqui cortaria a entrada (o endereço novo chama route duas vezes)
   else if (t !== 'inicio') Graf.refazer($('v-' + t)); // gráfico desenhado com a aba escondida ganha a largura de verdade
   if (t === 'calc') renderCalc();
+  if (t === 'mes') entrarAvisoContas(); // o aviso das contas desenhado com o Mês escondido entra agora
   if (trocou) animarGraficos(t === 'cartao' ? $('cartProj') : t === 'calc' && UI.calc === 'sim' ? $('simChart') : t === 'graficos' ? $('v-graficos') : null);
   if (t === 'guia' && !S.guiaVisto) { S.guiaVisto = true; persist({ estado: true }); }
   if (t === 'ajustes') { if (trocou) UI.cxDraft = null; renderAjustes(); renderTema(); mostrarAjustes(); } // dentro dos Ajustes, a edição das caixinhas não se perde
@@ -5659,7 +5660,7 @@ function ajudaNaConta(k){
   const mes = monthLabel(n.de).toLowerCase();
   const inicio = n.origem === 'saldo' ? 'Parte do saldo que você informou em ' + mes + '.'
     : n.origem === 'anterior' ? 'Continua de ' + mes + ': o dinheiro que ficou lá passa para este mês.'
-    : 'Sem saldo informado: a conta começou do zero, só com as entradas lançadas. Informe o saldo inicial do mês na aba Mês para acertar.';
+    : 'Sem saldo informado: a conta começou do zero, só com as entradas lançadas. Para acertar, informe o saldo inicial do mês em Conferir com o saldo real, mais abaixo.';
   return inicio + ' Soma as entradas e tira os gastos à vista e as contas pagas. “Depois das contas” já desconta o que ainda falta pagar.';
 }
 /* Contas do mês (a fatura de cada cartão e os fixos à vista), no Mês: a lista do mês escolhido, o aviso das consideradas pagas e o que falta pagar */
@@ -5673,7 +5674,7 @@ function quandoConta(c){
 function renderContas(k){
   const cs = contasDoMes(k), novas = contasNovasConsideradas(), box = $('mesContas');
   box.hidden = !cs.length && !novas.length;
-  if (box.hidden) { UI.htmlContas = ''; UI.avisoChave = ''; return; }
+  if (box.hidden) { UI.htmlContas = ''; UI.avisoChave = ''; UI.avisoPede = ''; return; }
   const feitas = cs.filter(c => c.estado === 'paga' || c.estado === 'considerada').length, falta = r2(cs.filter(c => c.estado === 'apagar' || c.estado === 'atrasada').reduce((a, c) => a + c.valor, 0));
   const glifo = { paga: '✓', considerada: '✓', atrasada: '!', apagar: '' };
   const avisoChave = novas.map(c => k + c.id).join(',');
@@ -5682,13 +5683,21 @@ function renderContas(k){
     + (cs.length ? `<div class="n-linhas">${cs.map(c => { const sub = quandoConta(c);
       return `<button class="n-conta ${c.estado}${UI.destaque === k + '|' + c.id ? ' n-destaque' : ''}" type="button" data-act="ini-conta" data-k="${esc(k)}" data-id="${esc(c.id)}" aria-label="${esc(c.nome + ', ' + sub + ', ' + fmt(c.valor) + (c.estado === 'apagar' ? '. Toque para marcar como paga hoje' : '. Toque para ver ou mudar o pagamento'))}"><span class="n-marca" aria-hidden="true">${glifo[c.estado]}</span><span class="txt"><span class="desc">${esc(c.nome)}</span><small>${esc(sub)}</small></span><span class="num">${fmt(c.valor)}</span></button>`; }).join('')}</div>` : '')
     + (falta > 0 ? `<p class="n-falta">falta pagar <b class="num">${fmt(falta)}</b></p>` : '');
-  if (html === UI.htmlContas) return; // nada mudou: o foco e a ajuda aberta ficam como estão
+  UI.avisoPede = novas.length ? avisoChave : '';
+  if (html === UI.htmlContas) { entrarAvisoContas(); return; } // nada mudou: o foco e a ajuda aberta ficam como estão
   UI.htmlContas = html;
   const ajuda = box.querySelector('.qmtxt'); if (ajuda) ajuda.remove();
   box.innerHTML = html;
-  const aviso = box.querySelector('.n-avisoc');
-  if (aviso && UI.avisoChave !== avisoChave) anima(aviso, [{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' }); // o aviso entra uma vez; com "reduzir movimento" já aparece pronto
-  UI.avisoChave = aviso ? avisoChave : '';
+  entrarAvisoContas();
+}
+/* O aviso das consideradas entra uma vez por conjunto de contas (com "reduzir movimento" já aparece pronto), e só com o Mês à vista:
+   desenhado com o Mês escondido (pelo Início, ao abrir o app), ele espera e entra quando a pessoa abre o Mês (route chama de novo). */
+function entrarAvisoContas(){
+  const aviso = $('mesContas').querySelector('.n-avisoc');
+  if (!aviso || !UI.avisoPede) { UI.avisoChave = ''; return; }
+  if ($('v-mes').hidden || UI.avisoChave === UI.avisoPede) return;
+  UI.avisoChave = UI.avisoPede;
+  anima(aviso, [{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
 }
 /* 2.3: a linha curta do Início: até duas contas a pagar do mês (as atrasadas também), pela data, e quantas há para conferir.
    É um botão só, que abre o Mês nas contas do mês (data-go, data-focus). Sem nada a pagar nem a conferir, some. */
