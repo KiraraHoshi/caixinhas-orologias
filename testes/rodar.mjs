@@ -1580,7 +1580,7 @@ const TESTES = {
   },
   "Sem nenhuma conta no mês, o cartão Contas do mês não aparece": async (p) => {
     await p.avaliar(() => { localStorage.setItem("caixinhas-orologia-v1", JSON.stringify({ onboarded: true, caixinhas: [{ id: "a", nome: "Tudo", cor: "#9C9BF5" }], limitesPadrao: { a: 100 } })); });
-    await p.recarregar();
+    await p.recarregar(); await p.aba("mes");
     igual(await p.visivel("#mesContas"), false, "cartão Contas do mês sem contas");
   },
   "Ajustes abre numa lista de partes e mostra uma por vez": async (p) => {
@@ -4139,9 +4139,17 @@ Object.assign(TESTES, {
   "2.2: barrinhas e aviso animam e terminam no valor real": { movimento: true, fn: async (p) => {
     await fixarHoje(p, "2027-03-06");
     await comPessoas(p, baseContas({ fixos: [FIXO22()], compras: [], caixinhas: [{ id: "a", nome: "Contas", cor: "#9C9BF5" }], limitesPadrao: { a: 4000 } }));
-    await p.aba("inicio"); await p.aba("mes"); await p.aba("inicio");
+    // conta as entradas do aviso (o app desenha as contas também com o Mês escondido)
+    await p.avaliar(() => { window.__avisoEntrou = 0; const o = Element.prototype.animate; Element.prototype.animate = function (...a) { if (this.classList && this.classList.contains("n-avisoc")) window.__avisoEntrou++; return o.apply(this, a); }; });
+    await p.aba("inicio");
+    igual(await p.avaliar(() => window.__avisoEntrou), 0, "com o Mês escondido o aviso não gasta a entrada");
+    await p.aba("mes");
+    igual(await p.avaliar(() => window.__avisoEntrou), 1, "o aviso entra quando o Mês aparece");
+    await p.aba("inicio");
     await p.espera(3800);
     igual(await p.avaliar(() => document.querySelector('#inCx .n-bloco[data-cx="a"] .n-fita i').style.width), "25%", "a barrinha chega ao uso real (1000 de 4000)");
+    await p.aba("mes"); await p.espera(600);
+    igual(await p.avaliar(() => window.__avisoEntrou), 1, "o aviso entra uma vez só");
     igual(await p.avaliar(() => getComputedStyle(document.querySelector("#mesContas .n-avisoc")).opacity), "1", "o aviso termina visível");
     igual(await animando(p), 0, "nenhuma animação sobra");
   } },
@@ -4340,6 +4348,10 @@ Object.assign(TESTES, {
     // sem ponto de partida o app fica calado
     await comPessoas(p, CONTAS6()); await p.aba("mes");
     igual(await p.visivel("#mesNaConta"), false, "sem entradas nem saldo, nada de na conta");
+    // só com entradas, sem saldo informado: a ajuda aponta o Conferir com o saldo real, no mesmo Mês
+    await comPessoas(p, CONTAS6({ meses: { "2027-03": { gastos: [], entradas: [ENTRADA(2000, "2027-03-01")] } } })); await p.aba("mes");
+    await p.clicar('#mesNaConta [data-act="qm"]');
+    certo((await p.texto("#v-mes .qmtxt")).includes("em Conferir com o saldo real, mais abaixo"), "sem saldo: " + await p.texto("#v-mes .qmtxt"));
   },
   "2.2: virada do mês com o app aberto mostra o mês novo no Início": async (p) => {
     await p.injetar(`(() => { const R = Date; window.__T = new R(2027, 2, 31, 12).getTime();
