@@ -1,5 +1,25 @@
 # Histórico de versões
 
+## 2.3.0 "Renda e fatias"
+
+Um jeito opcional de montar o plano do mês: você diz quanto ganha, as contas fixas saem primeiro e o resto vira fatias, uma porcentagem para cada caixinha. Quem prefere os limites em reais não precisa mudar nada.
+
+### Dividir a minha renda
+- **Opcional:** em Mês › Ajustar limites, ligue "Dividir a minha renda" e informe a renda do mês. Desligado, tudo continua como antes.
+- **Contas fixas primeiro:** os gastos fixos saem da renda pelo valor exato, e o que sobra é dividido em fatias. Exemplo: renda de R$ 3.000 e R$ 1.000 em contas fixas deixam R$ 2.000 para dividir; uma fatia de 25% para Lazer são R$ 500, mais as contas fixas que forem de Lazer.
+- **O limite de cada caixinha** é a fatia dela mais as contas fixas dela. A fatura do cartão não sai da renda junto com os fixos: as parcelas já pesam nas caixinhas.
+- **Sem caixinha:** o que as fatias não cobrem (até chegar a 100%, mais os centavos do arredondamento) aparece como dinheiro livre e conta como sobra do mês. A soma do plano nunca passa da renda.
+- **Só este mês:** hora extra, 13º ou mês fraco? Mude a renda ou as fatias só no mês que você está vendo. "Padrão" vale do mês atual em diante.
+- **Entrou mais que a renda:** se entrar dinheiro além da renda informada, o Mês avisa ("Entrou R$ 500 a mais que a sua renda") e oferece "Dividir também", que usa o que entrou como a renda só daquele mês.
+- **Apresentação inicial:** quem abre o app pela primeira vez pode informar a renda já na apresentação, ou pular.
+- Valores com milhar e vírgula ("3.000,50") e fatias com vírgula ("33,33") são aceitos.
+
+### Se você já usa o app
+- **Nada muda sozinho.** O app abre com os mesmos limites de antes, e o modo só liga quando você ligar.
+- **Meses passados não mudam:** os limites que você digitou continuam valendo nos meses anteriores ao dia em que ligou o modo.
+- **Desligar volta ao que era:** seus limites em reais ficam guardados e voltam quando você desliga a renda dividida.
+- Backups antigos abrem normalmente.
+
 ## 2.2.0 "Contas do mês"
 
 O cartão passou a pesar nas caixinhas, e o app ganhou um lugar para marcar o que já foi pago. Agora a sobra do Início é o que sobra de verdade do salário do mês, depois da fatura e das contas.
