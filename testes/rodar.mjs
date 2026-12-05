@@ -73,7 +73,8 @@ async function novaPagina(cr, base, movimento = false, nativo = false, largura =
       await p.ate(() => !window.__velha && document.readyState === "complete");
     },
     aba: async (t) => { await avaliar((x) => { location.hash = "#" + x; }, t); await espera(200); },
-    abaAtual: () => avaliar(() => [...document.querySelectorAll(".view")].find((v) => !v.hidden).id.slice(2)),
+    // 2.4: os Gráficos moram no Mês (posição Gráficos da chave): com ela à vista, a tela é "graficos"
+    abaAtual: () => avaliar(() => { const t = [...document.querySelectorAll(".view")].find((v) => !v.hidden).id.slice(2); const g = document.getElementById("mesPGraf"); return t === "mes" && g && !g.hidden ? "graficos" : t; }),
     tamanho: (w, h) => s("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: true }),
     // liga ou desliga o "reduzir movimento" do aparelho no meio do teste
     reduzir: (sim) => s("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: sim ? "reduce" : "no-preference" }] }),
@@ -97,6 +98,8 @@ const lancar = async (p, valor, oQue) => { await p.clicar("#fab"); await p.digit
 // aperta uma tecla como um teclado físico: o evento nasce no elemento com foco e sobe até o document.
 // Devolve false se o app chamou preventDefault (o atalho agiu e a tecla não chega ao campo).
 const tecla = (p, key, extra = {}) => p.avaliar((key, extra) => (document.activeElement || document.body).dispatchEvent(new KeyboardEvent("keydown", Object.assign({ key, bubbles: true, cancelable: true }, extra))), key, extra);
+// 2.4: a lista do Mês (busca, filtros) mora na posição Lançamentos da chave do Mês: abre e confere que está à vista
+const abrirLancT = async (p) => { await p.clicar('#mesChave [data-aba="lanc"]'); await p.espera(150); certo(await p.visivel("#mesLista"), "a lista do Mês à vista (Lançamentos)"); };
 const calc = async (p, qual) => { await p.aba("calc"); await p.clicar('[data-calc="' + qual + '"]'); };
 // Android de mentira: roda dentro da página antes do app (testes com { nativo: true }). Guarda o que o app pediu em window.__nativo.
 // A "pasta" e a permissão ficam no localStorage para sobreviver a um recarregar.
@@ -524,6 +527,7 @@ const TESTES = {
     await p.aba("mes");
     certo(await p.visivel("#mesContas"), "a lista das contas está visível no Mês");
     certo((await p.texto("#mesContas")).includes("Internet"), "o fixo continua nas contas do mês (no Mês)");
+    await abrirLancT(p);
     certo((await p.texto("#mesLista")).includes("Internet"), "os lançamentos continuam no Mês");
     await p.aba("ajustes/aparencia");
     certo((await p.texto("#temaBox")).includes("Meu roxo"), "o tema próprio continua na Aparência");
@@ -653,7 +657,7 @@ const TESTES = {
     };
     for (const t of ["inicio", "mes", "graficos", "cartao", "metas", "calc", "ajustes", "ajustes/caixinhas", "ajustes/pagamento", "ajustes/dados", "guia"]) { await p.aba(t); await conferir(t); }
     // a lista do Mês com todos os meses, a folha de lançar e a edição de um gasto
-    await p.aba("mes"); await p.avaliar(() => { const c = document.querySelector("#fTodos"); c.checked = true; c.dispatchEvent(new Event("change", { bubbles: true })); }); await conferir("Mês com todos os meses");
+    await p.aba("mes"); await abrirLancT(p); await p.avaliar(() => { const c = document.querySelector("#fTodos"); c.checked = true; c.dispatchEvent(new Event("change", { bubbles: true })); }); await conferir("Mês com todos os meses");
     await p.clicar("#fab"); await conferir("folha de lançar");
     await p.clicar('.folha-topo [data-act="folha-fechar"]');
     await p.clicar("#mesLista .n-lanc"); await conferir("edição de um gasto");
@@ -679,7 +683,7 @@ const TESTES = {
       cartoes: [{ id: "k", nome: "Cartão" }], compras: [{ id: "c", cartao: "k", desc: "Fone", valorParcela: 50, parcelas: 2 }],
       meses: { [cur]: { gastos: [{ id: "g1", valor: 10, descricao: "Sem data", caixinha: "a", forma: "Pix" }], entradas: [null] } } });
     for (const t of ["inicio", "mes", "graficos", "cartao"]) await p.aba(t);
-    await p.aba("mes");
+    await p.aba("mes"); await abrirLancT(p);
     certo((await p.texto("#mesLista")).includes("Sem data"), "o gasto sem data devia continuar lá (com uma data segura): " + await p.texto("#mesLista"));
     await p.recarregar();
     igual(await p.texto("#inSobra"), "R$ 490,00", "o app abre depois do backup estragado");
@@ -718,7 +722,7 @@ const TESTES = {
         await p.print(`20-folha-${tema}-${w}`);
         await p.clicar('.folha-topo [data-act="folha-fechar"]');
         // edição de um gasto (com Apagar), aviso, passo a passo da primeira abertura e trava do PIN
-        await p.aba("mes"); await p.clicar("#mesLista .n-lanc"); await p.espera(150);
+        await p.aba("mes"); await abrirLancT(p); await p.clicar("#mesLista .n-lanc"); await p.espera(150);
         await p.print(`20-folha-editar-${tema}-${w}`);
         await p.clicar('.folha-topo [data-act="folha-fechar"]');
         await p.avaliar(() => { const t = document.querySelector("#toast"); t.textContent = "Lançado. Lazer: sobra R$ 358,70"; t.hidden = false; });
@@ -756,7 +760,7 @@ const TESTES = {
   },
   "Editar abre a mesma folha e Esc cancela": async (p) => {
     await comExemplo(p);
-    await p.aba("mes");
+    await p.aba("mes"); await abrirLancT(p);
     await p.clicar('#mesLista .n-lanc[data-act="ed-gasto"]'); // a linha inteira é o botão de editar
     certo(await p.visivel("#folhaGasto"), "a folha não abriu para editar");
     igual(await p.texto("#gHead"), "Editar gasto", "título da folha");
@@ -1138,8 +1142,9 @@ const TESTES = {
   "Gráfico dos 6 meses anima ao abrir os Gráficos, e o Mês leva até eles": { movimento: true, fn: async (p) => {
     await comExemplo(p); await p.aba("mes");
     igual(await p.avaliar(() => !!document.querySelector("#dGraf, #grafBox")), false, "a sanfona antiga dos gráficos devia sair do Mês");
-    await p.clicar("#mesGraf"); await p.espera(60);
-    igual(await p.abaAtual(), "graficos", "o cartão do Mês leva aos Gráficos");
+    await p.clicar('#mesChave [data-aba="graf"]'); await p.espera(60); // 2.4: a chave do Mês (antes, o cartão "Gráficos e comparação")
+    igual(await p.abaAtual(), "graficos", "a chave do Mês leva aos Gráficos");
+    certo(await p.visivel("#gSeis svg"), "os 6 meses à vista");
     certo((await p.avaliar(() => [...document.querySelectorAll("#gSeis .gb")].reduce((a, g) => a + g.getAnimations().length, 0))) > 0, "as barras dos 6 meses não se moveram");
   } },
   "Gráficos têm tela própria com cinco leituras": async (p) => {
@@ -1156,14 +1161,14 @@ const TESTES = {
     // por forma de pagamento: do maior para o menor (Crédito 120, Pix 110,40, Débito 38,90)
     igual(await p.avaliar(() => [...document.querySelectorAll("#gFormas .g-pt")].map((x) => x.getAttribute("aria-label").split(",")[0]).join(",")), "Crédito,Pix,Débito", "formas de pagamento");
     // as setas de mês trocam o mesmo mês do Mês
-    const mesAtual = await p.texto("#gMesLabel");
-    await p.clicar('#v-graficos [data-act="mes-prev"]');
-    const anterior = await p.texto("#gMesLabel");
+    const mesAtual = await p.texto("#mesLabel");
+    await p.clicar('#v-mes [data-act="mes-prev"]');
+    const anterior = await p.texto("#mesLabel");
     certo(anterior && anterior !== mesAtual, "a seta não trocou o mês dos Gráficos: " + anterior);
     await p.aba("mes");
     igual(await p.texto("#mesLabel"), anterior, "o Mês acompanha o mês escolhido nos Gráficos");
-    await p.aba("graficos"); await p.clicar('#v-graficos [data-act="mes-hoje"]');
-    igual(await p.texto("#gMesLabel"), mesAtual, "o botão do meio volta ao mês atual");
+    await p.aba("graficos"); await p.clicar('#v-mes [data-act="mes-hoje"]');
+    igual(await p.texto("#mesLabel"), mesAtual, "o botão do meio volta ao mês atual");
     // no PC, os gráficos ficam em duas colunas
     await p.tamanho(1280, 800); await p.recarregar(); await p.aba("graficos");
     const c = await p.avaliar(() => { const r = (id) => { const b = document.getElementById(id).closest("section").getBoundingClientRect(); return { top: Math.round(b.top), left: Math.round(b.left) }; }; return { a: r("gRosca"), b: r("gSeis") }; });
@@ -1249,7 +1254,7 @@ const TESTES = {
   },
   "Tocar num ponto mostra o valor": async (p) => {
     await comExemplo(p); await p.aba("graficos");
-    const fechar = () => p.avaliar(() => document.querySelector("#v-graficos h2").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })));
+    const fechar = () => p.avaliar(() => document.querySelector("#v-mes h2").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })));
     for (const q of ['#gRitmo .g-pt[tabindex="0"]', "#gRosca .g-pt", "#gSeis .g-pt:last-child", '#gDias .g-pt[data-dia="4"]', "#gFormas .g-pt"]) {
       await fechar();
       igual(await p.visivel("#grafDica"), false, "a etiqueta devia sumir ao tocar fora (" + q + ")");
@@ -1307,9 +1312,9 @@ const TESTES = {
     ];
     for (const [nome, estado] of casos) {
       if (estado) { await p.avaliar((e) => localStorage.setItem("caixinhas-orologia-v1", JSON.stringify(e)), estado); await p.recarregar(); await p.aba("graficos"); }
-      else { await p.avaliar(() => localStorage.clear()); await p.recarregar(); await comExemplo(p); await p.aba("graficos"); await p.clicar('#v-graficos [data-act="mes-prev"]'); }
+      else { await p.avaliar(() => localStorage.clear()); await p.recarregar(); await comExemplo(p); await p.aba("graficos"); await p.clicar('#v-mes [data-act="mes-prev"]'); }
       const r = await p.avaliar(() => {
-        const v = document.querySelector("#v-graficos");
+        const v = document.querySelector("#mesPGraf");
         const attrs = [...v.querySelectorAll("*")].flatMap((e) => [...e.attributes].map((a) => a.value)).filter((x) => /NaN|Infinity|undefined/.test(x));
         const cont = ["gRitmo", "gRosca", "gSeis", "gDias", "gFormas"].map((id) => { const e = document.getElementById(id); const vis = e && e.getClientRects().length > 0; return vis && !e.querySelector("svg, .n-vazio") ? id : ""; }).filter(Boolean);
         return { txt: (v.textContent.match(/.{0,30}(NaN|Infinity|undefined).{0,30}/) || [""])[0], attrs: attrs.join(" | "), vazios: cont.join(",") };
@@ -1359,14 +1364,14 @@ const TESTES = {
     const ids = ["gRitmo", "gRosca", "gSeis", "gDias", "gFormas"];
     const vivas = await p.avaliar((ids) => ids.map((id) => id + ":" + document.getElementById(id).getAnimations({ subtree: true }).length), ids);
     for (const v of vivas) certo(Number(v.split(":")[1]) > 0, "o gráfico não se desenhou ao entrar: " + vivas.join(" "));
-    const antes = await p.avaliar(() => document.querySelector("#v-graficos").innerHTML);
+    const antes = await p.avaliar(() => document.querySelector("#mesPGraf").innerHTML);
     await p.espera(2600);
     igual(await animando(p), 0, "animações que não terminaram (nada anima em laço)");
-    igual(await p.avaliar(() => document.querySelector("#v-graficos").innerHTML), antes, "o desenho no fim devia ser o mesmo do começo");
+    igual(await p.avaliar(() => document.querySelector("#mesPGraf").innerHTML), antes, "o desenho no fim devia ser o mesmo do começo");
     const fim = await p.avaliar(() => ({
       fatias: [...document.querySelectorAll("#gRosca .gr-fatia")].map((f) => getComputedStyle(f).strokeDashoffset).join(","),
       dias: [...document.querySelectorAll("#gDias .g-dia")].filter((c) => getComputedStyle(c).opacity !== "1").length,
-      barras: [...document.querySelectorAll("#v-graficos .gb, #v-graficos .gbd")].filter((g) => getComputedStyle(g).transform !== "none").length,
+      barras: [...document.querySelectorAll("#mesPGraf .gb, #mesPGraf .gbd")].filter((g) => getComputedStyle(g).transform !== "none").length,
     }));
     certo(/^(0px,?)+$/.test(fim.fatias), "as fatias deviam terminar inteiras: " + fim.fatias);
     igual(fim.dias, 0, "dias do calendário que não terminaram de aparecer");
@@ -1411,12 +1416,12 @@ const TESTES = {
       for (const [w, h] of [[360, 780], [320, 640], [1280, 800]]) {
         await p.tamanho(w, h); await p.recarregar();
         for (const [caso, ir] of [["estourado", null], ["anterior", "mes-prev"], ["vazio", "mes-next"]]) {
-          await p.aba("graficos"); await p.clicar('#v-graficos [data-act="mes-hoje"]');
-          if (ir) await p.clicar('#v-graficos [data-act="' + ir + '"]');
+          await p.aba("graficos"); await p.clicar('#v-mes [data-act="mes-hoje"]');
+          if (ir) await p.clicar('#v-mes [data-act="' + ir + '"]');
           if (w === 320) await larga(); // a fonte do Linux é mais larga: os textos precisam de folga
           const sobra = await p.avaliar(() => document.documentElement.scrollWidth - innerWidth);
           certo(sobra <= 0, `os Gráficos passam ${sobra}px da largura em ${w}px (${caso}, ${tema})`);
-          const r = await ruins("#v-graficos");
+          const r = await ruins("#mesPGraf");
           igual(r.join(" | "), "", `textos dos Gráficos em ${w}px (${caso}, ${tema})`);
           // o último dia do mês tem rótulo embaixo do Ritmo (quando falta lugar, sai o 28, não o último)
           const ult = await p.avaliar(() => { const n = document.querySelector("#gRitmo")._graf.op.rotulos.length; return { n, tem: [...document.querySelectorAll("#gRitmo svg.n-graf-d text")].some((t) => t.textContent.trim() === String(n)) }; });
@@ -1463,7 +1468,7 @@ const TESTES = {
     });
     await p.recarregar();
     igual(await p.texto("#inSobra"), "R$ 850,00", "sobra com o gasto órfão");
-    await p.aba("mes");
+    await p.aba("mes"); await abrirLancT(p);
     await p.clicar('#mesLista .n-lanc[data-id="g2"]'); await p.clicar("#gApagar"); await p.clicar("#gApagar");
     await p.aba("inicio");
     igual(await p.texto("#inSobra"), "R$ 950,00", "sobra depois de apagar o gasto órfão");
@@ -1482,6 +1487,7 @@ const TESTES = {
     await p.tamanho(700, 900);
     for (const [aba, id] of [["calc", "simIR"], ["mes", "fTodos"], ["cartao", "gAss"]]) {
       await p.aba(aba); if (aba === "calc") await p.clicar('[data-calc="sim"]');
+      if (aba === "mes") { await mesAbaT(p, "lanc"); await p.clicar("#fFiltros"); certo(await p.visivel("#fTodos"), "todos os meses à vista em Filtros"); } // 2.4: em Lançamentos › Filtros
       if (id === "gAss") { await p.clicar("#fab"); await escolher(p, "#gForma", "Crédito"); } // a caixa de Assinatura mora na folha, em Crédito
       const m = await p.avaliar((id) => { const e = document.getElementById(id); if (!e) return null; const r = e.closest("label").getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) }; }, id);
       certo(m, "não achei a caixa " + id);
@@ -1507,7 +1513,7 @@ const TESTES = {
     await comExemplo(p);
     igual(await p.texto("#inSobra"), "R$ 1.119,30", "sobra pronta, sem contar");
     for (const t of ["inicio", "cartao", "metas", "mes", "graficos"]) {
-      await p.aba(t); if (t === "graficos") await p.clicar('#v-graficos [data-act="mes-prev"]'); // trocar o mês redesenha os gráficos
+      await p.aba(t); if (t === "graficos") await p.clicar('#v-mes [data-act="mes-prev"]'); // trocar o mês redesenha os gráficos
       igual(await p.avaliar(() => document.getAnimations().filter((a) => !a.animationName || !a.animationName.startsWith("fl-")).length), 0, "animações na aba " + t);
     }
   },
@@ -1560,7 +1566,7 @@ const TESTES = {
   "Mês mostra os 8 lançamentos mais recentes e o resto a pedido": async (p) => {
     await comExemplo(p);
     for (let i = 1; i <= 9; i++) await lancar(p, i, "Teste " + i);
-    await p.aba("mes");
+    await p.aba("mes"); await abrirLancT(p);
     const itens = () => p.avaliar(() => document.querySelectorAll("#mesLista .item").length);
     const total = await p.avaliar(() => { const d = new Date(), k = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); return JSON.parse(localStorage.getItem("caixinhas-orologia-v1")).meses[k].gastos.length; });
     certo(total > 8, "o exemplo devia ter mais de 8 gastos: " + total);
@@ -1918,7 +1924,7 @@ const TESTES = {
     const codigo = async () => { for (const d of "1234") await p.clicar(`#trava [data-tk="${d}"]`); await p.espera(600); };
     await p.aba("ajustes/pin"); await p.digitar("#pinNovo", "1234"); await p.digitar("#pinRep", "1234"); await p.clicar('[data-pin="ativar"]'); await p.espera(400);
     // 1) edição de um gasto, com o valor mudado e ainda não salvo
-    await p.aba("mes");
+    await p.aba("mes"); await abrirLancT(p);
     const id = await p.avaliar(() => [...document.querySelectorAll("#mesLista .n-lanc")].find((b) => b.textContent.includes("Uber")).dataset.id);
     const guardado = () => p.avaliar((id) => { for (const m of Object.values(JSON.parse(localStorage.getItem("caixinhas-orologia-v1")).meses)) for (const g of m.gastos || []) if (g.id === id) return g.valor; return null; }, id);
     await p.clicar('.n-lanc[data-id="' + id + '"]');
@@ -2356,8 +2362,9 @@ const TESTES = {
     certo(!(await p.visivel("#folhaGasto")), "Ctrl/Alt/Meta+N não devia abrir a folha");
     igual(await p.abaAtual(), "inicio", "Ctrl/Alt/Meta+2 não devia trocar de aba");
     // outros campos: busca, lista de escolha, texto editável
-    await p.aba("mes");
+    await p.aba("mes"); await mesAbaT(p, "lanc"); // 2.4: a busca mora em Lançamentos
     await p.avaliar(() => document.querySelector("#fBusca").focus());
+    igual(await p.avaliar(() => document.activeElement && document.activeElement.id), "fBusca", "o foco na busca");
     await tecla(p, "1"); await tecla(p, "n");
     igual(await p.abaAtual(), "mes", "digitar na busca não troca de aba");
     certo(!(await p.visivel("#folhaGasto")), "digitar n na busca não abre a folha");
@@ -2367,9 +2374,11 @@ const TESTES = {
     certo(await p.avaliar(() => document.activeElement !== document.querySelector("#fBusca")), "Esc na busca devia tirar o foco do campo");
     await tecla(p, "Escape"); await p.espera(350);
     igual(await p.abaAtual(), "inicio", "o segundo Esc volta um passo");
-    await p.aba("mes");
+    await p.aba("mes"); await mesAbaT(p, "lanc"); await p.clicar("#fFiltros"); // 2.4: Caixinha e "todos os meses" ficam em Lançamentos › Filtros
+    certo(await p.visivel("#fCx") && await p.visivel("#fTodos"), "os filtros à vista");
     await p.avaliar(() => document.querySelector("#fBusca").focus());
     await p.avaliar(() => document.querySelector("#fCx").focus());
+    igual(await p.avaliar(() => document.activeElement && document.activeElement.id), "fCx", "o foco na lista de escolha");
     await tecla(p, "3");
     igual(await p.abaAtual(), "mes", "uma tecla numa lista de escolha não troca de aba");
     // caixa de marcar não é campo de texto: com o foco nela os atalhos continuam valendo
@@ -2505,7 +2514,8 @@ const TESTES = {
     igual((await estado()).sel, "liq", "e para a esquerda volta");
   },
   "Mês: tocar no lançamento abre a edição, e apagar fica dentro dela": async (p) => {
-    await comExemplo(p); await p.aba("mes");
+    await comExemplo(p); await p.aba("mes"); await mesAbaT(p, "lanc"); // 2.4: a lista mora em Lançamentos
+    certo(await p.visivel("#mesLista"), "a lista à vista");
     const linhas = await p.avaliar(() => [...document.querySelectorAll('#mesLista .n-lanc[data-act="ed-gasto"]')].map((b) => ({ tag: b.tagName, act: b.dataset.act, ex: !!b.querySelector(".ex"), foco: b.tabIndex })));
     certo(linhas.length === 5, "cinco lançamentos na lista do exemplo: " + linhas.length);
     certo(linhas.every((l) => l.tag === "BUTTON" && l.act === "ed-gasto" && l.foco >= 0), "cada linha é um botão que abre a edição: " + JSON.stringify(linhas[0]));
@@ -2555,7 +2565,7 @@ const TESTES = {
     });
     const gravado = () => p.avaliar(() => { const m = Object.values(JSON.parse(localStorage.getItem("caixinhas-orologia-v1")).meses)[0]; const g = m.gastos.find((x) => x.id === "g1"); return [g.forma, g.caixinha, g.valor, g.descricao, g.data].join("|"); });
     for (const esperar of [false, true]) {
-      const k = await semear(); await p.recarregar(); await p.aba("mes");
+      const k = await semear(); await p.recarregar(); await p.aba("mes"); await abrirLancT(p);
       await p.clicar('#mesLista .n-lanc[data-id="g1"]');
       igual(await p.avaliar(() => document.querySelector("#gForma").value), "Cheque", "a folha abre com a forma do gasto");
       await p.clicar("#gApagar");
@@ -2576,7 +2586,7 @@ const TESTES = {
         meses: { [k]: { gastos: [{ id: "g1", valor: 42, descricao: "Antigo", caixinha: "z", forma: "Pix", data: k + "-02" }] } } }));
       return k;
     });
-    await p.recarregar(); await p.aba("mes");
+    await p.recarregar(); await p.aba("mes"); await abrirLancT(p);
     await p.clicar("#fab"); await p.clicar('input[name="gCx"][value="b"]'); await p.clicar('.folha-topo [data-act="folha-fechar"]');
     const marcada = () => p.avaliar(() => [...document.querySelectorAll('input[name="gCx"]:checked')].map((r) => r.value + ":" + document.querySelector('label[for="' + r.id + '"]').textContent.trim()).join(","));
     const gravado = () => p.avaliar(() => { const m = Object.values(JSON.parse(localStorage.getItem("caixinhas-orologia-v1")).meses)[0]; const g = m.gastos.find((x) => x.id === "g1"); return [g.caixinha, g.valor, g.descricao].join("|"); });
@@ -2603,7 +2613,7 @@ const TESTES = {
         caixinhas: [{ id: "a", nome: "Casa", cor: "#9C9BF5" }, { id: "b", nome: "Lazer", cor: "#E3C98A" }], limitesPadrao: { a: 500, b: 300 },
         meses: { [k]: { gastos: [{ id: "g1", valor: 42, descricao: "Feira", caixinha: "z", forma: "Cheque", data: k + "-02" }] } } }));
     });
-    await p.recarregar(); await p.aba("mes");
+    await p.recarregar(); await p.aba("mes"); await abrirLancT(p);
     const folha = () => p.avaliar(() => ({ forma: document.querySelector("#gForma").value, formas: [...document.querySelector("#gForma").options].map((o) => o.value).join(","),
       cx: (document.querySelector('input[name="gCx"]:checked') || {}).value, cxs: [...document.querySelectorAll('input[name="gCx"]')].map((r) => r.value).join(",") }));
     const jeitos = { "no X": () => p.clicar('.folha-topo [data-act="folha-fechar"]'), "com Esc": () => tecla(p, "Escape"), "pelo Voltar": () => p.avaliar(() => history.back()) };
@@ -2788,7 +2798,7 @@ const TESTES = {
       }
       // 2.3: o cartão do ritmo saiu do Início; o dos Gráficos é o mesmo vidro
       await p.aba("graficos");
-      const cr = await coresSobreFundo(p, "#v-graficos .n-larga");
+      const cr = await coresSobreFundo(p, "#mesPGraf .n-larga");
       certo(cr.cBorda >= 1.15 && cr.cTexto >= 4.5, `${caso}: cartão do ritmo nos Gráficos ` + JSON.stringify(cr));
       await p.aba("inicio");
     }
@@ -2943,7 +2953,7 @@ const TESTES = {
           await p.aba(aba);
           // o nome de mês mais comprido, para o caso pior
           const r = await p.avaliar((aba) => {
-            const v = document.querySelector("#v-" + aba), h2 = v.querySelector(".vhead h2"), m = v.querySelector(".vhead .month");
+            const v = document.querySelector("#v-" + (aba === "graficos" ? "mes" : aba)), h2 = v.querySelector(".vhead h2"), m = v.querySelector(".vhead .month");
             h2.querySelector(".cap").textContent = "Fevereiro de 2026";
             const a = h2.getBoundingClientRect(), b = m.getBoundingClientRect();
             return { mesmaLinha: b.top < a.bottom && b.left >= a.right - 1, dentro: b.right <= innerWidth + 0.5, h2: [Math.round(a.left), Math.round(a.top), Math.round(a.right), Math.round(a.bottom)], nav: [Math.round(b.left), Math.round(b.top), Math.round(b.right), Math.round(b.bottom)] };
@@ -3157,7 +3167,7 @@ const TESTES = {
   "Esqueci o PIN com a edição aberta: a folha fecha e o próximo lançamento é um gasto novo": async (p) => {
     await comExemplo(p);
     await p.aba("ajustes/pin"); await p.digitar("#pinNovo", "1234"); await p.digitar("#pinRep", "1234"); await p.clicar('[data-pin="ativar"]'); await p.espera(400);
-    await p.aba("mes"); await p.clicar('#mesLista .n-lanc[data-act="ed-gasto"]');
+    await p.aba("mes"); await abrirLancT(p); await p.clicar('#mesLista .n-lanc[data-act="ed-gasto"]');
     igual(await p.texto("#gHead"), "Editar gasto", "a folha abriu em edição");
     await p.clicar('[data-pin="agora"]');
     await p.clicar('#trava [data-tk="esqueci"]'); await p.clicar('#trava [data-tk="zerar"]'); await p.clicar('#trava [data-tk="zerar"]');
@@ -3184,7 +3194,7 @@ const TESTES = {
   } },
   "Textos de ajuda falam do + e da engrenagem, não da navegação antiga": async (p) => {
     await p.clicar('[data-act="onb-skip"]');
-    await p.aba("mes");
+    await p.aba("mes"); await abrirLancT(p);
     const vazio = await p.texto("#mesLista");
     certo(vazio.includes("Toque no +") && !vazio.includes("“Lançar”"), "o Mês vazio devia mandar tocar no +: " + vazio);
     await p.aba("guia");
@@ -3517,9 +3527,9 @@ const TESTES = {
     await p.tamanho(320, 640); await p.recarregar();
     const sync = await p.avaliar(() => { const e = document.querySelector("#syncTxt"), r = e.getBoundingClientRect(), c = getComputedStyle(e); return { display: c.display, w: r.width, vis: c.visibility }; });
     certo(sync.display !== "none" && sync.vis !== "hidden" && sync.w <= 1, "o texto do aviso devia ficar só fora da vista em 320 px: " + JSON.stringify(sync));
-    // no PC, Mês, Cartão e Metas usam duas colunas (a lista ao lado do resumo)
+    // no PC, Mês, Cartão e Metas usam duas colunas (a lista ao lado do resumo; 2.4: no Mês, as ferramentas ao lado do resumo, e a lista em Lançamentos)
     await p.tamanho(1280, 800); await p.recarregar();
-    for (const [t, a, b] of [["mes", "#mesResumo", "#mesLista"], ["cartao", "#cartResumo", "#cartMais"], ["metas", "#metasResumo", "#dMeta"]]) {
+    for (const [t, a, b] of [["mes", "#mesResumo", "#dEnt"], ["cartao", "#cartResumo", "#cartMais"], ["metas", "#metasResumo", "#dMeta"]]) {
       await p.aba(t);
       const r = await p.avaliar((a, b) => { const x = document.querySelector(a).getBoundingClientRect(), y = document.querySelector(b).getBoundingClientRect(); return { aL: Math.round(x.left), bL: Math.round(y.left), aT: Math.round(x.top), bT: Math.round(y.top) }; }, a, b);
       certo(r.bL - r.aL > 250, `no PC ${t} devia ter duas colunas (${a} à esquerda, ${b} à direita): ` + JSON.stringify(r));
@@ -3798,7 +3808,7 @@ Object.assign(TESTES, {
     await fixarHoje(p, "2027-03-10");
     await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03", compras: [COMPRA22()],
       meses: { "2027-03": { gastos: [{ id: "g1", valor: 40, descricao: "Cinema", caixinha: "lazer", forma: "Pix", data: "2027-03-02" }] } } }, LAZER));
-    await p.aba("mes");
+    await p.aba("mes"); await abrirLancT(p);
     let lista = await p.texto("#mesLista");
     certo(lista.includes("Fone · parcela 1/3") && lista.includes("Cinema"), "o Mês devia listar a parcela e o gasto: " + lista);
     certo(lista.includes("R$ 60,00"), "a parcela mostra a sua parte (60): " + lista);
@@ -3807,6 +3817,7 @@ Object.assign(TESTES, {
     lista = await p.texto("#mesLista");
     certo(lista.includes("Fone · parcela 1/3") && !lista.includes("Cinema"), "a busca por Fone acha só a parcela: " + lista);
     await p.digitar("#fBusca", "");
+    await p.clicar("#fFiltros"); certo(await p.visivel("#fForma"), "a Forma à vista em Filtros"); // 2.4
     await escolher(p, "#fForma", "Crédito");
     lista = await p.texto("#mesLista");
     certo(lista.includes("Fone · parcela 1/3") && !lista.includes("Cinema"), "Forma=Crédito mostra a parcela: " + lista);
@@ -3857,7 +3868,7 @@ Object.assign(TESTES, {
     const formas = await p.avaliar(() => [...document.querySelectorAll("#gFormas .g-pt")].map((e) => e.getAttribute("data-dica").replace(/\s+/g, " ")));
     certo(formas.some((t) => t.startsWith("Crédito") && t.includes("R$ 60,00")) && formas.some((t) => t.startsWith("Pix") && t.includes("R$ 40,00")), "formas: " + formas.join(" | "));
     // abril: só a parcela, sem gasto lançado; os gráficos seguem o resumo
-    await p.clicar('#v-graficos [data-act="mes-next"]');
+    await p.clicar('#v-mes [data-act="mes-next"]');
     const leg4 = await p.avaliar(() => [...document.querySelectorAll("#gRosca .n-legenda li")].map((li) => li.textContent.replace(/\s+/g, " ").trim()));
     certo(leg4.length === 1 && leg4[0].includes("R$ 60,00"), "rosca de abril: " + leg4.join(" | "));
     const seis4 = await p.avaliar(() => document.querySelector("#gSeis .g-pt:last-child").getAttribute("data-dica").replace(/\s+/g, " "));
@@ -4202,7 +4213,7 @@ Object.assign(TESTES, {
     await p.clicar('#inResumo [data-act="ini-prev"]');
     igual((await p.texto("#inResumo .n-mes")).toLowerCase(), "fevereiro", "seta para trás");
     await p.aba("mes"); igual(await p.texto("#mesLabel"), "Fevereiro de 2027", "o Mês abre em fevereiro");
-    await p.aba("graficos"); igual(await p.texto("#gMesLabel"), "Fevereiro de 2027", "os Gráficos abrem em fevereiro");
+    await p.aba("graficos"); igual(await p.texto("#mesLabel"), "Fevereiro de 2027", "os Gráficos abrem em fevereiro");
     await p.aba("inicio");
     igual((await p.texto("#inResumo .n-mes")).toLowerCase(), "fevereiro", "voltar ao Início mantém o mês");
     certo(await p.visivel('#inResumo [data-act="ini-hoje"]'), "com outro mês, o botão de hoje aparece");
@@ -4337,8 +4348,13 @@ Object.assign(TESTES, {
       if (!b) return null; const rs = s.getBoundingClientRect(), rb = bt && bt.getBoundingClientRect();
       return { txt: s.textContent, alto: Math.round(b.getBoundingClientRect().height), botao: !!rb && rs.width > 0 && rb.left >= rs.right - 1 && rb.top < rs.bottom && rb.bottom > rs.top }; });
     certo(av && av.txt === "Você ainda não fez backup." && av.botao, "aviso curto com o botão ao lado: " + JSON.stringify(av));
+    // 2.4 (decisão 6 do desenho): no Mês o aviso também é uma linha com o botão, no Resumo
     await p.aba("mes");
-    certo((await p.texto("#exBanner")).includes("tudo se perde"), "o Mês mantém o aviso inteiro: " + await p.texto("#exBanner"));
+    certo(await p.visivel("#exBanner .banner"), "o aviso de backup à vista no Resumo do Mês");
+    const am = await p.avaliar(() => { const b = document.querySelector("#exBanner .banner"), s = b && b.querySelector("span"), bt = b && b.querySelector('[data-act="exp"]');
+      if (!b) return null; const rs = s.getBoundingClientRect(), rb = bt && bt.getBoundingClientRect();
+      return { txt: s.textContent, botao: !!rb && rs.width > 0 && rb.left >= rs.right - 1 && rb.top < rs.bottom && rb.bottom > rs.top }; });
+    certo(am && am.txt === "Você ainda não fez backup." && am.botao, "no Mês, aviso curto com o botão ao lado: " + JSON.stringify(am));
   },
   "2.3: Início não se refaz pelo que saiu dele": async (p) => {
     await comExemplo(p);
@@ -4397,7 +4413,7 @@ Object.assign(TESTES, {
     igual(await p.avaliar(() => !!document.getElementById("seisIni")), false, "o cartão saiu");
     igual((await p.texto("#v-inicio")).includes("Últimos 6 meses"), false, "nem o título");
     await p.aba("graficos");
-    certo((await p.texto("#v-graficos")).includes("Últimos 6 meses"), "os Gráficos continuam com ele");
+    certo((await p.texto("#mesPGraf")).includes("Últimos 6 meses"), "os Gráficos continuam com ele");
   },
   "2.2: folha de pagamento: data, desfazer e ainda não paguei": { nativo: true, fn: async (p) => {
     await fixarHoje(p, "2027-03-06");
@@ -4619,13 +4635,13 @@ Object.assign(TESTES, {
       "2027-04": { gastos: [{ id: "g3", valor: 70, descricao: "Compra de abril", caixinha: "lazer", forma: "Pix", data: "2027-04-15", criado: 3 }] } } }));
     await p.aba("inicio");
     igual(await p.avaliar(() => !!document.querySelector("#v-inicio #inUltimos")), false, "os últimos gastos não ficam no Início");
-    await p.aba("mes");
+    await p.aba("mes"); await abrirLancT(p);
     const t = await p.texto("#mesLista");
     // a lista do Mês é a do mês inteiro, por dia: o lançamento de data futura aparece no dia dele, depois de hoje (no topo, a mais recente)
     certo(t.includes("Cinema") && t.includes("Aluguel futuro"), "o mês inteiro: " + t);
     certo(t.indexOf("Aluguel futuro") < t.indexOf("Cinema") && t.slice(0, t.indexOf("Aluguel futuro")).includes("25/03"), "o futuro fica no dia dele: " + t);
     await p.aba("inicio"); await p.clicar('#inResumo [data-act="ini-next"]'); // mês futuro: o lançamento com data futura aparece quando se olha aquele mês
-    await p.aba("mes");
+    await p.aba("mes"); await abrirLancT(p);
     const t3 = await p.texto("#mesLista");
     certo(t3.includes("Compra de abril"), "mês futuro mostra o lançamento: " + t3);
     // mês passado: todos os lançamentos aparecem, inclusive os do fim do mês
@@ -4633,7 +4649,7 @@ Object.assign(TESTES, {
       { id: "g1", valor: 50, descricao: "Cinema", caixinha: "lazer", forma: "Pix", data: "2027-02-02", criado: 1 },
       { id: "g2", valor: 99, descricao: "Fim do mês", caixinha: "lazer", forma: "Pix", data: "2027-02-27", criado: 2 }] } } }));
     await p.aba("inicio"); await p.clicar('#inResumo [data-act="ini-prev"]');
-    await p.aba("mes");
+    await p.aba("mes"); await abrirLancT(p);
     const t2 = await p.texto("#mesLista");
     certo(t2.includes("Cinema") && t2.includes("Fim do mês"), "mês passado mostra tudo: " + t2);
   },
@@ -4729,7 +4745,7 @@ Object.assign(TESTES, {
     igual(await p.avaliar(() => document.querySelector("#gDesc").value), "Fone", "Editar abre a compra na folha");
     await tecla(p, "Escape"); await p.espera(300);
     // o nome do cartão aparece na linha da parcela no Mês
-    await p.aba("mes");
+    await p.aba("mes"); await abrirLancT(p);
     certo((await p.texto("#mesLista")).includes("Fone · parcela 1/3") && /Lazer · Crédito · Nubank/.test(await p.texto("#mesLista")), "o Mês mostra o cartão na linha de baixo: " + await p.texto("#mesLista"));
   },
   "2.2: registrar pagamento pelo Cartão marca a conta": async (p) => {
@@ -5191,7 +5207,7 @@ Object.assign(TESTES, {
   "2.2: editar compra sem cartão não cria gasto": async (p) => {
     await fixarHoje(p, "2027-03-10");
     await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03", cartoes: [], compras: [COMPRA22({ partes: undefined })] }, LAZER));
-    await p.aba("mes");
+    await p.aba("mes"); await abrirLancT(p);
     await p.avaliar(() => document.querySelector('#mesLista [data-act="ed-parcela"]').click()); await p.espera(150);
     igual(await p.texto("#gHead"), "Editar compra no cartão", "abre a compra");
     const antes = await guardado(p);
@@ -6291,6 +6307,161 @@ Object.assign(TESTES, {
       }
     }
   },
+});
+// 2.4 (Task 3): o Mês com a chave Resumo | Lançamentos | Gráficos
+const mesAbaT = async (p, aba) => { await p.clicar(`#mesChave [data-aba="${aba}"]`); await p.espera(150); };
+const chaveT = (p) => p.avaliar(() => [...document.querySelectorAll("#mesChave [data-aba]")].filter((b) => b.getAttribute("aria-pressed") === "true").map((b) => b.dataset.aba).join(","));
+const barraT = (p) => p.avaliar(() => { const a = document.querySelector('.tabs a[aria-current="page"]'); return a ? a.dataset.tab : ""; });
+const idsRepetidosT = (p) => p.avaliar(() => { const v = {}; document.querySelectorAll("[id]").forEach((e) => { v[e.id] = (v[e.id] || 0) + 1; }); return Object.keys(v).filter((k) => v[k] > 1).join(","); });
+Object.assign(TESTES, {
+  "2.4: chave do Mês": async (p) => {
+    await comExemplo(p); await p.aba("mes");
+    igual(await chaveT(p), "resumo", "o Mês abre no Resumo");
+    certo(await p.visivel("#mesResumo .n-resumo"), "o resumo à vista no Resumo");
+    certo(await p.visivel("#mesContas"), "as contas do mês à vista no Resumo");
+    igual(await p.visivel("#mesLista"), false, "a lista fica em Lançamentos");
+    igual(await p.visivel("#gDias"), false, "os gráficos ficam em Gráficos");
+    const alvos = await p.avaliar(() => [...document.querySelectorAll("#mesChave button")].map((b) => Math.round(b.getBoundingClientRect().height)));
+    igual(alvos.length, 3, "três posições na chave");
+    certo(alvos.every((h) => h >= 44), "a chave com alvos de 44 px: " + alvos);
+    await mesAbaT(p, "lanc");
+    igual(await chaveT(p), "lanc", "Lançamentos marcado na chave");
+    certo(await p.visivel("#mesLista"), "Lançamentos mostra a lista");
+    certo(await p.visivel("#fBusca"), "Lançamentos mostra a busca");
+    igual(await p.visivel("#mesResumo .n-resumo"), false, "o resumo some em Lançamentos");
+    await mesAbaT(p, "graf");
+    igual(await chaveT(p), "graf", "Gráficos marcado na chave");
+    certo(await p.visivel("#gDias svg"), "Gráficos mostra o calendário dos dias");
+    certo(await p.visivel("#gRitmo svg"), "Gráficos mostra o ritmo");
+    igual(await p.visivel("#mesLista"), false, "a lista some em Gráficos");
+    igual(await barraT(p), "mes", "a barra continua no Mês");
+    // a seta de mês do Mês troca o mês dos Gráficos
+    const antes = await p.avaliar(() => document.querySelector("#gSeis").textContent + document.querySelector("#gRitmo").innerHTML);
+    await p.clicar('#v-mes [data-act="mes-prev"]');
+    certo((await p.avaliar(() => document.querySelector("#gSeis").textContent + document.querySelector("#gRitmo").innerHTML)) !== antes, "os Gráficos seguem o mês do Mês");
+    igual(await chaveT(p), "graf", "trocar de mês fica nos Gráficos");
+    await p.clicar('#v-mes [data-act="mes-hoje"]');
+    // abrir o Mês pela barra volta ao Resumo (também estando no Mês)
+    await p.clicar('.tabs a[data-tab="cartao"]'); await p.clicar('.tabs a[data-tab="mes"]'); await p.espera(150);
+    igual(await chaveT(p), "resumo", "abrir o Mês pela barra volta ao Resumo");
+    certo(await p.visivel("#mesResumo .n-resumo"), "o Resumo à vista depois da barra");
+    await mesAbaT(p, "lanc"); await p.clicar('.tabs a[data-tab="mes"]'); await p.espera(150);
+    igual(await chaveT(p), "resumo", "tocar no Mês da barra estando no Mês volta ao Resumo");
+    // a escolha é da tela: nada é gravado
+    certo(!JSON.stringify(await guardado(p)).includes("mesAba"), "a chave não vai para os dados");
+    // "/" abre Lançamentos com o foco na busca
+    await mesAbaT(p, "graf"); await p.avaliar(() => document.activeElement && document.activeElement.blur());
+    await tecla(p, "/"); await p.espera(150);
+    igual(await chaveT(p), "lanc", "/ abre Lançamentos");
+    certo(await p.visivel("#fBusca"), "a busca à vista");
+    igual(await p.avaliar(() => document.activeElement && document.activeElement.id), "fBusca", "/ põe o foco na busca");
+  },
+  "2.4: #graficos abre o Mês nos Gráficos": async (p) => {
+    await comExemplo(p);
+    const confere = async (como) => {
+      igual(await p.avaliar(() => !document.getElementById("v-mes").hidden), true, como + ": o Mês à vista");
+      igual(await barraT(p), "mes", como + ": a aba Mês acesa na barra");
+      igual(await chaveT(p), "graf", como + ": Gráficos marcado na chave");
+      certo(await p.visivel("#mesPGraf"), como + ": os Gráficos à vista");
+      certo(await p.visivel("#gRitmo svg"), como + ": o ritmo desenhado");
+    };
+    await p.avaliar(() => { location.hash = "#graficos"; }); await p.espera(250);
+    await confere("endereço #graficos");
+    igual(await p.avaliar(() => document.querySelectorAll("section.view#v-graficos, #v-graficos").length), 0, "a tela Gráficos própria saiu");
+    igual(await idsRepetidosT(p), "", "ids repetidos na página");
+    await p.aba("mes");
+    igual(await chaveT(p), "resumo", "voltar ao endereço #mes mostra o Resumo");
+    await p.aba("inicio"); await p.avaliar(() => document.activeElement && document.activeElement.blur());
+    await tecla(p, "3"); await p.espera(250);
+    await confere("atalho 3");
+    await p.aba("inicio"); await p.clicar('#inLinks [data-go="graficos"]'); await p.espera(150);
+    await confere("link Gráficos do Início");
+    // a entrada da barra lateral do PC acende em Gráficos e no Mês conforme a chave
+    const lado = () => p.avaliar(() => { const a = document.querySelector('#lado a[aria-current="page"]'); return a ? a.dataset.tab : ""; });
+    igual(await lado(), "graficos", "Gráficos aceso na barra lateral");
+    await mesAbaT(p, "resumo");
+    igual(await lado(), "mes", "Mês aceso na barra lateral no Resumo");
+  },
+  "2.4: dia do calendário abre os lançamentos do dia": async (p) => {
+    await comExemplo(p); await p.aba("graficos");
+    await p.avaliar(() => document.querySelector('#gDias .g-pt[data-dia="4"]').dispatchEvent(new MouseEvent("click", { bubbles: true }))); await p.espera(200);
+    igual(await chaveT(p), "lanc", "o dia abre Lançamentos");
+    certo(await p.visivel("#mesPLanc"), "Lançamentos à vista");
+    certo(await p.visivel("#fDia"), "com o filtro do dia");
+    const lista = await p.texto("#mesLista");
+    certo(lista.includes("Show com amigos") && !lista.includes("Uber"), "só os gastos do dia 4: " + lista);
+    igual(await barraT(p), "mes", "a barra no Mês");
+  },
+  "2.4: filtros recolhidos": async (p) => {
+    await comExemplo(p); await p.aba("mes"); await mesAbaT(p, "lanc");
+    certo(await p.visivel("#fBusca"), "a busca sempre à vista");
+    certo(await p.visivel("#fFiltros"), "o botão Filtros à vista");
+    igual(await p.visivel("#fCx"), false, "Caixinha recolhida");
+    igual(await p.visivel("#fForma"), false, "Forma recolhida");
+    igual(await p.visivel("#fTodos"), false, "todos os meses recolhido");
+    igual(await p.texto("#fFiltros"), "Filtros", "sem filtro, só Filtros");
+    igual(await p.avaliar(() => document.querySelector("#fFiltros").getAttribute("aria-expanded")), "false", "fechado");
+    certo((await p.avaliar(() => document.querySelector("#fFiltros").getBoundingClientRect().height)) >= 44, "o botão com 44 px");
+    await p.clicar("#fFiltros");
+    igual(await p.avaliar(() => document.querySelector("#fFiltros").getAttribute("aria-expanded")), "true", "aberto");
+    certo(await p.visivel("#fCx") && await p.visivel("#fForma"), "Caixinha e Forma aparecem");
+    await p.avaliar(() => { const s = document.querySelector("#fForma"); s.value = "Pix"; s.dispatchEvent(new Event("change", { bubbles: true })); });
+    igual(await p.texto("#fFiltros"), "Filtros (1)", "um filtro ativo");
+    const lista = await p.texto("#mesLista");
+    certo(!lista.includes("Uber") || lista.includes("Pix"), "a lista filtra pela forma: " + lista);
+    await p.clicar("#fFiltros");
+    igual(await p.visivel("#fForma"), false, "fechar recolhe de novo");
+    igual(await p.texto("#fFiltros"), "Filtros (1)", "fechado, o número continua");
+    await p.avaliar(() => { const c = document.querySelector("#fTodos"); c.checked = true; c.dispatchEvent(new Event("change", { bubbles: true })); });
+    igual(await p.texto("#fFiltros"), "Filtros (2)", "dois filtros ativos");
+    await p.clicar('[data-act="filtro-limpar"]');
+    igual(await p.texto("#fFiltros"), "Filtros", "limpar zera o número");
+  },
+  "2.4: caminhos às contas abrem o Resumo": async (p) => {
+    await comExemplo(p); await p.aba("mes"); await mesAbaT(p, "lanc");
+    await p.aba("inicio");
+    certo(await p.visivel("#inProx"), "a linha das próximas contas no Início");
+    await p.clicar("#inProx"); await p.espera(300);
+    igual(await p.abaAtual(), "mes", "o toque abre o Mês");
+    igual(await chaveT(p), "resumo", "no Resumo");
+    certo(await p.visivel("#mesContas"), "com as contas do mês à vista");
+    igual(await p.avaliar(() => document.activeElement && document.activeElement.id), "mesContas", "o foco nas contas do mês");
+    // o "Ajustar limites" do Arrumar e os links do Início abrem as ferramentas do Resumo
+    await mesAbaT(p, "graf"); await p.aba("inicio");
+    await p.clicar('#inLinks [data-open="dFixos"]'); await p.espera(300);
+    igual(await chaveT(p), "resumo", "Gastos fixos do Início abre o Resumo");
+    certo(await p.visivel("#xValor"), "com os gastos fixos abertos");
+  },
+  "2.4: prints do Mês em três posições": async (p) => {
+    await comExemplo(p);
+    for (const tema of ["escuro", "claro"]) {
+      if (tema === "claro") { await p.aba("ajustes/aparencia"); await p.clicar('#temaBox [data-tm="usar"][data-id="dia"]'); }
+      for (const [w, h] of [[320, 700], [412, 900], [1280, 800]]) {
+        await p.tamanho(w, h); await p.aba("inicio"); await p.aba("mes"); await p.espera(200);
+        for (const aba of ["resumo", "lanc", "graf"]) {
+          await mesAbaT(p, aba); await p.espera(200);
+          if (aba === "lanc") { await p.clicar("#fFiltros"); await p.espera(100); }
+          const r = await p.avaliar(() => ({ sobra: document.documentElement.scrollWidth - innerWidth,
+            // fora da tela, ou texto (folha sem filhos) que passa da própria caixa; a lista e o "?" têm sobras de desenho de propósito
+            corta: [...document.querySelectorAll("#v-mes *")].filter((e) => { if (!e.checkVisibility() || e.closest(".n-graf, .qm")) return false; const r = e.getBoundingClientRect();
+              return r.right > innerWidth + 0.5 || r.left < -0.5 || (!e.children.length && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow === "visible" && getComputedStyle(e).display !== "inline"); }).map((e) => [e.className || e.tagName, e.scrollWidth, e.clientWidth].join(":")),
+            baixos: [...document.querySelectorAll("#mesChave button, #fFiltros, #exBanner .ghost")].filter((b) => b.checkVisibility() && b.getBoundingClientRect().height < 44).map((b) => b.textContent.trim().slice(0, 20)),
+            chave: [...document.querySelectorAll("#mesChave button")].map((b) => Math.round(b.getBoundingClientRect().top)) }));
+          certo(r.sobra <= 0 && r.corta.length === 0, `o Mês (${aba}) passa da largura em ${w}px (${tema}): ` + JSON.stringify(r));
+          igual(r.baixos.join(","), "", `alvos de toque com menos de 44 px em ${w}px (${aba})`);
+          igual(new Set(r.chave).size, 1, `a chave numa linha só em ${w}px: ` + r.chave);
+          await p.print(`24-mes-${aba}-${tema}-${w}`, true);
+          if (aba === "lanc") await p.clicar("#fFiltros");
+        }
+      }
+    }
+  },
+  "2.4: voltar não passa pela chave do Mês": { nativo: true, fn: async (p) => {
+    await comExemplo(p); await p.aba("inicio");
+    await p.clicar('.tabs a[data-tab="mes"]'); await mesAbaT(p, "lanc"); await mesAbaT(p, "graf");
+    await p.avaliar(() => window.__nativo.voltar()); await p.espera(400);
+    igual(await p.abaAtual(), "inicio", "o voltar sai do Mês direto (a chave não é um passo)");
+  } },
 });
 const srv = await servir();
 const base = `http://127.0.0.1:${srv.address().port}`;
