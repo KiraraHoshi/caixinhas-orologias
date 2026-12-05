@@ -245,7 +245,9 @@ const semearContas = (p) => p.avaliar(() => {
 });
 const animando = (p) => p.avaliar(() => document.getAnimations().filter((a) => a.playState === "running").length);
 // aporta na meta cujo cartão contém o nome dado
-const aportar = (p, nome, valor) => p.avaliar((nome, valor) => { const c = [...document.querySelectorAll("#metasLista .meta-card")].find((x) => x.textContent.includes(nome)); c.querySelector("input").value = valor; c.querySelector('[data-act="meta-aportar"]').click(); }, nome, String(valor));
+// 2.4: o aporte fica na folha da meta (#folhaMeta): toca a meta na lista, digita e toca Aportar
+const aportar = (p, nome, valor) => p.avaliar((nome, valor) => { const c = [...document.querySelectorAll("#metasLista .meta-card")].find((x) => x.textContent.includes(nome)); c.click();
+  const f = document.querySelector("#folhaMeta"); if (f.hidden) throw new Error("a folha da meta não abriu"); f.querySelector('input[inputmode="decimal"]').value = valor; f.querySelector('[data-act="meta-aportar"]').click(); }, nome, String(valor));
 const cartaoMeta = (p, nome) => p.avaliar((nome) => { const c = [...document.querySelectorAll("#metasLista .meta-card")].find((x) => x.textContent.includes(nome)); return c ? c.textContent.replace(/\s+/g, " ") : ""; }, nome);
 const comExemplo = async (p) => { await p.clicar('[data-act="onb-exemplo"]'); await p.espera(200); };
 // importa um backup pelo mesmo caminho da pessoa (Ajustes › Dados › Importar backup › Substituir); obj pode ser texto
@@ -4347,14 +4349,14 @@ Object.assign(TESTES, {
     const av = await p.avaliar(() => { const b = document.querySelector("#inBanner .banner"), s = b && b.querySelector("span"), bt = b && b.querySelector('[data-act="exp"]');
       if (!b) return null; const rs = s.getBoundingClientRect(), rb = bt && bt.getBoundingClientRect();
       return { txt: s.textContent, alto: Math.round(b.getBoundingClientRect().height), botao: !!rb && rs.width > 0 && rb.left >= rs.right - 1 && rb.top < rs.bottom && rb.bottom > rs.top }; });
-    certo(av && av.txt === "Você ainda não fez backup." && av.botao, "aviso curto com o botão ao lado: " + JSON.stringify(av));
+    certo(av && av.txt === "Sem backup: se o aparelho se perder, os dados vão junto." && av.botao, "aviso curto com o botão ao lado: " + JSON.stringify(av));
     // 2.4 (decisão 6 do desenho): no Mês o aviso também é uma linha com o botão, no Resumo
     await p.aba("mes");
     certo(await p.visivel("#exBanner .banner"), "o aviso de backup à vista no Resumo do Mês");
     const am = await p.avaliar(() => { const b = document.querySelector("#exBanner .banner"), s = b && b.querySelector("span"), bt = b && b.querySelector('[data-act="exp"]');
       if (!b) return null; const rs = s.getBoundingClientRect(), rb = bt && bt.getBoundingClientRect();
       return { txt: s.textContent, botao: !!rb && rs.width > 0 && rb.left >= rs.right - 1 && rb.top < rs.bottom && rb.bottom > rs.top }; });
-    certo(am && am.txt === "Você ainda não fez backup." && am.botao, "no Mês, aviso curto com o botão ao lado: " + JSON.stringify(am));
+    certo(am && am.txt === "Sem backup: se o aparelho se perder, os dados vão junto." && am.botao, "no Mês, aviso curto com o botão ao lado: " + JSON.stringify(am));
   },
   "2.3: Início não se refaz pelo que saiu dele": async (p) => {
     await comExemplo(p);
@@ -4865,6 +4867,9 @@ Object.assign(TESTES, {
     await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03", compras }, DUAS));
     await p.aba("inicio");
     certo(await p.visivel("#inArrumar"), "o cartão Arrumar devia aparecer no Início");
+    // 2.4: o Arrumar do Início é uma linha que abre; o conteúdo de antes fica dentro
+    await p.clicar("#inArrumar .n-arr-linha1");
+    certo(await p.visivel("#inArrCorpo") && await p.visivel('#inArrumar select[data-compra="c1"]'), "o conteúdo do Arrumar à vista");
     let txt = await p.texto("#inArrumar");
     certo(txt.includes("Arrumar para a 2.2") && txt.includes("3 compras do cartão ainda sem caixinha: o plano não conta com elas"), "título e aviso: " + txt);
     certo(txt.includes("Fone") && txt.includes("Streaming") && txt.includes("Mochila") && !txt.includes("Quitada"), "lista só as ativas: " + txt);
@@ -6260,11 +6265,22 @@ Object.assign(TESTES, {
   },
   "2.4: backup com conferência adulterada": async (p) => {
     await importarBackup(p, JSON.stringify(Object.assign({ onboarded: true, guiaVisto: true, ...LAZER, cartoes: [{ id: "k1", nome: "Nubank", fecha: 1, vence: 10 }] },
-      { conferencia: { "x": {}, "k1|2027-03": { itens: "a", banco: "9" }, "k1|2027-04": { itens: ["a", "a", 3], banco: -1 }, "k1|2027-05": { itens: ["b"], banco: 1e12, em: "ontem" }, "k1|2027-06": { itens: [], banco: 12.5, em: "2027-06-02" } } })));
+      { conferencia: { "x": {}, "k1|2027-03": { itens: "a", banco: "9" }, "k1|2027-04": { itens: ["a", "a", 3], banco: -1 }, "k1|2027-05": { itens: ["b"], banco: 1e12, em: "ontem" }, "k1|2027-06": { itens: [], banco: 12.5, em: "2027-06-02" }, "k1|2027-13": { itens: ["z"] }, "k1|2027-07": { itens: ["w".repeat(101)] } } })));
     const s = await guardado(p);
     igual(canon(s.conferencia), canon({ "k1|2027-04": { itens: ["a"] }, "k1|2027-05": { itens: ["b"] }, "k1|2027-06": { itens: [], banco: 12.5, em: "2027-06-02" } }), "só sobra o que tem o formato certo");
     igual(await p.avaliar(() => JSON.stringify(window.__cx.conferenciaLimpa({ "k|2027-01": { itens: Array.from({ length: 600 }, (_, i) => "i" + i) } })["k|2027-01"].itens.length)), "500", "no máximo 500 itens");
     igual(await p.avaliar(() => window.__cx.conferenciaLimpa([1]) === undefined && window.__cx.conferenciaLimpa("x") === undefined), true, "o que não é objeto sai");
+    // acabamento (Task 4): mês fora de 01..12, ids longos e muitas chaves
+    const lim = await p.avaliar(() => { const L = window.__cx.conferenciaLimpa;
+      const varias = {}; for (let i = 0; i < 2100; i++) varias["k" + i + "|2027-01"] = { itens: ["a"] };
+      return { mes: Object.keys(L({ "k1|2027-13": { itens: ["a"] }, "k1|2027-00": { itens: ["a"] }, "k1|2027-12": { itens: ["a"] } })).join(","),
+        ids: L({ "k|2027-01": { itens: ["x".repeat(101), "y".repeat(100)] } })["k|2027-01"].itens.map((x) => x.length).join(","),
+        chaveLonga: Object.keys(L({ ["c".repeat(101) + "|2027-01"]: { itens: ["a"] } })).length,
+        chaves: Object.keys(L(varias)).length }; });
+    igual(lim.mes, "k1|2027-12", "mês fora de 01..12 sai");
+    igual(lim.ids, "100", "id com mais de 100 caracteres sai");
+    igual(lim.chaveLonga, 0, "cartão com id de mais de 100 caracteres sai");
+    igual(lim.chaves, 2000, "no máximo 2000 chaves");
     await p.aba("cartao");
     igual(p.erros.length, 0, "sem erro na página: " + p.erros.join(" | "));
   },
@@ -6462,6 +6478,167 @@ Object.assign(TESTES, {
     await p.avaliar(() => window.__nativo.voltar()); await p.espera(400);
     igual(await p.abaAtual(), "inicio", "o voltar sai do Mês direto (a chave não é um passo)");
   } },
+});
+// 2.4 (Task 4): Início, Metas e acabamento
+const metaAbertaT = (p) => p.avaliar(() => { const e = document.querySelector("#folhaMeta"); return !!e && !e.hidden; });
+const idMetaT = (p, nome) => p.avaliar((n) => { const c = [...document.querySelectorAll('#metasLista [data-act="ver-meta"]')].find((x) => x.textContent.includes(n)); return c ? c.dataset.id : null; }, nome);
+const ARRUMAR24 = () => Object.assign({ cartaoNoPlanoDesde: "2027-03", compras: [VELHA("c1"), VELHA("c2", { desc: "Streaming", valorParcela: 30, parcelas: 0, inicio: "2026-10", criado: 2 }),
+  VELHA("c4", { desc: "Mochila", valorParcela: 45, parcelas: 4, inicio: "2027-03", criado: 4 })] }, DUAS);
+const semSobraT = (p, sel) => p.avaliar((q) => { const v = document.querySelector(q); return { pag: document.documentElement.scrollWidth - innerWidth, el: v ? v.scrollWidth - v.clientWidth : "falta",
+  // fora da tela; fileiras que rolam de lado de propósito (as abas das Calculadoras no celular) ficam de fora
+  fora: v ? [...v.querySelectorAll("*")].filter((e) => { if (!e.checkVisibility() || e.closest(".n-graf, .qm, svg")) return false;
+    for (let a = e.parentElement; a && a !== v; a = a.parentElement) if (/auto|scroll/.test(getComputedStyle(a).overflowX)) return false; const r = e.getBoundingClientRect(); return r.right > innerWidth + 0.5 || r.left < -0.5; }).map((e) => e.className || e.id || e.tagName).slice(0, 6) : [] }; }, sel);
+Object.assign(TESTES, {
+  "2.4: Arrumar do Início compacto": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, ARRUMAR24());
+    await p.aba("inicio");
+    certo(await p.visivel("#inArrumar .n-arr-linha1"), "a linha compacta aparece no Início");
+    certo(/3 coisas para arrumar/.test(await p.texto("#inArrumar .n-arr-linha1")), "com a contagem: " + await p.texto("#inArrumar .n-arr-linha1"));
+    igual(await p.visivel("#inArrCorpo"), false, "o conteúdo começa fechado");
+    igual(await p.visivel('#inArrumar [data-act="cx-escolher"]'), false, "as ações ficam dentro");
+    igual(await p.avaliar(() => document.querySelector("#inArrumar .n-arr-linha1").getAttribute("aria-expanded")), "false", "diz que está fechado");
+    certo((await p.avaliar(() => document.querySelector("#inArrumar .n-arr-linha1").getBoundingClientRect().height)) >= 44, "a linha com 44 px");
+    await p.clicar("#inArrumar .n-arr-linha1");
+    certo(await p.visivel("#inArrCorpo") && await p.visivel('#inArrumar [data-act="cx-escolher"][data-id="c1"]'), "tocar abre o conteúdo de hoje");
+    igual(await p.avaliar(() => document.querySelector("#inArrumar .n-arr-linha1").getAttribute("aria-expanded")), "true", "e diz que abriu");
+    await escolher(p, '#inArrumar select[data-compra="c1"]', "casa");
+    await p.clicar('#inArrumar [data-act="cx-escolher"][data-id="c1"]');
+    igual((await guardado(p)).compras.find((c) => c.id === "c1").caixinha, "casa", "a ação funciona como antes");
+    certo(await p.visivel("#inArrCorpo") && /2 coisas para arrumar/.test(await p.texto("#inArrumar .n-arr-linha1")), "continua aberto, com a contagem nova: " + await p.texto("#inArrumar .n-arr-linha1"));
+    await p.clicar("#inArrumar .n-arr-linha1");
+    igual(await p.visivel("#inArrCorpo"), false, "tocar de novo fecha");
+    // um aviso por vez: com a apresentação aberta, o Arrumar não aparece
+    await p.aba("guia"); await p.clicar('#v-guia [data-act="onb-replay"]'); await p.espera(200);
+    certo(await p.visivel("#inOnb .onb"), "a apresentação abriu");
+    igual(await p.visivel("#inArrumar"), false, "com a apresentação, sem o Arrumar");
+    await p.clicar('[data-act="onb-skip"]'); await p.espera(200);
+    certo(await p.visivel("#inArrumar .n-arr-linha1"), "fechada a apresentação, o Arrumar volta");
+    // prints do Início com o Arrumar fechado e aberto (o aviso de backup junto)
+    for (const tema of ["escuro", "claro"]) {
+      if (tema === "claro") { await p.aba("ajustes/aparencia"); await p.clicar('#temaBox [data-tm="usar"][data-id="dia"]'); }
+      for (const [w, h] of [[320, 700], [1280, 800]]) {
+        await p.tamanho(w, h); await p.aba("mes"); await p.aba("inicio"); await p.espera(250);
+        let r = await semSobraT(p, "#v-inicio");
+        // a fileira das caixinhas sangra até a borda de propósito (margem negativa): conta a página e o que sai da tela
+        certo(r.pag <= 0 && !r.fora.length, `o Início passa da largura em ${w}px (${tema}): ` + JSON.stringify(r));
+        await p.print(`24-inicio-${tema}-${w}`, true);
+        if (!(await p.visivel("#inArrCorpo"))) await p.clicar("#inArrumar .n-arr-linha1");
+        await p.espera(150); r = await semSobraT(p, "#v-inicio");
+        certo(r.pag <= 0 && !r.fora.length, `o Arrumar aberto passa da largura em ${w}px (${tema}): ` + JSON.stringify(r));
+        await p.print(`24-inicio-arrumar-${tema}-${w}`, true);
+        await p.clicar("#inArrumar .n-arr-linha1");
+      }
+    }
+  },
+  "2.4: meta abre a folha": async (p) => {
+    await comExemplo(p); await p.aba("metas");
+    // Nova meta: um botão que abre o formulário recolhido
+    igual(await p.avaliar(() => document.querySelector("#dMeta").open), false, "com metas, o formulário começa recolhido");
+    igual(await p.avaliar(() => document.querySelector("#mNome").checkVisibility()), false, "o formulário escondido");
+    await p.clicar("#dMeta > summary");
+    certo(await p.visivel("#mNome"), "Nova meta abre o formulário");
+    await p.clicar("#dMeta > summary");
+    const id = await idMetaT(p, "Viagem");
+    certo(id, "a meta é um botão que abre a folha (data-act=ver-meta): " + await p.texto("#metasLista"));
+    igual(await p.avaliar(() => document.querySelector('#metasLista [data-act="ver-meta"]').tagName), "BUTTON", "o cartão da meta é um botão");
+    const soltos = await p.avaliar(() => document.querySelectorAll('#metasLista [data-act="meta-aportar"], #metasLista [data-act="meta-retirar"], #metasLista [data-act="meta-edit"], #metasLista [data-act="meta-del"], #metasLista input').length);
+    igual(soltos, 0, "nenhum botão nem campo solto no cartão");
+    certo((await cartaoMeta(p, "Viagem")).includes("R$ 500,00"), "o cartão mostra quanto já tem: " + await cartaoMeta(p, "Viagem"));
+    await p.clicar(`#metasLista [data-act="ver-meta"][data-id="${id}"]`);
+    igual(await metaAbertaT(p), true, "tocar abre a folha da meta");
+    const f = await p.texto("#folhaMeta");
+    for (const t of ["Viagem", "R$ 3.000,00", "R$ 500,00", "R$ 200,00", "Chega lá em", "Rende"]) certo(f.includes(t), `a folha mostra ${t}: ` + f);
+    for (const a of ["meta-aportar", "meta-retirar", "meta-edit", "meta-del"]) certo(await p.visivel(`#folhaMeta [data-act="${a}"]`), "a folha tem " + a);
+    // aportar pela folha: grava e a folha acompanha
+    await p.digitar("#folhaMeta input", "100"); await p.clicar('#folhaMeta [data-act="meta-aportar"]');
+    igual((await guardado(p)).metas.find((m) => m.id === id).atual, 600, "o aporte grava como antes");
+    certo((await p.texto("#folhaMeta")).includes("R$ 600,00") && await metaAbertaT(p), "a folha continua aberta com o valor novo: " + await p.texto("#folhaMeta"));
+    // voltar fecha a folha e o foco volta ao cartão
+    igual(await p.avaliar(() => window.__cx.voltarUmPasso()), true, "o voltar fez alguma coisa");
+    await p.espera(300);
+    igual(await metaAbertaT(p), false, "o voltar fecha a folha");
+    igual(await p.abaAtual(), "metas", "e continua em Metas");
+    igual(await p.avaliar(() => { const a = document.activeElement; return a && a.dataset.act + ":" + a.dataset.id; }), "ver-meta:" + id, "o foco volta ao cartão");
+    await p.clicar(`#metasLista [data-act="ver-meta"][data-id="${id}"]`);
+    await tecla(p, "Escape"); await p.espera(300);
+    igual(await metaAbertaT(p), false, "o Esc fecha a folha");
+    // Editar carrega o formulário como antes
+    await p.clicar(`#metasLista [data-act="ver-meta"][data-id="${id}"]`);
+    await p.clicar('#folhaMeta [data-act="meta-edit"]'); await p.espera(150);
+    igual(await metaAbertaT(p), false, "Editar fecha a folha");
+    certo(await p.visivel("#mNome"), "o formulário abre");
+    igual(await p.avaliar(() => [document.querySelector("#mNome").value, document.querySelector("#mAlvo").value, document.querySelector("#mBtn").textContent.trim()].join("|")), "Viagem|3000|Salvar meta", "a meta no formulário");
+    igual(await p.avaliar(() => document.activeElement && document.activeElement.id), "mNome", "o foco no nome");
+    await p.clicar('[data-act="meta-cancel"]');
+    // Apagar com o segundo toque
+    const n = (await guardado(p)).metas.length;
+    await p.clicar(`#metasLista [data-act="ver-meta"][data-id="${id}"]`);
+    await p.clicar('#folhaMeta [data-act="meta-del"]');
+    igual((await guardado(p)).metas.length, n, "o primeiro toque não apaga");
+    certo((await p.texto('#folhaMeta [data-act="meta-del"]')).includes("Toque de novo"), "pede o segundo toque");
+    await p.clicar('#folhaMeta [data-act="meta-del"]');
+    igual((await guardado(p)).metas.some((m) => m.id === id), false, "o segundo apaga");
+    igual(await metaAbertaT(p), false, "e a folha fecha");
+    igual(await p.avaliar(() => document.activeElement !== document.body && !!document.activeElement.closest("#v-metas")), true, "o foco fica em Metas");
+    igual(p.erros.length, 0, "sem erro na página: " + p.erros.join(" | "));
+  },
+  "2.4: resumo da conferência fica à vista": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    const compras = Array.from({ length: 15 }, (_, i) => COMPRA22({ id: "c" + i, desc: "Compra " + (i + 1), valorParcela: 10 + i, parcelas: 1, partes: undefined }));
+    await p.tamanho(412, 800);
+    await comPessoas(p, CARTAO24({ compras }));
+    await p.clicar('.n-fatura[data-cartao="k1"] [data-act="conferir"]');
+    for (const tema of ["escuro", "claro"]) {
+      if (tema === "claro") { await p.aba("ajustes/aparencia"); await p.clicar('#temaBox [data-tm="usar"][data-id="dia"]'); await p.aba("cartao"); await p.clicar('.n-fatura[data-cartao="k1"] [data-act="conferir"]'); }
+      await p.avaliar(() => { const l = [...document.querySelectorAll('.n-fatura[data-cartao="k1"] .n-conf-linha')].pop(); l.scrollIntoView({ block: "center" }); }); await p.espera(150);
+      const r = await p.avaliar(() => { const e = document.querySelector(".n-conf-res"), b = e.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + Math.min(10, b.height / 2);
+        const fundo = getComputedStyle(e).backgroundColor, a = /rgba\([^)]*,\s*([\d.]+)\)/.exec(fundo);
+        return { top: Math.round(b.top), bottom: Math.round(b.bottom), alto: innerHeight, rolou: Math.round(scrollY), porCima: e.contains(document.elementFromPoint(x, y)), opaco: !a || Number(a[1]) === 1, fundo }; });
+      certo(r.rolou > 300, "a página rolou: " + JSON.stringify(r));
+      certo(r.top >= 0 && r.bottom <= r.alto, `o resumo continua à vista ao rolar (${tema}): ` + JSON.stringify(r));
+      certo(r.porCima && r.opaco, `o resumo fica por cima da lista, com fundo cheio (${tema}): ` + JSON.stringify(r));
+      await p.print(`24-conferir-gruda-${tema}-412`);
+    }
+  },
+  "2.4: telas cabem": async (p) => {
+    await comExemplo(p);
+    for (const tema of ["escuro", "claro"]) {
+      if (tema === "claro") { await p.aba("ajustes/aparencia"); await p.clicar('#temaBox [data-tm="usar"][data-id="dia"]'); }
+      for (const [w, h] of [[320, 700], [1280, 800]]) {
+        await p.tamanho(w, h);
+        for (const [aba, sel, nome] of [["metas", "#v-metas", "metas"], ["ajustes", "#v-ajustes", "ajustes"], ["ajustes/dados", "#v-ajustes", "ajustes-dados"], ["calc", "#v-calc", "calc"]]) {
+          await p.aba("inicio"); await p.aba(aba); await p.espera(250);
+          const r = await semSobraT(p, sel);
+          certo(r.pag <= 0 && r.el <= 0 && !r.fora.length, `${nome} passa da largura em ${w}px (${tema}): ` + JSON.stringify(r));
+          await p.print(`24-${nome}-${tema}-${w}`, true);
+        }
+        // a folha da meta
+        await p.aba("metas"); await p.clicar('#metasLista [data-act="ver-meta"]'); await p.espera(250);
+        let f = await semSobraT(p, "#folhaMeta .folha-caixa");
+        certo(f.pag <= 0 && f.el <= 0 && !f.fora.length, `a folha da meta passa da largura em ${w}px (${tema}): ` + JSON.stringify(f));
+        igual(await p.avaliar(() => [...document.querySelectorAll("#mtCorpo button, #mtCorpo input")].filter((b) => b.checkVisibility() && b.getBoundingClientRect().height < 44).map((b) => b.textContent.trim() || b.tagName).join(",")), "", `alvos de toque da folha da meta em ${w}px`);
+        await p.print(`24-metas-folha-${tema}-${w}`);
+        await p.clicar('#folhaMeta [data-act="meta-fechar"]');
+        // a folha de lançar
+        await p.clicar("#fab"); await p.espera(250);
+        f = await semSobraT(p, "#folhaGasto .folha-caixa");
+        certo(f.pag <= 0 && f.el <= 0 && !f.fora.length, `a folha de lançar passa da largura em ${w}px (${tema}): ` + JSON.stringify(f));
+        await p.print(`24-folha-${tema}-${w}`);
+        await fecharFolhaT(p); await p.espera(200);
+        // no PC, a lista de Lançamentos não estica até a borda
+        if (w === 1280) {
+          await p.aba("mes"); await mesAbaT(p, "lanc");
+          const lw = await p.avaliar(() => Math.round(document.querySelector("#mesPLanc .n-lancs").getBoundingClientRect().width));
+          certo(lw <= 830, "a lista de Lançamentos no PC fica estreita: " + lw);
+          await p.print(`24-mes-lanc-pc-${tema}-${w}`, true);
+        }
+      }
+    }
+    // no celular a lista continua na largura toda
+    await p.tamanho(412, 900); await p.aba("inicio"); await p.aba("mes"); await mesAbaT(p, "lanc");
+    certo((await p.avaliar(() => document.querySelector("#mesPLanc .n-lancs").getBoundingClientRect().width)) > 360, "no celular, a lista ocupa a largura");
+  },
 });
 const srv = await servir();
 const base = `http://127.0.0.1:${srv.address().port}`;
