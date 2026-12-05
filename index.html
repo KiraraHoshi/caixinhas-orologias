@@ -829,6 +829,7 @@ details.n-quit{box-shadow:none}
 @media (max-width:360px){.n-mesaba button{font-size:.8rem;padding:8px 3px}}
 .n-mespainel{display:flex;flex-direction:column;gap:18px;min-width:0}
 .n-mespainel>div:empty{display:none}
+@media (min-width:1024px){#mesPLanc{max-width:820px}} /* 2.4: no PC, a lista de Lançamentos não estica (o valor longe da descrição) */
 .n-filtros-linha{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .n-filtros-linha .ghost{min-height:44px}
 .n-filtros-mais{display:flex;flex-direction:column;gap:10px}
@@ -838,6 +839,8 @@ details.n-quit{box-shadow:none}
 .n-conf-abrir .ghost,.n-conf-fim{min-height:44px}
 .n-conf{display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:14px;border:1px solid color-mix(in srgb,var(--accent) 40%,var(--glass-line));background:color-mix(in srgb,var(--accent) 7%,transparent);min-width:0}
 .n-conf-res{margin:0;display:flex;flex-direction:column;gap:2px;min-width:0;overflow-wrap:anywhere}
+/* 2.4: o resumo da conferência fica grudado no topo ao rolar uma fatura longa (abaixo da faixa do topo do aparelho), com fundo cheio */
+.n-fatura>.n-conf-res{position:sticky;top:calc(var(--topo) + 6px);z-index:2;padding:10px 12px;border-radius:12px;background:var(--surface2);border:1px solid var(--glass-line);box-shadow:0 6px 16px rgba(0,0,0,.22)}
 .n-conf-res b{font-size:1rem;font-weight:700}
 .n-conf-res small{font-size:.78rem;color:var(--muted)}
 .n-conf-ok{color:var(--ok);font-weight:600}
@@ -893,6 +896,20 @@ label.n-conf-caixa{flex:none;flex-direction:row;align-items:center;justify-conte
 .meta-card .facts{gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
 .meta-card .facts>span{padding:8px 10px;border-radius:12px;background:color-mix(in srgb,var(--fg) 5%,transparent)}
 .meta-card .btns input{max-width:130px}
+/* 2.4: a meta na lista é um botão (abre #folhaMeta); na folha, os números e os botões sem a moldura do cartão */
+.n-meta-linha{width:100%;margin:0;text-align:left;color:var(--fg);font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+span.metabox,span.metabox>.bar{display:block}
+.n-meta-linha .hd b{min-width:0;overflow-wrap:anywhere}
+.n-meta-sub{display:flex;align-items:center;gap:10px;font-size:.84rem;color:var(--muted)}
+.n-meta-sub>span:first-child{flex:1;min-width:0}
+.n-meta-sub b{color:var(--fg);font-weight:600}
+.n-meta-sub b.batida{color:var(--ok)}
+.n-meta-ir{flex:none;color:var(--gold);font-size:1.2rem;line-height:1}
+.n-meta-folha.meta-card{padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+.n-meta-aporte{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.n-meta-aporte input{flex:1 1 100%;min-width:0;min-height:44px}
+.n-meta-aporte .ghost,.n-meta-folha .n-cmp-acoes .ghost{min-height:44px}
+.n-meta-aporte .ghost{flex:1 1 90px}
 /* Ajustes */
 .aj-menu{background:var(--glass);border-color:var(--glass-line);border-radius:20px}
 .aj-menu button{border-color:var(--glass-line);padding:13px 14px}
@@ -1874,6 +1891,13 @@ label.n-conf-caixa{flex:none;flex-direction:row;align-items:center;justify-conte
     <div class="n-cmp-acoes" id="cmpAcoes"></div>
   </div>
 </div>
+<div class="folha" id="folhaMeta" hidden><!-- 2.4: uma meta: os números de hoje e os botões que ficavam no cartão (abrirMeta) -->
+  <button class="folha-fundo" type="button" data-act="meta-fechar" aria-label="Fechar" tabindex="-1"></button>
+  <div class="folha-caixa" role="dialog" aria-modal="true" aria-labelledby="mtHead">
+    <div class="folha-topo"><h3 id="mtHead">Meta</h3><button class="icon" type="button" data-act="meta-fechar" aria-label="Fechar">×</button></div>
+    <div id="mtCorpo"></div>
+  </div>
+</div>
 <div class="toast" id="toast" hidden></div>
 <div class="n-dica" id="grafDica" aria-hidden="true" hidden></div><!-- etiqueta única dos gráficos (o leitor de tela ouve o texto do próprio ponto) -->
 
@@ -2094,17 +2118,18 @@ function fatiasLimpas(o){
 }
 /* 2.4: conferência da fatura com o banco ({ "<cartão>|AAAA-MM": { itens: [ids marcados], banco?, em? } }). É só uma anotação.
    Chave no formato certo; itens só textos, sem repetidos, até 500; banco número de 0 a 1 bilhão (até 2 casas) e em data válida,
-   senão os dois saem (a data é do valor do banco); entrada sem nada sai. Não é objeto: undefined. */
-const CONF_RE = /^[^|]+\|\d{4}-\d{2}$/;
+   senão os dois saem (a data é do valor do banco); entrada sem nada sai. Não é objeto: undefined.
+   Acabamento da 2.4: mês de 01 a 12, id do cartão e da compra até 100 caracteres, no máximo 2000 chaves. */
+const CONF_RE = /^[^|]{1,100}\|\d{4}-(0[1-9]|1[0-2])$/;
 const dataOk = v => typeof v === 'string' && DATA_RE.test(v) && +v.slice(5, 7) >= 1 && +v.slice(5, 7) <= 12 && +v.slice(8) >= 1 && +v.slice(8) <= 31;
 function conferenciaLimpa(o){
   if (!ehObj(o)) return undefined;
-  const r = {};
+  const r = {}; let n = 0;
   Object.keys(o).forEach(k => {
-    const v = o[k]; if (!CONF_RE.test(k) || !ehObj(v)) return;
-    const itens = [...new Set((Array.isArray(v.itens) ? v.itens : []).filter(x => typeof x === 'string' && x !== ''))].slice(0, 500), e = { itens };
+    const v = o[k]; if (n >= 2000 || !CONF_RE.test(k) || !ehObj(v)) return;
+    const itens = [...new Set((Array.isArray(v.itens) ? v.itens : []).filter(x => typeof x === 'string' && x !== '' && x.length <= 100))].slice(0, 500), e = { itens };
     if (typeof v.banco === 'number' && Number.isFinite(v.banco) && v.banco >= 0 && v.banco <= 1e9 && dataOk(v.em)) { e.banco = Math.round(v.banco * 100) / 100; e.em = v.em; }
-    if (itens.length || 'banco' in e) r[k] = e;
+    if (itens.length || 'banco' in e) { r[k] = e; n++; }
   });
   return r;
 }
@@ -2200,7 +2225,8 @@ function backupBanner(exN, curto){
   const cls = curto ? 'banner n-banner-curto' : 'banner';
   if (Bkp.pasta && Bkp.perm !== 'granted') return `<div class="${cls}"><span>${curto ? 'O backup na pasta parou: falta permissão.' : 'O backup automático na pasta está parado: o navegador pede a sua permissão de novo.'}</span><button class="ghost" type="button" data-act="bkp-perm">Permitir</button></div>`;
   const d = diasDesdeBackup(); if (d !== null && d < 7) return '';
-  const txt = curto ? (d === null ? 'Você ainda não fez backup.' : 'Último backup há ' + d + ' dias.')
+  // 2.4: o aviso curto (Início e Mês) diz o risco numa frase só
+  const txt = curto ? (d === null ? 'Sem backup: se o aparelho se perder, os dados vão junto.' : 'Último backup há ' + d + ' dias: o que veio depois pode se perder.')
     : (d === null ? 'Você ainda não fez backup dos seus dados.' : 'Seu último backup foi há ' + d + ' dias.') + ' Se o navegador for limpo ou o aparelho se perder, tudo se perde.';
   return `<div class="${cls}"><span>${txt}</span><button class="ghost" type="button" data-act="exp">Fazer backup</button></div>`;
 }
@@ -2453,7 +2479,7 @@ function confirmarImport(o){
   const ng = Object.values(o.meses && typeof o.meses === 'object' ? o.meses : {}).reduce((a,m)=>a+n(m && m.gastos),0);
   $('impConfirm').innerHTML = `<div class="banner"><span>Backup com ${ng} gastos, ${n(o.compras)} compras e ${n(o.metas)} metas. Importar substitui tudo o que está aqui.</span><span class="btns"><button class="primary" type="button" data-act="imp-ok">Substituir</button><button class="ghost" type="button" data-act="imp-no">Cancelar</button></span></div>`;
 }
-const UI = { mes: thisMonth(), cart: thisMonth(), armed: null, armedT: null, editMeta: null, editC: null, editP: null, pCor: null, pRasc: null, ren: null, calc: 'liq', cxDraft: null, imp: null, editG: null, onb: 0, onbVals: null, onbReplay: false, onbCx: null, onbRenda: '', cxMoves: {}, cxSoma: [], cxPend: null, arrH: {}, arrVer: false, limLigar: false, cartSel: '', cartArr: false, conferindo: '', mesAba: 'resumo', filtrosAbertos: false };
+const UI = { mes: thisMonth(), cart: thisMonth(), armed: null, armedT: null, editMeta: null, editC: null, editP: null, pCor: null, pRasc: null, ren: null, calc: 'liq', cxDraft: null, imp: null, editG: null, onb: 0, onbVals: null, onbReplay: false, onbCx: null, onbRenda: '', cxMoves: {}, cxSoma: [], cxPend: null, arrH: {}, arrVer: false, limLigar: false, cartSel: '', cartArr: false, inArr: false, conferindo: '', mesAba: 'resumo', filtrosAbertos: false };
 
 /* ---------- Armazenamento: tudo fica neste aparelho ---------- */
 function setSync(state, txt){ $('sync').dataset.s = state; $('syncTxt').textContent = txt; $('sync').title = txt; }
@@ -3569,12 +3595,12 @@ function renderCartao(){
       const topoConf = !its.length ? '' : conf
         ? `<div class="n-conf">
             <p class="hint">Marque cada compra que já aparece no app do banco.</p>
-            <p class="n-conf-res" role="status">${confResumoHtml(ct.id, k)}</p>
             <div class="n-conf-campo"><label for="confBanco">Valor no banco hoje (R$, pode somar: 10,64 + 490,32)</label>
               <input id="confBanco" inputmode="decimal" placeholder="opcional" autocomplete="off" value="${'banco' in C ? esc(valorCampo(C.banco)) : ''}" data-id="${esc(ct.id)}">
               <small class="n-conf-em">${'em' in C ? 'anotado em ' + esc(ddmm(C.em)) : ''}</small></div>
             <button class="ghost n-conf-fim" type="button" data-act="conferir-fim" data-id="${esc(ct.id)}">Terminar</button>
-          </div>`
+          </div>
+          <p class="n-conf-res" role="status">${confResumoHtml(ct.id, k)}</p>`
         : `<div class="n-conf-abrir"><button class="ghost" type="button" data-act="conferir" data-id="${esc(ct.id)}">Conferir com o banco</button>${C.marcados > 0 || 'banco' in C ? `<span class="n-pagar-nota num">Conferido ${fmt(C.marcados)} de ${fmt(C.total)}${'banco' in C ? ' · ' + (Math.abs(C.diferenca) < 0.005 ? 'banco bate' : 'banco ' + fmt(C.banco)) : ''}</span>` : ''}</div>`;
       return `<section class="n-vidro n-fatura" data-cartao="${esc(ct.id)}"><div class="n-sec"><h3><span class="n-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 9.5h19M6 15h4"/></svg></span><span>${esc(ct.nome)}</span></h3><span class="n-chip num">${fmt(tot)}</span></div>
         ${topoConf}
@@ -3980,33 +4006,82 @@ function renderMetas(){
       ${totAlvo > 0 ? fita([{ w: Math.min(totAtual, totAlvo) / totAlvo, cor: 'var(--accent)' }], null) : ''}
       ${totAlvo > 0 ? `<p class="n-fatos">${pct(Math.min(100, totAtual / totAlvo * 100))} do total dos alvos, <b class="num">${fmt(totAlvo)}</b></p>` : ''}
     </div>` : '';
+  // 2.4: lista limpa: cada meta é um botão com o nome, o valor, a barra e uma linha curta; os números e os botões ficam na folha (abrirMeta)
   $('metasLista').innerHTML = ms.length ? ms.map(m => {
-    const p = m.alvo > 0 ? Math.min(100, m.atual / m.alvo * 100) : 0;
-    const t = mesesAte(m.alvo, m.atual, m.aporte, m.taxa);
-    const i = taxaMes(m.taxa), rendeMes = m.atual * i;
-    const batida = m.alvo > 0 && m.atual >= m.alvo;
-    return `<div class="meta-card" data-meta="${esc(m.id)}">
-      <div class="hd"><b>${esc(m.nome)}${m.ex ? '<span class="ex">exemplo</span>' : ''}</b><span class="num">${fmt(m.atual)} <span style="color:var(--muted)">de ${fmt(m.alvo)}</span></span></div>
-      <div class="metabox"><div class="bar"><i style="width:${p}%;background:${p >= 100 ? 'var(--ok)' : 'var(--accent)'}"></i>${batida ? '<span class="brilho"></span>' : ''}</div></div>
-      <div class="facts">
-        <span>Progresso${batida ? '<b class="batida"><svg class="certo" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5"/></svg>Meta batida</b>' : `<b class="num">${pct(p)}</b>`}</span>
-        <span>Falta<b class="num">${fmt(Math.max(0, m.alvo - m.atual))}</b></span>
-        <span>Aporte/mês<b class="num">${fmt(m.aporte)}</b></span>
-        <span>Rende ${pct(m.taxa)} a.a.<b class="num">≈ ${fmt(rendeMes)}/mês</b></span>
-        <span style="grid-column:1/-1">Chega lá em<b>${t === null && m.aporte <= 0 ? 'defina um aporte mensal' : esc(quando(t))}</b></span>
-      </div>
-      ${m.onde ? `<span class="hint">Fica em: ${esc(m.onde)}</span>` : ''}
-      <div class="btns" id="ap-${esc(m.id)}">
-        <input id="apv-${esc(m.id)}" inputmode="decimal" placeholder="Valor" style="max-width:130px" aria-label="Valor do aporte em ${esc(m.nome)}">
-        <button class="ghost" type="button" data-act="meta-aportar" data-id="${esc(m.id)}">Aportar</button>
-        <button class="ghost" type="button" data-act="meta-retirar" data-id="${esc(m.id)}">Retirar</button>
-        <button class="link" type="button" data-act="meta-edit" data-id="${esc(m.id)}">Editar</button>
-        <button class="link ${UI.armed === 'm:' + m.id ? 'armed' : ''}" type="button" data-act="meta-del" data-id="${esc(m.id)}">${UI.armed === 'm:' + m.id ? 'Toque de novo' : 'Apagar'}</button>
-      </div>
-    </div>`;
+    const N = numerosMeta(m);
+    return `<button class="meta-card n-meta-linha" type="button" data-act="ver-meta" data-id="${esc(m.id)}" data-meta="${esc(m.id)}">
+      <span class="hd"><b>${esc(m.nome)}${m.ex ? '<span class="ex">exemplo</span>' : ''}</b><span class="num">${fmt(m.atual)} <span style="color:var(--muted)">de ${fmt(m.alvo)}</span></span></span>
+      ${barraMeta(N)}
+      <span class="n-meta-sub"><span>${N.batida ? SELO_META : `<b class="num">${pct(N.p)}</b> · ${N.chega}`}</span><span class="n-meta-ir" aria-hidden="true">›</span></span>
+    </button>`;
   }).join('') : `<p class="empty">Nenhuma meta ainda. Crie a primeira em “Nova meta” (comece pela reserva de emergência: uns 6 meses de gastos).</p>`;
   if (!ms.length && !UI.editMeta) $('dMeta').open = true;
+  else if (ms.length && UI.nMetas === 0 && !UI.editMeta) $('dMeta').open = false; // 2.4: chegaram metas (exemplo, backup): "Nova meta" volta a ficar recolhido
+  UI.nMetas = ms.length;
   ['mTaxa'].forEach(id => { if (!$(id).value) $(id).value = numStr(S.taxaRef); });
+  if (metaAberta()) { if (S.metas.some(m => m.id === Mt.id)) pintarMeta(); else fecharMeta(); } // a folha aberta acompanha (aporte, Apagar armado)
+}
+/* 2.4: os números de uma meta (os mesmos de antes), para a linha da lista e para a folha */
+const SELO_META = '<b class="batida"><svg class="certo" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5"/></svg>Meta batida</b>';
+function numerosMeta(m){
+  const p = m.alvo > 0 ? Math.min(100, m.atual / m.alvo * 100) : 0, t = mesesAte(m.alvo, m.atual, m.aporte, m.taxa);
+  return { p, batida: m.alvo > 0 && m.atual >= m.alvo, rendeMes: m.atual * taxaMes(m.taxa), chega: t === null && m.aporte <= 0 ? 'defina um aporte mensal' : esc(quando(t)) };
+}
+const barraMeta = N => `<span class="metabox"><span class="bar"><i style="width:${N.p}%;background:${N.p >= 100 ? 'var(--ok)' : 'var(--accent)'}"></i>${N.batida ? '<span class="brilho"></span>' : ''}</span></span>`;
+/* a folha da meta: os números de hoje e os botões de antes (Aportar, Retirar, Editar, Apagar com o segundo toque), que chamam as
+   mesmas ações. Refeita a cada renderMetas com a folha aberta: o foco continua no mesmo botão. */
+const Mt = { id: null, hist: false, antes: null };
+function metaAberta(){ return !$('folhaMeta').hidden; }
+function pintarMeta(){
+  const m = S.metas.find(x => x.id === Mt.id); if (!m) return;
+  const N = numerosMeta(m), id = esc(m.id), armado = UI.armed === 'm:' + m.id;
+  const foco = document.activeElement && $('mtCorpo').contains(document.activeElement) && document.activeElement.tagName === 'BUTTON' ? document.activeElement.dataset.act : '';
+  $('mtHead').textContent = m.nome;
+  $('mtCorpo').innerHTML = `<div class="meta-card n-meta-folha" data-meta="${id}">
+      <p class="n-cmp-valor"><span class="num">${fmt(m.atual)}</span><span>já tenho, de ${fmt(m.alvo)}</span></p>
+      ${barraMeta(N)}
+      <div class="facts">
+        <span>Progresso${N.batida ? SELO_META : `<b class="num">${pct(N.p)}</b>`}</span>
+        <span>Falta<b class="num">${fmt(Math.max(0, m.alvo - m.atual))}</b></span>
+        <span>Aporte/mês<b class="num">${fmt(m.aporte)}</b></span>
+        <span>Rende ${pct(m.taxa)} a.a.<b class="num">≈ ${fmt(N.rendeMes)}/mês</b></span>
+        <span style="grid-column:1/-1">Chega lá em<b>${N.chega}</b></span>
+      </div>
+      ${m.onde ? `<span class="hint">Fica em: ${esc(m.onde)}</span>` : ''}
+      <div class="n-meta-aporte">
+        <input id="apv-${id}" inputmode="decimal" placeholder="Valor" aria-label="Valor do aporte ou da retirada em ${esc(m.nome)}">
+        <button class="ghost" type="button" data-act="meta-aportar" data-id="${id}">Aportar</button>
+        <button class="ghost" type="button" data-act="meta-retirar" data-id="${id}">Retirar</button>
+      </div>
+      <div class="n-cmp-acoes">
+        <button class="ghost" type="button" data-act="meta-edit" data-id="${id}">Editar meta</button>
+        <button class="ghost danger${armado ? ' armed' : ''}" type="button" data-act="meta-del" data-id="${id}">${armado ? 'Toque de novo para apagar' : 'Apagar meta'}</button>
+      </div>
+    </div>`;
+  if (foco) { const b = $('mtCorpo').querySelector(`[data-act="${foco}"]`); if (b) b.focus({ preventScroll: true }); }
+}
+function abrirMeta(id, de){
+  if (!S.metas.some(m => m.id === id) || folhaAberta() || pagAberta() || cxAberta() || compraAberta()) return;
+  Mt.id = id; pintarMeta();
+  if (metaAberta()) return;
+  Mt.antes = de || document.activeElement;
+  $('folhaMeta').hidden = false; document.documentElement.setAttribute('data-folha', '');
+  try { history.pushState({ folha: 1 }, ''); Mt.hist = true; } catch (err) { Mt.hist = false; }
+  setTimeout(() => { if (metaAberta()) $('folhaMeta').querySelector('.folha-topo .icon').focus(); }, 60);
+}
+/* peloVoltar: o botão voltar do aparelho já desfez o passo do histórico */
+function fecharMeta(peloVoltar){
+  if (!metaAberta()) return;
+  $('folhaMeta').hidden = true; document.documentElement.removeAttribute('data-folha');
+  $('mtCorpo').innerHTML = ''; // fechada, os botões e o campo não ficam no documento
+  if (UI.armed === 'm:' + Mt.id) disarm();
+  if (Mt.hist && !peloVoltar) { Folha.pular = true; try { history.back(); } catch (err) { Folha.pular = false; } }
+  Mt.hist = false;
+  let el = Mt.antes && document.contains(Mt.antes) ? Mt.antes : null;
+  if (!el && Mt.id) el = [...document.querySelectorAll('#metasLista [data-act="ver-meta"]')].find(x => x.dataset.id === Mt.id) || null;
+  // a meta foi apagada: o foco vai para a primeira meta da lista ou para o "Nova meta" (não cai no body)
+  if (!el) el = $('metasLista').querySelector('[data-act="ver-meta"]') || $('dMeta').querySelector('summary');
+  try { if (el) el.focus({ preventScroll: true }); } catch (err) {}
 }
 function renderSim(){
   const ini = numOr($('simIni').value), ap = numOr($('simAp').value), aa = numOr($('simTaxa').value), anos = Math.min(60, Math.max(1, Math.round(numOr($('simAnos').value, 1))));
@@ -4552,8 +4627,8 @@ document.addEventListener('click', e => {
       break;
     }
     // "Agora não" vale até surgir pendência nova: guarda o que estava na lista (S.arrumarVisto)
-    case 'arrumar-depois': S.arrumarVisto = idsArrumar(pendenciasArrumar()); UI.arrVer = false; persist({ estado: true }); renderArrumar(); focoArrumar('inArrumar'); break;
-    case 'arrumar-ver': UI.arrVer = true; renderArrumar(); focoArrumar('inArrumar'); break;
+    case 'arrumar-depois': S.arrumarVisto = idsArrumar(pendenciasArrumar()); UI.arrVer = false; UI.inArr = false; persist({ estado: true }); renderArrumar(); focoArrumar('inArrumar'); break;
+    case 'arrumar-ver': UI.arrVer = true; UI.inArr = true; renderArrumar(); focoArrumar('inArrumar'); break;
     case 'fixo-para-ass': abrirFolha({ credito: true, assinatura: true, caixinha: $('xCx').value, valor: $('xValor').value.trim(), desc: $('xDesc').value.trim() }); break;
     case 'ini-conferir': {
       const c = contasNovasConsideradas()[0]; if (!c) break;
@@ -4587,6 +4662,7 @@ document.addEventListener('click', e => {
       break;
     }
     case 'cart-arrumar': UI.cartArr = !UI.cartArr; mostrarArrCartao(); break;
+    case 'in-arrumar': UI.inArr = !UI.inArr; mostrarArrCartao(); break;
     case 'conferir': { // 2.4: liga a conferência deste cartão no mês à vista; o foco vai para a primeira caixa de marcar
       UI.conferindo = id + '|' + UI.cart; renderCartao();
       const bl = [...document.querySelectorAll('#cartFaturas .n-fatura')].find(x => x.dataset.cartao === id), c1 = bl && bl.querySelector('input[data-conf]');
@@ -4699,8 +4775,11 @@ document.addEventListener('click', e => {
       const bateu = faltava && m.atual >= m.alvo; if (bateu) celebrarMeta(id, pAntes);
       toast(bateu ? 'Meta batida!' : act === 'meta-aportar' ? 'Aporte registrado' : 'Retirada registrada'); break;
     }
+    case 'ver-meta': abrirMeta(id, b); break;
+    case 'meta-fechar': fecharMeta(); break;
     case 'meta-edit': {
       const m = S.metas.find(m => m.id === id); if (!m) break;
+      fecharMeta(); // 2.4: Editar sai da folha da meta e carrega o formulário de antes
       UI.editMeta = id; $('mNome').value = m.nome; $('mOnde').value = m.onde || ''; $('mAlvo').value = numStr(m.alvo); $('mAtual').value = numStr(m.atual); $('mAporte').value = numStr(m.aporte); $('mTaxa').value = numStr(m.taxa);
       $('metaSum').textContent = 'Editar meta: ' + m.nome; $('mBtn').textContent = 'Salvar meta'; $('mCancel').hidden = false; $('dMeta').open = true; $('mNome').focus(); metaHint(); break;
     }
@@ -4840,7 +4919,7 @@ function cxAberta(){ return !$('folhaCx').hidden; }
    do Android fecham pelo passo do histórico, o foco volta à linha que abriu (ou à mesma compra na mesma lista, se ela foi refeita). */
 const Cmp = { id: null, cartao: '', hist: false, antes: null, onde: '' };
 function compraAberta(){ return !$('folhaCompra').hidden; }
-function algumaFolha(){ return folhaAberta() || pagAberta() || cxAberta() || compraAberta(); }
+function algumaFolha(){ return folhaAberta() || pagAberta() || cxAberta() || compraAberta() || metaAberta(); }
 const soMes = k => monthLabel(k).split(' de ')[0].toLowerCase();
 const ddmm = iso => String(iso).slice(8, 10) + '/' + String(iso).slice(5, 7);
 function faltaPagamento(){
@@ -5645,7 +5724,7 @@ window.addEventListener('resize', () => {
   grafW = innerWidth; Graf.semDica(); clearTimeout(grafT); grafT = setTimeout(() => Graf.refazer(document.querySelector('.view:not([hidden])')), 150);
 });
 // Folha.depois: o que fazer quando o passo do histórico da folha terminar de voltar (ex.: ir ao Início sem o voltar desfazer a ida)
-window.addEventListener('popstate', () => { if (Folha.pular) { Folha.pular = false; const f = Folha.depois; Folha.depois = null; if (f) f(); return; } if (pagAberta()) { fecharPagamento(true); return; } if (cxAberta()) { fecharCaixinha(true); return; } if (compraAberta()) { fecharCompra(true); return; } if (folhaAberta()) { fecharFolha(true); return; } TAB = null; route(); });
+window.addEventListener('popstate', () => { if (Folha.pular) { Folha.pular = false; const f = Folha.depois; Folha.depois = null; if (f) f(); return; } if (pagAberta()) { fecharPagamento(true); return; } if (cxAberta()) { fecharCaixinha(true); return; } if (compraAberta()) { fecharCompra(true); return; } if (metaAberta()) { fecharMeta(true); return; } if (folhaAberta()) { fecharFolha(true); return; } TAB = null; route(); });
 document.addEventListener('click', e => {
   const a = e.target.closest('a[href^="#"]'); if (!a) return;
   const t = a.getAttribute('href').slice(1); if (!TABS.includes(t.split('/')[0])) return;
@@ -5679,6 +5758,7 @@ function voltarUmPasso(){
   if (pagAberta()) { fecharPagamento(); return true; }
   if (cxAberta()) { fecharCaixinha(); return true; }
   if (compraAberta()) { fecharCompra(); return true; }
+  if (metaAberta()) { fecharMeta(); return true; }
   if (folhaAberta()) { fecharFolha(); return true; }
   if (UI.conferindo && UI.abaVista === 'cartao') { sairConferencia(); return true; } // 2.4: depois da folha, sai da conferência
   if (UI.abaVista === 'inicio') return false;
@@ -5955,8 +6035,9 @@ function reagirGasto(id, valor, antes, depois, k){
 /* Meta batida: a barra completa, fica verde, passa um brilho, o "certo" se desenha e saem poucas faíscas da ponta. */
 function celebrarMeta(id, pAntes){
   if (!movLigado()) return;
-  const card = [...document.querySelectorAll('#metasLista .meta-card')].find(c => c.dataset.meta === id); if (!card) return;
-  const box = card.querySelector('.metabox'), bar = box.querySelector('.bar i'), selo = card.querySelector('.facts b.batida'), certo = card.querySelector('.certo path');
+  // 2.4: o aporte é feito na folha da meta: a comemoração acontece nela (a lista atrás já vem pronta)
+  const card = [...document.querySelectorAll('#mtCorpo .meta-card, #metasLista .meta-card')].find(c => c.dataset.meta === id); if (!card) return;
+  const box = card.querySelector('.metabox'), bar = box.querySelector('.bar i'), selo = card.querySelector('b.batida'), certo = card.querySelector('.certo path');
   anima(bar, [{ width: n2(pAntes) + '%', background: 'var(--accent)' }, { width: '100%', background: 'var(--accent)', offset: .92 }, { width: '100%', background: 'var(--ok)' }], { duration: 900, easing: 'cubic-bezier(.25,1,.5,1)' });
   if (selo) anima(selo, [{ opacity: 0 }, { opacity: 0 }], 900);
   setTimeout(() => {
@@ -6084,20 +6165,26 @@ function renderArrumar(){
   // refaz só quando o conteúdo muda: a caixinha escolhida num seletor (e o foco) ficam até a pessoa tocar
   const pintar = (id, html) => { const box = $(id); box.hidden = !html; if (UI.arrH[id] === html) return; UI.arrH[id] = html; box.innerHTML = html; };
   const visto = Array.isArray(S.arrumarVisto) ? S.arrumarVisto : [], novo = idsArrumar(P).some(id => !visto.includes(id));
-  pintar('inArrumar', !tem ? '' : UI.arrVer || novo ? arrumarHtml(P, true)
-    : P.semCx.length ? `<div class="n-arr-aviso" role="status"><span>${esc(arrumarAviso(P.semCx.length))}</span><button class="link" type="button" data-act="arrumar-ver">Escolher as caixinhas</button></div>` : '');
-  // 2.4: no Cartão, uma linha com a contagem que abre o conteúdo de hoje (aberto ou fechado fica em UI.cartArr, fora do html guardado)
+  // 2.4: no Cartão e no Início, uma linha com a contagem que abre o conteúdo de hoje (aberto ou fechado fica em UI.cartArr / UI.inArr,
+  // fora do html guardado). No Início, um aviso por vez: com a apresentação aberta, o Arrumar não aparece
   const n = P.semCx.length + P.credito.length + P.fixosCredito.length;
-  pintar('cartArrumar', tem ? `<button class="n-arr-linha1" type="button" data-act="cart-arrumar" aria-controls="cartArrCorpo"><span>${n} ${n === 1 ? 'coisa' : 'coisas'} para arrumar</span><span class="go" aria-hidden="true"></span></button><div class="n-arr-corpo" id="cartArrCorpo">${arrumarHtml(P, false)}</div>` : '');
+  const linha1 = (act, corpo, txt) => `<button class="n-arr-linha1" type="button" data-act="${act}" aria-controls="${corpo}"><span>${txt}</span><span class="go" aria-hidden="true"></span></button>`;
+  const onb = !((S.onboarded || hasData(S)) && !UI.onbReplay);
+  pintar('inArrumar', !tem || onb ? '' : UI.arrVer || novo ? linha1('in-arrumar', 'inArrCorpo', `${n} ${n === 1 ? 'coisa' : 'coisas'} para arrumar do cartão`) + `<div class="n-arr-corpo" id="inArrCorpo">${arrumarHtml(P, true)}</div>`
+    : P.semCx.length ? `<div class="n-arr-aviso" role="status"><span>${esc(arrumarAviso(P.semCx.length))}</span><button class="link" type="button" data-act="arrumar-ver">Escolher as caixinhas</button></div>` : '');
+  pintar('cartArrumar', tem ? linha1('cart-arrumar', 'cartArrCorpo', `${n} ${n === 1 ? 'coisa' : 'coisas'} para arrumar`) + `<div class="n-arr-corpo" id="cartArrCorpo">${arrumarHtml(P, false)}</div>` : '');
   mostrarArrCartao();
 }
 function mostrarArrCartao(){
-  const b = $('cartArrumar').querySelector('.n-arr-linha1'), c = $('cartArrCorpo'); if (!b || !c) return;
-  b.setAttribute('aria-expanded', String(!!UI.cartArr)); c.hidden = !UI.cartArr;
+  [['cartArrumar', 'cartArrCorpo', UI.cartArr], ['inArrumar', 'inArrCorpo', UI.inArr]].forEach(([box, corpo, aberto]) => {
+    const b = $(box).querySelector('.n-arr-linha1'), c = $(corpo); if (!b || !c) return;
+    b.setAttribute('aria-expanded', String(!!aberto)); c.hidden = !aberto;
+  });
 }
-/* depois de uma ação do Arrumar: o foco vai para a próxima coisa a resolver no mesmo cartão (ou fica onde o navegador deixar, se ele sumiu) */
+/* depois de uma ação do Arrumar: o foco vai para a próxima coisa a resolver no mesmo cartão (ou para a linha, se ele ficou fechado;
+   ou fica onde o navegador deixar, se ele sumiu) */
 function focoArrumar(id){
-  const box = $(id), el = box && !box.hidden && box.querySelector('.n-arr-acao select, .n-arr-acao button, [data-act="arrumar-ver"]');
+  const box = $(id), el = box && !box.hidden && [...box.querySelectorAll('.n-arr-acao select, .n-arr-acao button, [data-act="arrumar-ver"], .n-arr-linha1')].find(e => e.getClientRects().length);
   if (el) el.focus({ preventScroll: true });
 }
 /* caixinha que só tem gasto fixo no mês e ainda cabe no limite: "reservado para contas · N de M pagas" (null para as outras) */
@@ -6284,7 +6371,7 @@ if (!window.Capacitor && 'serviceWorker' in navigator && /^https?:$/.test(locati
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 /* gancho de teste: só existe no navegador automatizado dos testes (navigator.webdriver); no app e no site de quem usa, não */
-if (navigator.webdriver) window.__cx = { modoRenda, sugestaoRenda, ligarRenda, desligarRenda, salvarRendaPadrao, salvarRendaMes, rendaDoMes, fatiasDoMes, fixosDoMes, planoRenda, limites, resumoMes, contasDoMes, marcarConta, limparConta, contasNovasConsideradas, avisoContasOk, naConta, pendenciasArrumar, aVencer, UI, abrirCompra, fecharCompra, compraAberta, voltarUmPasso, fatura, conferenciaLimpa, conferido, marcarConferido, anotarBanco };
+if (navigator.webdriver) window.__cx = { modoRenda, sugestaoRenda, ligarRenda, desligarRenda, salvarRendaPadrao, salvarRendaMes, rendaDoMes, fatiasDoMes, fixosDoMes, planoRenda, limites, resumoMes, contasDoMes, marcarConta, limparConta, contasNovasConsideradas, avisoContasOk, naConta, pendenciasArrumar, aVencer, UI, abrirCompra, fecharCompra, compraAberta, abrirMeta, fecharMeta, metaAberta, voltarUmPasso, fatura, conferenciaLimpa, conferido, marcarConferido, anotarBanco };
 })();
 </script>
 </body></html>
