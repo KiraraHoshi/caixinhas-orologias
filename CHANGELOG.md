@@ -14,6 +14,11 @@ Um jeito opcional de montar o plano do mês: você diz quanto ganha, as contas f
 - **Apresentação inicial:** quem abre o app pela primeira vez pode informar a renda já na apresentação, ou pular.
 - Valores com milhar e vírgula ("3.000,50") e fatias com vírgula ("33,33") são aceitos.
 
+### Início mais simples
+- **Início mais simples:** o saldo do mês em destaque, as caixinhas e as próximas contas; o resto foi para o Mês.
+- **Onde ficou cada coisa:** as contas do mês, o "na conta" e a fita da renda estão no Mês; o ritmo do mês está nos Gráficos (link no Início); as metas ficam na aba Metas; os últimos lançamentos, na lista do Mês. Os atalhos viraram uma linha de links discreta.
+- Nenhum dado e nenhuma conta mudaram: só o lugar onde cada coisa aparece.
+
 ### Se você já usa o app
 - **Nada muda sozinho.** O app abre com os mesmos limites de antes, e o modo só liga quando você ligar.
 - **Meses passados não mudam:** os limites que você digitou continuam valendo nos meses anteriores ao dia em que ligou o modo.

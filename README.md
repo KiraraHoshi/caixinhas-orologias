@@ -59,7 +59,8 @@ Tudo em detalhe no [histórico de versões](CHANGELOG.md).
 
 - **Caixinhas com limite:** o mês dividido em caixinhas (Lazer, Dia a dia, Objetivos ou as suas), cada uma com limite, cor e ícone. O app mostra quanto sobra em cada uma e no mês, e quanto dá para gastar por dia.
 - **Lançar de qualquer tela:** o **+** abre uma folha com valor, caixinha e o aviso de "cabe / não cabe" na hora. Tocar num lançamento abre a edição (com o botão de apagar).
-- **Início:** o arco do mês com setas para trocar de mês, o **na conta**, as caixinhas, as **contas do mês** (fatura e fixos, com o que já foi pago), o ritmo, as metas e os últimos gastos.
+- **Início:** o **saldo do mês** em destaque, o arco com setas para trocar de mês, as caixinhas e as próximas contas, com links para registrar entrada, gastos fixos, calculadoras, o Como usar e os Gráficos.
+- **Mês:** além dos limites, as **contas do mês** (fatura e fixos, com o que já foi pago), o **na conta** e a fita da renda dividida.
 - **Mês:** limites por caixinha (do mês ou padrão), **entradas de dinheiro**, **gastos fixos** que se lançam sozinhos todo mês, remanejar limite entre caixinhas, conferência com o saldo real da conta, busca e filtros (inclusive em todos os meses) e exportação em CSV para Excel ou Google Planilhas.
 - **Gráficos:** ritmo do mês, rosca por caixinha, últimos 6 meses, dias do mês (tocar num dia leva à lista daquele dia), formas de pagamento e comparação com o mês anterior por caixinha.
 - **Cartão e parcelas:** cartões com dia de fechamento e vencimento, compras parceladas e assinaturas (cada uma pesa na caixinha dela no mês da fatura), fatura de cada mês com registro do pagamento, gastos de outras pessoas no seu cartão (quem te deve e o que já foi recebido) e as próximas 6 faturas. O app nunca pede número, validade ou código do cartão: só um apelido e os dias.
