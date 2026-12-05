@@ -340,6 +340,16 @@ const lancarCompra = async (p, desc, valor, parc = 1) => {
   await escolher(p, "#gForma", "Crédito"); await p.digitar("#gParc", String(parc)); await escolher(p, "#gFatura", mesAtual());
 };
 const fecharFolhaT = (p) => p.clicar('.folha-topo [data-act="folha-fechar"]');
+// 2.4: Editar, Encerrar e Apagar ficam na folha da compra: toca a linha da compra (abrindo a seção recolhida dela, se preciso) e confere a folha
+const verCompraT = async (p, id) => {
+  await p.avaliar((id) => { const bs = [...document.querySelectorAll('[data-act="ver-compra"]')].filter((b) => b.dataset.id === id); let b = bs.find((x) => x.checkVisibility());
+    if (!b && bs[0]) { for (let d = bs[0].closest("details"); d; d = d.parentElement && d.parentElement.closest("details")) d.open = true; b = bs[0]; }
+    if (!b) throw new Error("sem linha da compra " + id); b.click(); }, id);
+  await p.espera(120);
+  certo(await p.visivel("#folhaCompra"), "a folha da compra " + id + " devia abrir");
+};
+// 2.4: abre uma seção recolhida (Mais do cartão) e confere que ela está à vista antes de ler
+const abrirT = async (p, id) => { await p.avaliar((id) => { document.getElementById(id).open = true; }, id); await p.espera(60); certo(await p.visivel("#" + id + " > .inner"), id + " devia abrir"); };
 
 const TESTES = {
   "Os dados ficam só no aparelho, mesmo com um objeto de conta injetado na página": async (p) => {
@@ -655,7 +665,7 @@ const TESTES = {
     await p.avaliar(() => document.querySelector('[data-act="compra-nova"]').click());
     await p.avaliar(() => { const e = document.querySelector("#gDono"); e.value = "__div"; e.dispatchEvent(new Event("change", { bubbles: true })); }); await conferir("divisão de compra");
     await fecharFolhaT(p);
-    await p.avaliar(() => document.querySelector('[data-act="compra-edit"][data-id="c3"]').click()); await conferir("edição de compra dividida");
+    await verCompraT(p, "c3"); await conferir("folha da compra"); await p.clicar('#folhaCompra [data-act="compra-edit"]'); await conferir("edição de compra dividida");
     await fecharFolhaT(p);
     // e depois de abrir de novo (a limpeza vale também para o que já está guardado)
     await p.recarregar();
@@ -1108,7 +1118,7 @@ const TESTES = {
     igual(await p.avaliar(() => document.querySelectorAll(".faisca").length), 0, "não comemora de novo uma meta que já estava batida");
   } },
   "Gráfico de faturas anima ao entrar e termina igual": { movimento: true, fn: async (p) => {
-    await comExemplo(p); await p.aba("cartao");
+    await comExemplo(p); await p.aba("cartao"); await abrirT(p, "dProx");
     const nasBarras = () => p.avaliar(() => [...document.querySelectorAll("#cartProj .gb")].reduce((a, g) => a + g.getAnimations().length, 0));
     certo((await nasBarras()) > 0, "as barras das próximas faturas não se moveram");
     await p.espera(1700);
@@ -3219,20 +3229,21 @@ const TESTES = {
   "Pessoas: editar uma compra troca o dono sem criar outra": async (p) => {
     await comPessoas(p, { pessoas: [{ nome: "Ana", cor: "#C9A6F5" }], compras: [{ id: "c1", cartao: "k1", desc: "Fone", valorParcela: 50, parcelas: 2, inicio: mesAtual(), caixinha: "a", dono: "", criado: 5 }] });
     // cancelar não muda nada
-    await p.clicar('[data-act="compra-edit"][data-id="c1"]');
+    await verCompraT(p, "c1"); await p.clicar('#folhaCompra [data-act="compra-edit"]');
     igual(await p.avaliar(() => document.querySelector("#gDesc").value), "Fone", "a compra devia voltar à folha");
     igual(await p.avaliar(() => document.querySelector("#gBtn").textContent.trim()), "Salvar compra", "botão da folha na edição");
     await fecharFolhaT(p);
     igual(await p.avaliar(() => document.querySelector("#gBtn").textContent.trim()), "Lançar", "fechar devia voltar ao Lançar");
     igual(await p.avaliar(() => document.querySelector("#gDesc").value), "", "fechar devia limpar a folha");
     // editar e salvar
-    await p.clicar('[data-act="compra-edit"][data-id="c1"]');
+    await verCompraT(p, "c1"); await p.clicar('#folhaCompra [data-act="compra-edit"]');
     await escolher(p, "#gDono", "p:Ana"); await enviar(p, "#fGasto");
     const s = await guardado(p);
     igual(s.compras.length, 1, "editar não pode criar outra compra");
     const c = s.compras[0];
     igual([c.id, c.cartao, c.desc, c.valorParcela, c.parcelas, c.inicio, c.dono, c.criado].join("|"), ["c1", "k1", "Fone", 50, 2, mesAtual(), "Ana", 5].join("|"), "compra editada");
     certo((await p.texto("#cartResumo")).includes("de terceiros"), "a fatura devia mostrar a parte de terceiros");
+    await abrirT(p, "dTerceiros");
     certo((await p.texto("#cartTerceiros")).includes("Ana"), "Ana devia aparecer em Quem te deve");
   },
   "Pessoas: compra dividida em partes iguais ou próprias; soma errada não salva": async (p) => {
@@ -3248,6 +3259,7 @@ const TESTES = {
     igual(canon(s.compras[0].partes), canon([{ p: "", v: 25 }, { p: "Ana", v: 25 }]), "partes por parcela");
     igual(s.compras[0].dono, "", "compra dividida grava dono vazio");
     certo((await p.texto("#cartResumo")).includes("25,00"), "sua parte devia ser 25,00: " + await p.texto("#cartResumo"));
+    await abrirT(p, "dTerceiros");
     certo((await p.texto("#cartTerceiros")).includes("25,00"), "Ana devia dever 25,00 nesta fatura: " + await p.texto("#cartTerceiros"));
     // valores próprios
     await lancarCompra(p, "Show", "90"); await escolher(p, "#gDono", "__div");
@@ -3349,7 +3361,7 @@ const TESTES = {
       compras: [{ id: "c1", cartao: "k1", desc: "Fone", valorParcela: 50, parcelas: 3, inicio: ant, dono: "Ana" }],
       dividas: [{ id: "d1", pessoa: "Ana", desc: "Pix", valor: 20, data: cur + "-01", recebido: false }, { id: "d2", pessoa: "Ana", desc: "Pago", valor: 5, data: cur + "-01", recebido: true }] });
     certo((await linhaPessoa(p, "Ana")).includes("120,00"), "devia somar 50 + 50 (faturas até hoje) + 20: " + await linhaPessoa(p, "Ana"));
-    await p.clicar('[data-act="rec-toggle"][data-p="Ana"]');
+    await abrirT(p, "dTerceiros"); await p.clicar('#cartTerceiros [data-act="rec-toggle"][data-p="Ana"]');
     certo((await linhaPessoa(p, "Ana")).includes("70,00"), "com a fatura deste mês recebida, 70: " + await linhaPessoa(p, "Ana"));
     await p.clicar('[data-act="p-tudo"][data-p="Ana"]'); await p.clicar('[data-act="p-tudo"][data-p="Ana"]');
     const s = await guardado(p);
@@ -3375,8 +3387,9 @@ const TESTES = {
       { id: "c3", cartao: "k1", desc: "C", valorParcela: 30, parcelas: 1, inicio: cur, dono: 'Zé "Aspas"]' }] });
     igual(await p.avaliar(() => [...document.querySelectorAll("#gDono option")].filter((o) => o.value === "__div").length), 1, "uma opção Dividida só");
     certo((await linhaPessoa(p, "constructor")).includes("20,00"), "constructor não pode parecer recebido: " + await linhaPessoa(p, "constructor"));
+    await abrirT(p, "dTerceiros");
     certo((await p.texto("#cartTerceiros")).includes("A receber"), "na fatura também");
-    await p.clicar('[data-act="compra-edit"][data-id="c1"]');
+    await verCompraT(p, "c1"); await p.clicar('#folhaCompra [data-act="compra-edit"]');
     igual(await p.avaliar(() => document.querySelector("#gDono").value), "p:__div", "a compra do __div abre com a pessoa, não com a divisão");
     certo(!(await p.visivel("#gPartes")), "a divisão não devia abrir");
     await fecharFolhaT(p);
@@ -3410,7 +3423,7 @@ const TESTES = {
   "Pessoas (revisão): renomear durante a edição de uma compra mantém a pessoa escolhida": async (p) => {
     const cur = mesAtual();
     await comPessoas(p, { pessoas: [{ nome: "Bia", cor: "#8FD3B4" }, { nome: "Ana", cor: "#C9A6F5" }], compras: [{ id: "c1", cartao: "k1", desc: "Fone", valorParcela: 50, parcelas: 1, inicio: cur, dono: "Bia" }] });
-    await p.clicar('[data-act="compra-edit"][data-id="c1"]');
+    await verCompraT(p, "c1"); await p.clicar('#folhaCompra [data-act="compra-edit"]');
     await escolher(p, "#dvPessoa", "p:Bia");
     await p.clicar('[data-act="p-edit"][data-p="Bia"]'); await p.digitar("#pNome", "Beatriz"); await p.clicar('[data-act="p-salvar"]');
     igual(await p.avaliar(() => document.querySelector("#gDono").value), "p:Beatriz", "De quem é segue o nome novo");
@@ -3433,17 +3446,18 @@ const TESTES = {
     await comPessoas(p, { pessoas: [{ nome: "Ana", cor: "#C9A6F5" }],
       compras: [{ id: "c1", cartao: "k1", desc: "Mercado", valorParcela: 20, parcelas: 2, inicio: cur, caixinha: "a", dono: "", partes: [{ p: "", v: 8 }, { p: "Ana", v: 12 }], ex: true },
         { id: "c2", cartao: "k1", desc: "Rep", valorParcela: 10, parcelas: 1, inicio: cur, dono: "", partes: [{ p: "Ana", v: 4 }, { p: "Ana", v: 6 }] }] });
-    await p.clicar('[data-act="compra-edit"][data-id="c1"]');
+    await verCompraT(p, "c1"); await p.clicar('#folhaCompra [data-act="compra-edit"]');
     igual((await partesNaTela(p)).join("|"), "8|12", "as partes da compra voltam ao formulário");
     await marcar(p, "#gAss"); await enviar(p, "#fGasto");
     let s = await guardado(p); const c = s.compras[0];
     igual([c.parcelas, c.valorParcela, "ex" in c].join("|"), "0|20|false", "virou assinatura, sem a marca de exemplo");
     igual(canon(c.partes), canon([{ p: "", v: 8 }, { p: "Ana", v: 12 }]), "as partes ficam");
     // parte repetida (de backup) soma ao editar
-    await p.clicar('[data-act="compra-edit"][data-id="c2"]');
+    await verCompraT(p, "c2"); await p.clicar('#folhaCompra [data-act="compra-edit"]');
     igual((await partesNaTela(p)).join("|"), "10", "partes repetidas da mesma pessoa somam");
     // apagar a compra em edição limpa o formulário
-    await p.clicar('[data-act="del-compra"][data-id="c2"]'); await p.clicar('[data-act="del-compra"][data-id="c2"]');
+    await fecharFolhaT(p); await verCompraT(p, "c2");
+    await p.clicar('#folhaCompra [data-act="del-compra"]'); await p.clicar('#folhaCompra [data-act="del-compra"]');
     igual(await p.avaliar(() => document.querySelector("#gBtn").textContent.trim() + "|" + document.querySelector("#gDesc").value + "|" + !document.querySelector("#folhaGasto").hidden), "Lançar||false", "folha limpa e fechada");
   },
   "Pessoas (revisão): partes que não somam a parcela não mudam o total da fatura": async (p) => {
@@ -3500,7 +3514,7 @@ const TESTES = {
     certo(sync.display !== "none" && sync.vis !== "hidden" && sync.w <= 1, "o texto do aviso devia ficar só fora da vista em 320 px: " + JSON.stringify(sync));
     // no PC, Mês, Cartão e Metas usam duas colunas (a lista ao lado do resumo)
     await p.tamanho(1280, 800); await p.recarregar();
-    for (const [t, a, b] of [["mes", "#mesResumo", "#mesLista"], ["cartao", "#cartResumo", "#cartProj"], ["metas", "#metasResumo", "#dMeta"]]) {
+    for (const [t, a, b] of [["mes", "#mesResumo", "#mesLista"], ["cartao", "#cartResumo", "#cartMais"], ["metas", "#metasResumo", "#dMeta"]]) {
       await p.aba(t);
       const r = await p.avaliar((a, b) => { const x = document.querySelector(a).getBoundingClientRect(), y = document.querySelector(b).getBoundingClientRect(); return { aL: Math.round(x.left), bL: Math.round(y.left), aT: Math.round(x.top), bT: Math.round(y.top) }; }, a, b);
       certo(r.bL - r.aL > 250, `no PC ${t} devia ter duas colunas (${a} à esquerda, ${b} à direita): ` + JSON.stringify(r));
@@ -3640,7 +3654,7 @@ Object.assign(TESTES, {
       compras: [COMPRA22({ partes: undefined, data: "2027-03-02" })] });
     for (const [k, g] of [["2027-03", 100], ["2027-04", 100], ["2027-05", 100]]) { igual((await gastoDe(p, k))[0], g, "antes: Lazer em " + k); igual((await gastoDe(p, k, "casa"))[0], 0, "antes: Casa em " + k); }
     await p.aba("cartao");
-    await p.clicar('[data-act="compra-edit"][data-id="c1"]');
+    await verCompraT(p, "c1"); await p.clicar('#folhaCompra [data-act="compra-edit"]');
     igual(await p.avaliar(() => document.querySelector("#gValor").value + "|" + document.querySelector("#gParc").value + "|" + document.querySelector("#gFatura").value + "|" + document.querySelector('input[name="gCx"]:checked').value), "100|3|2027-03|lazer", "a folha abre com a compra");
     await marcar(p, 'input[name="gCx"][value="casa"]'); await p.digitar("#gParc", "2");
     const prev = await p.texto("#gPrev");
@@ -3704,7 +3718,7 @@ Object.assign(TESTES, {
     await fixarHoje(p, "2027-03-10");
     const sem = COMPRA22({ partes: undefined }); delete sem.caixinha;
     await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03", pessoas: [{ nome: "Ana", cor: "#C9A6F5" }], compras: [sem] }, LAZER));
-    await p.clicar('[data-act="compra-edit"][data-id="c1"]');
+    await verCompraT(p, "c1"); await p.clicar('#folhaCompra [data-act="compra-edit"]');
     igual(await p.avaliar(() => document.querySelectorAll('input[name="gCx"]:checked').length), 0, "nenhuma caixinha devia vir marcada");
     const prev = await p.texto("#gPrev");
     certo(!prev.includes("Cabe em") && prev.includes("escolha uma"), "o aviso não devia dizer Cabe: " + prev);
@@ -3735,7 +3749,7 @@ Object.assign(TESTES, {
     igual(depois.length, compras.length, "quantidade de compras");
     for (const c of compras) { const d = depois.find((x) => x.id === c.id); certo(d, "sumiu a compra " + c.id); igual(canon(d), canon(c), "a compra " + c.id + " mudou ao abrir na 2.2"); }
     // e continua igual depois de abrir e salvar uma compra pela folha, sem tocar nas outras
-    await p.aba("cartao"); await p.clicar('[data-act="compra-edit"][data-id="c4"]'); await marcar(p, 'input[name="gCx"][value="lazer"]'); await enviar(p, "#fGasto");
+    await p.aba("cartao"); await verCompraT(p, "c4"); await p.clicar('#folhaCompra [data-act="compra-edit"]'); await marcar(p, 'input[name="gCx"][value="lazer"]'); await enviar(p, "#fGasto");
     const fim = (await guardado(p)).compras;
     for (const c of compras.filter((x) => x.id !== "c4")) igual(canon(fim.find((x) => x.id === c.id)), canon(c), "a compra " + c.id + " mudou sem ser editada");
     const c4 = fim.find((x) => x.id === "c4");
@@ -4683,15 +4697,16 @@ Object.assign(TESTES, {
       COMPRA22({ id: "a2", desc: "Música", valorParcela: 20, parcelas: 0, inicio: "2027-02", partes: [{ p: "", v: 10 }, { p: "Ana", v: 10 }] }),
       COMPRA22({ id: "a3", desc: "Revista", valorParcela: 30, parcelas: 0, inicio: "2026-06", fim: "2027-01", partes: undefined }),
       COMPRA22({ id: "c1", desc: "Fone", partes: undefined })] }, LAZER));
+    await abrirT(p, "dAssin"); await abrirT(p, "dParcelas");
     const ass = await p.texto("#cartAssin"), par = await p.texto("#cartParcelas");
-    certo(ass.includes("R$ 60,00 por mês"), "o título soma só a sua parte das ativas (50 + 10): " + ass);
+    certo((await p.texto("#sumAssin")).includes("R$ 60,00 por mês"), "o resumo soma só a sua parte das ativas (50 + 10): " + await p.texto("#sumAssin"));
     certo(ass.includes("Streaming") && ass.includes("Música"), "as assinaturas ativas estão na lista: " + ass);
     certo(!ass.includes("Fone") && !par.includes("Streaming") && !par.includes("Música"), "parcela e assinatura não se misturam");
     igual(await p.avaliar(() => !!document.querySelector("#cartAssin details") && !document.querySelector("#cartAssin details").open), true, "as encerradas ficam num bloco fechado");
     certo(ass.includes("Revista"), "a encerrada continua achável (para reativar): " + ass);
     igual(await p.avaliar(() => !!document.querySelector("#dCompras, #fCompra, #comprasList")), false, "a lista única e o formulário antigo saíram");
-    await p.clicar('#cartAssin [data-act="ass-end"][data-id="a1"]');
-    certo((await p.texto("#cartAssin")).includes("R$ 10,00 por mês"), "encerrar tira do total: " + await p.texto("#cartAssin"));
+    await verCompraT(p, "a1"); await p.clicar('#folhaCompra [data-act="ass-end"]');
+    certo((await p.texto("#sumAssin")).includes("R$ 10,00 por mês"), "encerrar tira do total: " + await p.texto("#sumAssin"));
   },
   "2.2: parcelas mostram quando acabam": async (p) => {
     await fixarHoje(p, "2027-03-10");
@@ -4699,12 +4714,13 @@ Object.assign(TESTES, {
       COMPRA22(),
       COMPRA22({ id: "c2", desc: "Presente da Ana", parcelas: 10, partes: [{ p: "Ana", v: 100 }] }),
       COMPRA22({ id: "c3", desc: "Jogo antigo", parcelas: 2, inicio: "2026-10", partes: undefined })] }, LAZER));
+    await abrirT(p, "dParcelas");
     const par = await p.texto("#cartParcelas");
-    certo(par.includes("acaba em mai/27") && par.includes("1/3") && par.includes("Lazer") && par.includes("Editar"), "a linha da parcela: " + par);
-    certo(par.includes("acabam em mai/2027"), "o título traz a última das SUAS (a da Ana, em dez/27, não conta): " + par);
+    certo(par.includes("acaba em mai/27") && par.includes("1/3") && par.includes("Lazer") && await p.visivel('#cartParcelas [data-act="ver-compra"][data-id="c1"]'), "a linha da parcela (que abre a compra): " + par);
+    certo((await p.texto("#sumParcelas")).includes("acabam em mai/27"), "o resumo traz a última das SUAS (a da Ana, em dez/27, não conta): " + await p.texto("#sumParcelas"));
     igual(await p.avaliar(() => { const d = document.querySelector("#cartParcelas details"); return !!d && !d.open && d.textContent.includes("Jogo antigo"); }), true, "a quitada fica no ver quitadas fechado");
     igual(await p.avaliar(() => document.querySelector("#cartParcelas .list").textContent.includes("Jogo antigo")), false, "e não na lista aberta");
-    await p.clicar('#cartParcelas [data-act="compra-edit"][data-id="c1"]');
+    await verCompraT(p, "c1"); await p.clicar('#folhaCompra [data-act="compra-edit"]');
     igual(await p.avaliar(() => document.querySelector("#gDesc").value), "Fone", "Editar abre a compra na folha");
     await tecla(p, "Escape"); await p.espera(300);
     // o nome do cartão aparece na linha da parcela no Mês
@@ -4731,6 +4747,7 @@ Object.assign(TESTES, {
     await p.clicar(bt); await p.clicar('#folhaPag [data-act="pag-pessoas"]'); await p.espera(400);
     igual(await p.avaliar(() => document.activeElement && document.activeElement.id), "cartTerceiros", "o atalho leva a Quem te deve nesta fatura");
     igual(await p.avaliar(() => document.querySelector("#dPessoas").open), false, "sem abrir Pessoas");
+    certo(await p.visivel("#cartTerceiros"), "Quem te deve fica aberto e à vista");
     igual(await p.visivel("#folhaPag"), false, "e fecha a folha");
     // quem já recebeu tudo não aparece no aviso
     await p.avaliar(() => { document.querySelector('#cartTerceiros [data-act="rec-toggle"]').click(); });
@@ -4744,9 +4761,10 @@ Object.assign(TESTES, {
       COMPRA22({ id: "a1", desc: "Streaming", valorParcela: 50, parcelas: 0, inicio: "2027-03", partes: undefined }),
       COMPRA22({ id: "a2", desc: "Futura", valorParcela: 30, parcelas: 0, inicio: "2027-05", partes: undefined }),
       COMPRA22({ id: "a3", desc: "Torta", valorParcela: 20, parcelas: 0, inicio: "2027-03", partes: [{ p: "Ana", v: 35 }] })] }, LAZER));
+    await abrirT(p, "dParcelas"); await abrirT(p, "dAssin");
     const par = await p.texto("#cartParcelas"), ass = await p.texto("#cartAssin");
     certo(par.includes("começa em abr/27") && !par.includes("0/4"), "parcela futura: " + par);
-    igual(await p.texto("#cartAssin .n-chip"), "R$ 50,00 por mês", "a futura não entra no total e a parte negativa vira zero: " + ass);
+    certo((await p.texto("#sumAssin")).endsWith("R$ 50,00 por mês"), "a futura não entra no total e a parte negativa vira zero: " + await p.texto("#sumAssin"));
   },
   "2.2: apagar cartão avisa que as parcelas saem das caixinhas": async (p) => {
     await fixarHoje(p, "2027-03-10");
@@ -4777,7 +4795,7 @@ Object.assign(TESTES, {
       COMPRA22({ id: "a1", desc: "Streaming", valorParcela: 44.9, parcelas: 0, inicio: "2027-01", partes: undefined }),
       COMPRA22({ id: "a2", desc: "Música dividida", valorParcela: 20, parcelas: 0, inicio: "2027-02", partes: [{ p: "", v: 10 }, { p: "Ana Beatriz de Souza Lima", v: 10 }] })] }, LAZER));
     for (const [w, h] of [[360, 780], [1280, 800]]) {
-      await p.tamanho(w, h); await p.recarregar(); await p.aba("cartao"); await p.espera(300);
+      await p.tamanho(w, h); await p.recarregar(); await p.aba("cartao"); await abrirT(p, "dParcelas"); await abrirT(p, "dAssin"); await p.espera(300);
       const r = await p.avaliar(() => ({ sobra: document.documentElement.scrollWidth - innerWidth,
         corta: [...document.querySelectorAll("#cartParcelas *, #cartAssin *, #cartFaturas *")].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow === "visible").map((e) => e.className || e.tagName) }));
       certo(r.sobra <= 0 && r.corta.length === 0, `o Cartão passa da largura em ${w}px: ` + JSON.stringify(r));
@@ -4846,7 +4864,8 @@ Object.assign(TESTES, {
     txt = await p.texto("#inArrumar");
     certo(!txt.includes("Pôr todas em") && txt.includes("2 compras do cartão ainda sem caixinha"), "com Agora não fica só o aviso: " + txt);
     await p.aba("cartao");
-    certo(await p.visivel("#cartArrumar") && (await p.texto("#cartArrumar")).includes("Streaming"), "o Cartão continua com o Arrumar: " + await p.texto("#cartArrumar"));
+    await p.clicar("#cartArrumar .n-arr-linha1");
+    certo(await p.visivel("#cartArrCorpo") && (await p.texto("#cartArrCorpo")).includes("Streaming"), "o Cartão continua com o Arrumar: " + await p.texto("#cartArrumar"));
     await p.recarregar(); await p.aba("inicio");
     certo(!(await p.texto("#inArrumar")).includes("Pôr todas em"), "abrir de novo não traz o cartão de volta sem pendência nova: " + await p.texto("#inArrumar"));
     await p.clicar('#inArrumar [data-act="arrumar-ver"]');
@@ -4985,7 +5004,8 @@ Object.assign(TESTES, {
         corta: [...document.querySelectorAll("#inArrumar *")].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow === "visible").map((e) => e.className || e.tagName) }));
       certo(r.sobra <= 0 && r.corta.length === 0, `o Arrumar passa da largura em ${w}px: ` + JSON.stringify(r));
       await p.print(`2-2-arrumar-${w}`, true);
-      await p.aba("cartao"); await p.espera(300);
+      await p.aba("cartao"); await p.clicar("#cartArrumar .n-arr-linha1"); await p.espera(300);
+      certo(await p.visivel("#cartArrCorpo"), "o Arrumar do Cartão abriu");
       const c = await p.avaliar(() => ({ sobra: document.documentElement.scrollWidth - innerWidth,
         corta: [...document.querySelectorAll("#cartArrumar *")].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow === "visible").map((e) => e.className || e.tagName) }));
       certo(c.sobra <= 0 && c.corta.length === 0, `o Arrumar do Cartão passa da largura em ${w}px: ` + JSON.stringify(c));
@@ -5058,8 +5078,8 @@ Object.assign(TESTES, {
     igual(await marcas(), esperado, "as faturas consideradas pagas viram pagas pelo valor de antes");
     // 2) apagar a compra (o cartão fica)
     await comPessoas(p, base());
-    await p.clicar('[data-act="compra-edit"][data-id="c1"]');
-    await p.clicar('[data-act="del-compra"][data-id="c1"]'); await p.clicar('[data-act="del-compra"][data-id="c1"]');
+    await verCompraT(p, "c1");
+    await p.clicar('#folhaCompra [data-act="del-compra"]'); await p.clicar('#folhaCompra [data-act="del-compra"]');
     igual((await guardado(p)).compras.length, 0, "a compra foi apagada");
     igual(await agoraDe(p, "2027-04"), abr, "apagar a compra não muda o na conta de abril");
     igual(await marcas(), esperado, "as marcas guardam o valor de antes");
@@ -5067,7 +5087,7 @@ Object.assign(TESTES, {
     igual(contas, 0, "com a fatura zerada, a conta some da lista (e o valor guardado entra uma vez só no na conta)");
     // 3) editar a compra mudando o valor das parcelas que já venceram
     await comPessoas(p, base());
-    await p.clicar('[data-act="compra-edit"][data-id="c1"]');
+    await verCompraT(p, "c1"); await p.clicar('#folhaCompra [data-act="compra-edit"]');
     await p.digitar("#gValor", "1000"); await enviar(p, "#fGasto");
     certo((await guardado(p)).compras[0].valorParcela !== 250, "a compra mudou: " + (await guardado(p)).compras[0].valorParcela);
     igual(await agoraDe(p, "2027-04"), abr, "editar a compra não muda o na conta de abril");
@@ -5201,7 +5221,7 @@ Object.assign(TESTES, {
     await fixarHoje(p, "2027-03-10");
     await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03", compras: [COMPRA22({ id: "a1", desc: "Streaming", valorParcela: 50, parcelas: 0, inicio: "2026-11", partes: undefined })] }, LAZER));
     await p.clicar('[data-act="cart-prev"]'); await p.clicar('[data-act="cart-prev"]');
-    await p.clicar('#cartAssin [data-act="ass-end"][data-id="a1"]');
+    await verCompraT(p, "a1"); await p.clicar('#folhaCompra [data-act="ass-end"]');
     igual((await guardado(p)).compras[0].fim, "2027-02", "encerra a partir da fatura do mês atual, não da que se via");
   },
 });
@@ -5916,6 +5936,172 @@ Object.assign(TESTES, {
     const s = await guardado(p), ids = s.caixinhas.map((c) => c.id), cada = Math.floor(10000 / ids.length) / 100;
     igual(ids.map((id) => s.fatias[id]).join(","), ids.map(() => cada).join(","), "cada caixinha com a mesma fatia, para baixo em centavos de %");
     certo(ids.reduce((a, id) => a + s.fatias[id], 0) <= 100, "a soma não passa de 100");
+  },
+});
+
+/* ---------- 2.4 (etapa 1): Cartão em camadas ---------- */
+// cada compra tem uma linha que abre a folha da compra (#folhaCompra) com os dados e os botões de antes
+const DOIS_CARTOES = { cartoes: [{ id: "k1", nome: "Nubank", fecha: 1, vence: 10 }, { id: "k2", nome: "Inter", fecha: 1, vence: 10 }] };
+const CARTAO24 = (extra = {}) => Object.assign({ cartaoNoPlanoDesde: "2027-03", pessoas: [{ nome: "Ana", cor: "#C9A6F5" }], compras: [
+  COMPRA22(), COMPRA22({ id: "a1", desc: "Streaming", valorParcela: 50, parcelas: 0, inicio: "2027-01", partes: undefined })] }, LAZER, extra);
+const compraAbertaT = (p) => p.avaliar(() => { const e = document.querySelector("#folhaCompra"); return !!e && !e.hidden; });
+const ui24 = (p, campo) => p.avaliar((c) => window.__cx.UI[c], campo);
+Object.assign(TESTES, {
+  "2.4: fatura com linhas que abrem a compra": async (p) => {
+    await comExemplo(p); await p.aba("cartao");
+    const linha = await p.avaliar(() => { const b = document.querySelector('#cartFaturas [data-act="ver-compra"]'); return b ? { id: b.dataset.id, val: b.querySelector(".val").textContent.trim() } : null; });
+    certo(linha, "a fatura devia ter linhas que abrem a compra: " + await p.texto("#cartFaturas"));
+    igual(await p.avaliar(() => document.querySelector('#cartFaturas [data-act="ver-compra"]').tagName), "BUTTON", "a linha é um botão");
+    await p.clicar('#cartFaturas [data-act="ver-compra"]');
+    certo(await p.visivel("#folhaCompra"), "a folha da compra abre");
+    const c = (await guardado(p)).compras.find((x) => x.id === linha.id), f = await p.texto("#folhaCompra");
+    certo(f.includes(c.desc) && f.includes(linha.val.replace(/\s+/g, " ")), "a folha mostra o nome e o valor: " + f);
+    certo(await p.visivel('#folhaCompra [data-act="compra-edit"]') && await p.visivel('#folhaCompra [data-act="del-compra"]'), "a folha tem Editar e Apagar");
+    certo((await p.texto('#folhaCompra [data-act="compra-edit"]')).includes("Editar") && (await p.texto('#folhaCompra [data-act="del-compra"]')).includes("Apagar"), "com os nomes de sempre");
+    const soltos = await p.avaliar(() => [...document.querySelectorAll("#cartFaturas button.link, #cartParcelas button.link, #cartAssin button.link")].filter((b) => /Editar|Apagar|Encerrar|Reativar/.test(b.textContent)).length);
+    igual(soltos, 0, "nenhum link de Editar, Apagar ou Encerrar solto nas listas");
+    const linhas = await p.avaliar(() => ["#cartParcelas", "#cartAssin"].map((s) => document.querySelectorAll(s + ' [data-act="ver-compra"]').length));
+    certo(linhas[0] + linhas[1] > 0, "Parcelas e Assinaturas também abrem a folha: " + linhas);
+  },
+  "2.4: ações da folha da compra fazem o mesmo de antes": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, CARTAO24());
+    // Editar: a folha de lançar abre com a compra carregada
+    await p.clicar('#cartFaturas [data-act="ver-compra"][data-id="c1"]');
+    await p.clicar('#folhaCompra [data-act="compra-edit"]');
+    igual(await compraAbertaT(p), false, "a folha da compra dá lugar à de lançar");
+    certo(await p.visivel("#folhaGasto"), "a folha de lançar abre");
+    igual(await ui24(p, "editC"), "c1", "com a compra em edição");
+    igual(await p.avaliar(() => document.querySelector("#gDesc").value + "|" + document.querySelector("#gBtn").textContent.trim()), "Fone|Salvar compra", "a compra está no formulário");
+    await fecharFolhaT(p); await p.espera(200);
+    igual(await p.abaAtual(), "cartao", "fechar a edição continua no Cartão");
+    // Encerrar uma assinatura grava o fim como antes (a partir da fatura do mês atual)
+    await p.clicar('#cartFaturas [data-act="ver-compra"][data-id="a1"]');
+    await p.clicar('#folhaCompra [data-act="ass-end"]');
+    igual((await guardado(p)).compras.find((c) => c.id === "a1").fim, "2027-02", "Encerrar grava o fim");
+    certo(await compraAbertaT(p) && (await p.texto('#folhaCompra [data-act="ass-end"]')).includes("Reativar"), "a folha continua aberta e oferece Reativar");
+    await p.clicar('#folhaCompra [data-act="ass-end"]');
+    igual((await guardado(p)).compras.find((c) => c.id === "a1").fim, null, "Reativar tira o fim");
+    await p.clicar('#folhaCompra [data-act="compra-fechar"]');
+    // Apagar pede o segundo toque
+    await p.clicar('#cartFaturas [data-act="ver-compra"][data-id="c1"]');
+    await p.clicar('#folhaCompra [data-act="del-compra"]');
+    igual((await guardado(p)).compras.length, 2, "o primeiro toque não apaga");
+    certo((await p.texto('#folhaCompra [data-act="del-compra"]')).includes("Toque de novo"), "pede o segundo toque");
+    await p.clicar('#folhaCompra [data-act="del-compra"]');
+    igual(JSON.stringify((await guardado(p)).compras.map((c) => c.id)), '["a1"]', "o segundo apaga");
+    igual(await compraAbertaT(p), false, "e a folha fecha");
+    certo(!(await p.texto("#cartFaturas")).includes("Fone"), "a compra sai da fatura");
+  },
+  "2.4: mais do cartão recolhido": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, CARTAO24());
+    const r = await p.avaliar(() => ["dParcelas", "dAssin", "dTerceiros", "dProx", "dPessoas", "dCartoes"].map((id) => { const d = document.getElementById(id); return d ? [id, d.tagName, d.open, !!d.closest("#cartMais")] : [id, null]; }));
+    for (const [id, tag, aberto, dentro] of r.slice(0, 4)) { igual(tag, "DETAILS", id + " existe"); igual(aberto, false, id + " começa fechado"); igual(dentro, true, id + " fica em Mais do cartão"); }
+    for (const [id, , , dentro] of r.slice(4)) igual(dentro, true, id + " fica em Mais do cartão");
+    const sum = (id) => p.texto("#" + id + " > summary");
+    certo(/Parcelas/.test(await sum("dParcelas")) && /1 em andamento/.test(await sum("dParcelas")) && /acabam em mai\/27/.test(await sum("dParcelas")), "Parcelas com a contagem: " + await sum("dParcelas"));
+    certo(/Assinaturas/.test(await sum("dAssin")) && (await sum("dAssin")).includes("R$ 50,00 por mês"), "Assinaturas com o total: " + await sum("dAssin"));
+    certo(/Quem te deve/.test(await sum("dTerceiros")) && (await sum("dTerceiros")).includes("falta receber R$ 40,00"), "Quem te deve com o falta receber: " + await sum("dTerceiros"));
+    certo(/Próximas faturas/.test(await sum("dProx")) && /R\$/.test(await sum("dProx")), "Próximas faturas com a próxima: " + await sum("dProx"));
+    igual(await p.avaliar(() => document.querySelector("#cartParcelas").checkVisibility()), false, "o conteúdo fica escondido até abrir");
+    await p.clicar("#dParcelas > summary");
+    certo(await p.visivel("#cartParcelas") && (await p.texto("#cartParcelas")).includes("Fone"), "abrir mostra as parcelas");
+    // "Lançar compra no cartão" fica no fim
+    igual(await p.avaliar(() => { const m = document.querySelector("#cartMais"), b = document.querySelector('[data-act="compra-nova"]'); return !!m && m.contains(b) && [...m.querySelectorAll("details")].every((d) => d.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING); }), true, "o botão de lançar compra vem depois das seções");
+    // sem cartão, Meus cartões abre sozinho
+    await comPessoas(p, { cartoes: [] });
+    igual(await p.avaliar(() => document.querySelector("#dCartoes").open), true, "sem cartão, Meus cartões abre");
+  },
+  "2.4: escolher o cartão": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, Object.assign(CARTAO24({ compras: [COMPRA22({ partes: undefined }), COMPRA22({ id: "c9", cartao: "k2", desc: "Livro", valorParcela: 30, parcelas: 1, partes: undefined })] }), DOIS_CARTOES));
+    certo(await p.visivel("#cartEsc"), "com 2 cartões a fileira aparece");
+    igual(await p.avaliar(() => [...document.querySelectorAll('#cartEsc [data-act="cart-sel"]')].map((b) => b.textContent.trim() + ":" + b.getAttribute("aria-pressed")).join(",")), "Todos:true,Nubank:false,Inter:false", "Todos é o padrão");
+    certo(await p.visivel('.n-fatura[data-cartao="k1"]') && await p.visivel('.n-fatura[data-cartao="k2"]'), "com Todos, um bloco por cartão");
+    certo((await p.texto("#cartResumo")).includes("R$ 130,00"), "o topo soma todos: " + await p.texto("#cartResumo"));
+    await p.clicar('#cartEsc [data-act="cart-sel"][data-id="k2"]');
+    igual(await ui24(p, "cartSel"), "k2", "escolheu o Inter");
+    certo(await p.visivel('.n-fatura[data-cartao="k2"]') && !(await p.visivel('.n-fatura[data-cartao="k1"]')), "só o bloco dele");
+    const topo = await p.texto("#cartResumo");
+    certo(topo.includes("R$ 30,00") && !topo.includes("R$ 130,00"), "o topo soma só ele: " + topo);
+    igual(await p.avaliar(() => document.querySelector('#cartEsc [data-id="k2"]').getAttribute("aria-pressed")), "true", "o botão fica marcado");
+    await p.clicar('[data-act="cart-next"]');
+    igual(await ui24(p, "cartSel"), "k2", "trocar de mês mantém a escolha");
+    certo(await p.visivel('.n-fatura[data-cartao="k2"]') && !(await p.visivel('.n-fatura[data-cartao="k1"]')) && (await p.texto('.n-fatura[data-cartao="k2"]')).includes("Nada nesta fatura"), "mês sem compras dele: " + await p.texto("#cartFaturas"));
+    await p.clicar('[data-act="cart-prev"]');
+    // apagar o cartão escolhido volta a Todos (e com 1 cartão a fileira some)
+    await p.avaliar(() => { document.querySelector("#dCartoes").open = true; });
+    await p.clicar('#cartList [data-act="del-cartao"][data-id="k2"]'); await p.clicar('#cartList [data-act="del-cartao"][data-id="k2"]');
+    igual(await ui24(p, "cartSel"), "", "voltou a Todos");
+    certo(!(await p.visivel("#cartEsc")), "com 1 cartão a fileira não aparece");
+    certo((await p.texto("#cartResumo")).includes("R$ 100,00") && await p.visivel('.n-fatura[data-cartao="k1"]'), "o topo e o bloco do cartão que ficou: " + await p.texto("#cartResumo"));
+  },
+  "2.4: voltar fecha a folha da compra": { nativo: true, fn: async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, CARTAO24());
+    await p.clicar('#cartFaturas [data-act="ver-compra"][data-id="c1"]');
+    igual(await compraAbertaT(p), true, "a folha abriu");
+    igual(await p.avaliar(() => window.__cx.voltarUmPasso()), true, "o voltar fez alguma coisa");
+    await p.espera(300);
+    igual(await compraAbertaT(p), false, "o voltar fecha a folha");
+    igual(await p.abaAtual(), "cartao", "e continua no Cartão");
+    igual(await p.avaliar(() => { const a = document.activeElement; return a && a.dataset.act + ":" + a.dataset.id; }), "ver-compra:c1", "o foco volta à linha");
+    // pelo botão do aparelho e pelo Esc também
+    await p.clicar('#cartFaturas [data-act="ver-compra"][data-id="c1"]');
+    await p.avaliar(() => window.__nativo.voltar()); await p.espera(300);
+    igual(await compraAbertaT(p), false, "o botão voltar do aparelho fecha a folha");
+    igual(await p.abaAtual(), "cartao", "sem sair do Cartão");
+    await p.clicar('#cartFaturas [data-act="ver-compra"][data-id="a1"]');
+    await tecla(p, "Escape"); await p.espera(300);
+    igual(await compraAbertaT(p), false, "o Esc fecha a folha");
+    igual(await p.abaAtual(), "cartao", "sem sair do Cartão");
+  } },
+  "2.4: Arrumar do Cartão é uma linha que abre": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    const sem = COMPRA22({ partes: undefined }); delete sem.caixinha;
+    await comPessoas(p, CARTAO24({ compras: [sem] }));
+    certo(await p.visivel("#cartArrumar .n-arr-linha1"), "a linha compacta aparece");
+    certo(/1 coisa para arrumar/.test(await p.texto("#cartArrumar .n-arr-linha1")), "com a contagem: " + await p.texto("#cartArrumar .n-arr-linha1"));
+    certo(!(await p.visivel('#cartArrumar [data-act="cx-escolher"]')), "o conteúdo fica fechado");
+    await p.clicar("#cartArrumar .n-arr-linha1");
+    certo(await p.visivel('#cartArrumar [data-act="cx-escolher"]'), "tocar abre o conteúdo de hoje");
+    igual(await p.avaliar(() => document.querySelector("#cartArrumar .n-arr-linha1").getAttribute("aria-expanded")), "true", "e diz que abriu");
+    await p.clicar('#cartArrumar [data-act="cx-escolher"]');
+    igual((await guardado(p)).compras[0].caixinha, "lazer", "a ação funciona como antes");
+    certo(!(await p.visivel("#cartArrumar")), "sem pendência, some");
+  },
+  "2.4: prints do Cartão em camadas": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, Object.assign(CARTAO24({ pessoas: [{ nome: "Ana Beatriz de Souza Lima", cor: "#C9A6F5" }], compras: [
+      COMPRA22({ desc: "Presente com nome bem comprido para testar a quebra", parcelas: 10, partes: undefined }),
+      COMPRA22({ id: "c2", desc: "Fone", valorParcela: 40, parcelas: 6, partes: undefined }),
+      COMPRA22({ id: "c3", desc: "Jogo antigo", parcelas: 2, inicio: "2026-10", partes: undefined }),
+      COMPRA22({ id: "a1", desc: "Streaming", valorParcela: 44.9, parcelas: 0, inicio: "2027-01", partes: undefined }),
+      COMPRA22({ id: "a2", desc: "Música dividida", valorParcela: 20, parcelas: 0, inicio: "2027-02", partes: [{ p: "", v: 10 }, { p: "Ana Beatriz de Souza Lima", v: 10 }] }),
+      COMPRA22({ id: "c9", cartao: "k2", desc: "Livro", valorParcela: 30, parcelas: 1, partes: undefined })] }), DOIS_CARTOES));
+    for (const tema of ["escuro", "claro"]) {
+      if (tema === "claro") { await p.aba("ajustes/aparencia"); await p.clicar('#temaBox [data-tm="usar"][data-id="dia"]'); }
+      for (const [w, h] of [[320, 700], [412, 900], [1280, 800]]) {
+        await p.tamanho(w, h); await p.aba("inicio"); await p.aba("cartao"); await p.espera(300);
+        const r = await p.avaliar(() => ({ sobra: document.documentElement.scrollWidth - innerWidth,
+          corta: [...document.querySelectorAll("#v-cartao *")].filter((e) => e.checkVisibility() && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow === "visible").map((e) => [e.className || e.tagName, e.scrollWidth, e.clientWidth].join(":")),
+          baixos: [...document.querySelectorAll('#cartEsc button, #cartFaturas [data-act="ver-compra"], #cartMais > details > summary')].filter((b) => b.getBoundingClientRect().height < 44).map((b) => b.textContent.trim().slice(0, 20)) }));
+        certo(r.sobra <= 0 && r.corta.length === 0, `o Cartão passa da largura em ${w}px (${tema}): ` + JSON.stringify(r));
+        igual(r.baixos.join(","), "", `alvos de toque com menos de 44 px em ${w}px`);
+        await p.print(`24-cartao-${tema}-${w}`, true);
+        if (w !== 1280) continue;
+        await p.avaliar(() => { ["dParcelas", "dAssin", "dTerceiros", "dProx"].forEach((id) => { document.getElementById(id).open = true; }); }); await p.espera(300);
+        await p.print(`24-cartao-mais-${tema}-${w}`, true);
+        await p.avaliar(() => { ["dParcelas", "dAssin", "dTerceiros", "dProx"].forEach((id) => { document.getElementById(id).open = false; }); });
+      }
+      await p.tamanho(320, 700); await p.espera(200);
+      await p.clicar('#cartFaturas [data-act="ver-compra"][data-id="a2"]'); await p.espera(300);
+      const f = await p.avaliar(() => { const c = document.querySelector("#folhaCompra .folha-caixa"); return { sobra: c.scrollWidth - c.clientWidth, corta: [...c.querySelectorAll("*")].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow === "visible").map((e) => e.className || e.tagName) }; });
+      certo(f.sobra <= 0 && f.corta.length === 0, `a folha da compra passa da largura (${tema}): ` + JSON.stringify(f));
+      await p.print(`24-cartao-folha-${tema}-320`);
+      await p.clicar('#folhaCompra [data-act="compra-fechar"]');
+    }
   },
 });
 const srv = await servir();

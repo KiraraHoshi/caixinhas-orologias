@@ -819,6 +819,33 @@ details.n-quit{box-shadow:none}
 .n-quit .item{opacity:.85}
 .n-kt-aviso{color:var(--over)}
 .n-pterc{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;margin:0}
+/* 2.4: Cartão em camadas: a escolha do cartão, as linhas de compra que abrem a folha da compra e "Mais do cartão" recolhido no fim */
+.n-cartsel{display:flex;flex-wrap:wrap;gap:8px}
+.n-cartsel button{min-height:44px;max-width:100%;padding:8px 16px;border-radius:999px;border:1px solid var(--glass-line);background:var(--glass);color:var(--fg);font:inherit;font-weight:600;font-size:.88rem;overflow-wrap:anywhere}
+.n-cartsel button[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--surface))}
+.n-fatura .n-lanc,.n-compras .n-lanc{min-height:44px;margin:0;width:100%;padding:11px 4px;border-radius:10px}
+.n-mais-tit{margin:6px 2px -6px;font-family:var(--display);font-size:.72rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+.n-mais-txt{display:flex;flex-direction:column;gap:1px;min-width:0}
+.n-mais-txt small{font-size:.78rem;font-weight:500;color:var(--muted);overflow-wrap:anywhere}
+.n-mais-txt small:empty{display:none}
+.n-nova{display:flex;flex-direction:column;gap:8px}
+.n-nova .hint{font-size:.76rem;text-align:center}
+.n-cmp-valor{margin:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.n-cmp-valor .num{font-family:var(--display);font-weight:700;font-size:1.7rem;line-height:1.1;font-variant-numeric:tabular-nums lining-nums;overflow-wrap:anywhere}
+.n-cmp-valor .num+span{color:var(--muted);font-size:.86rem}
+.n-cmp{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;font-size:.88rem}
+.n-cmp dt{color:var(--muted)}
+.n-cmp dd{margin:0;min-width:0;text-align:right;font-weight:600;overflow-wrap:anywhere}
+.n-cmp-acoes{display:flex;flex-wrap:wrap;gap:8px}
+.n-cmp-acoes .ghost{flex:1 1 120px;min-height:44px}
+/* o Arrumar em uma linha que abre o conteúdo (Cartão; o Início segue o mesmo molde) */
+.n-arr-linha1{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0;background:none;border:0;color:var(--fg);font:inherit;font-weight:600;text-align:left}
+.n-arr-linha1>span:first-child{flex:1;min-width:0}
+.n-arr-linha1 .go{flex:none;width:7px;height:7px;margin:0 6px 0 4px;border:solid var(--gold);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);transition:transform .18s} /* a mesma seta das seções recolhidas */
+.n-arr-linha1[aria-expanded="true"] .go{transform:translateY(2px) rotate(-135deg)}
+.n-arr-corpo{display:flex;flex-direction:column;gap:12px;min-width:0}
+.n-arr-corpo[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.n-arr-linha1 .go{transition:none}}
 /* Metas: um cartão por meta, com a barra em degradê e os números em ladrilhos */
 #metasLista{gap:12px}
 .meta-card{padding:16px;border:1px solid var(--glass-line);border-radius:20px;background:var(--glass);gap:12px}
@@ -1119,7 +1146,7 @@ details.n-quit{box-shadow:none}
           <li>Toque no <b>+</b> (ou em <b>Lançar compra no cartão</b>, na aba Cartão), escolha <b>Crédito</b> em “Forma”, o cartão, a <b>caixinha</b> e informe o valor e as parcelas. Para algo que cobra todo mês, marque “Assinatura”.</li>
           <li>O app calcula em qual fatura cada parcela cai (você pode ajustar a “Fatura”) e avisa se cabe. A <b>sua parte de cada parcela pesa na caixinha no mês em que a fatura vence</b>: um presente em 10× de R$ 100 pesa R$ 100 em Lazer, todo mês, até a última fatura. Assim o “Saldo do mês” do Início já desconta a fatura do salário daquele mês.</li>
           <li>Se a compra é de outra pessoa, escolha quem em “De quem é” (ou “Dividida” para repartir). Em “Quem te deve nesta fatura” você marca o que já recebeu.</li>
-          <li>A parte de outras pessoas não pesa nas suas caixinhas. Em <b>Pessoas e quem te deve</b> você cadastra as pessoas, muda nome e cor, anota dívidas fora do cartão e vê quanto cada uma te deve.</li>
+          <li>A parte de outras pessoas não pesa nas suas caixinhas. Em <b>Mais do cartão › Pessoas</b> você cadastra as pessoas, muda nome e cor, anota dívidas fora do cartão e vê quanto cada uma te deve.</li>
           <li>Para editar uma compra, toque nela: abre a mesma folha de lançar, já preenchida. Quem já usava o app e tem compras sem caixinha vê “Arrumar para a 2.2” no Início e no Cartão: nada muda sozinho, só quando você toca.</li>
         </ol>
       </div>
@@ -1352,27 +1379,36 @@ details.n-quit{box-shadow:none}
     </div>
     <div class="n-2col">
     <div class="n-coluna">
+    <!-- 2.4: a fatura no topo (escolha do cartão, total, um bloco por cartão com as compras); o resto fica recolhido em "Mais do cartão" -->
+    <div class="n-cartsel" id="cartEsc" role="group" aria-label="Cartão da fatura" hidden></div>
     <div id="cartResumo"></div>
     <div class="flat" id="cartFaturas"></div>
     <section class="n-vidro n-arrumar" id="cartArrumar" hidden></section>
-    <section class="n-vidro n-compras" id="cartParcelas"></section>
-    <section class="n-vidro n-compras" id="cartAssin"></section>
-    <div class="panel" id="cartTerceiros"></div>
     </div>
-    <div class="n-coluna">
-    <div class="panel">
-      <div class="vhead qh"><h3>Próximas faturas</h3><button class="qm" type="button" data-act="qm" data-id="proximas" aria-expanded="false" aria-label="Ajuda sobre esta seção">?</button></div>
-      <div id="cartProj"></div>
-    </div>
-
-    <div class="panel" id="cartNova">
-      <div class="vhead"><span class="n-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><h3>Compra no cartão</h3></div>
-      <p class="hint">Compras parceladas e assinaturas no crédito são lançadas pela folha de lançar, em “Forma: Crédito”. Cada parcela pesa na caixinha no mês da fatura.</p>
-      <button class="primary" type="button" data-act="compra-nova">Lançar compra no cartão</button>
-    </div>
+    <div class="n-coluna n-mais" id="cartMais">
+    <h3 class="n-mais-tit">Mais do cartão</h3>
+    <details id="dParcelas">
+      <summary><span class="n-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 13h3M8 16.5h6"/></svg></span><span class="n-mais-txt"><span>Parcelas</span><small id="sumParcelas"></small></span></summary>
+      <div class="inner"><section class="n-compras" id="cartParcelas"></section></div>
+    </details>
+    <details id="dAssin">
+      <summary><span class="n-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5"/></svg></span><span class="n-mais-txt"><span>Assinaturas</span><small id="sumAssin"></small></span></summary>
+      <div class="inner"><section class="n-compras" id="cartAssin"></section></div>
+    </details>
+    <details id="dTerceiros">
+      <summary><span class="n-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 19.5c.8-3.4 3.4-5.5 6.5-5.5s5.7 2.1 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14c1.8.7 3 2.6 3.5 5.5"/></svg></span><span class="n-mais-txt"><span>Quem te deve</span><small id="sumTerceiros"></small></span></summary>
+      <div class="inner"><div id="cartTerceiros"></div></div>
+    </details>
+    <details id="dProx">
+      <summary><span class="n-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg></span><span class="n-mais-txt"><span>Próximas faturas</span><small id="sumProx"></small></span></summary>
+      <div class="inner">
+        <div class="vhead qh"><span class="hint">As próximas seis faturas, com o que já está cadastrado</span><button class="qm" type="button" data-act="qm" data-id="proximas" aria-expanded="false" aria-label="Ajuda sobre esta seção">?</button></div>
+        <div id="cartProj"></div>
+      </div>
+    </details>
 
     <details id="dPessoas">
-      <summary><span class="n-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 19.5c.8-3.4 3.4-5.5 6.5-5.5s5.7 2.1 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14c1.8.7 3 2.6 3.5 5.5"/></svg></span>Pessoas e quem te deve</summary>
+      <summary><span class="n-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 19.5c.8-3.4 3.4-5.5 6.5-5.5s5.7 2.1 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14c1.8.7 3 2.6 3.5 5.5"/></svg></span><span class="n-mais-txt"><span>Pessoas</span><small>nomes, cores e dívidas fora do cartão</small></span></summary>
       <div class="inner">
         <div class="vhead qh"><h4 class="n-sub">Pessoas</h4><button class="qm" type="button" data-act="qm" data-id="pessoas" aria-expanded="false" aria-label="Ajuda sobre esta seção">?</button></div>
         <div class="list" id="pessoasLista"></div>
@@ -1399,7 +1435,7 @@ details.n-quit{box-shadow:none}
     </details>
 
     <details id="dCartoes">
-      <summary><span class="n-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 9.5h19M6 15h4"/></svg></span>Meus cartões</summary>
+      <summary><span class="n-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 9.5h19M6 15h4"/></svg></span><span class="n-mais-txt"><span>Meus cartões</span><small id="sumCartoes"></small></span></summary>
       <div class="inner">
         <div class="list" id="cartList"></div>
         <p class="hint" id="ktAviso">Aqui vai só um apelido e os dias de fechamento e vencimento. O app nunca pede número, validade nem código de segurança do cartão: não digite esses dados em lugar nenhum daqui.</p>
@@ -1412,6 +1448,11 @@ details.n-quit{box-shadow:none}
         <p class="hint">A fatura de um mês é a que vence nesse mês. Compras feitas a partir do dia de fechamento vão para a fatura seguinte.</p>
       </div>
     </details>
+
+    <div class="n-nova" id="cartNova">
+      <button class="primary" type="button" data-act="compra-nova">+ Lançar compra no cartão</button>
+      <p class="hint">Parceladas e assinaturas no crédito entram pela folha de lançar, em “Forma: Crédito”. Cada parcela pesa na caixinha no mês da fatura.</p>
+    </div>
     </div>
     </div>
   </section>
@@ -1784,6 +1825,15 @@ details.n-quit{box-shadow:none}
     <div class="n-proprio" id="cProprio" hidden><p class="hint" id="cProprioTxt"></p><button class="ghost" type="button" data-act="cx-padrao-mes">Voltar ao padrão neste mês</button></div>
     <button class="primary" type="submit">Salvar limite</button>
   </form>
+</div>
+<div class="folha" id="folhaCompra" hidden><!-- 2.4: uma compra do cartão: os dados e os botões que ficavam soltos nas listas (abrirCompra) -->
+  <button class="folha-fundo" type="button" data-act="compra-fechar" aria-label="Fechar" tabindex="-1"></button>
+  <div class="folha-caixa" role="dialog" aria-modal="true" aria-labelledby="cmpHead">
+    <div class="folha-topo"><h3 id="cmpHead">Compra</h3><button class="icon" type="button" data-act="compra-fechar" aria-label="Fechar">×</button></div>
+    <p class="n-cmp-valor"><span class="num" id="cmpValor"></span><span id="cmpTipo"></span></p>
+    <dl class="n-cmp" id="cmpFatos"></dl>
+    <div class="n-cmp-acoes" id="cmpAcoes"></div>
+  </div>
 </div>
 <div class="toast" id="toast" hidden></div>
 <div class="n-dica" id="grafDica" aria-hidden="true" hidden></div><!-- etiqueta única dos gráficos (o leitor de tela ouve o texto do próprio ponto) -->
@@ -2347,7 +2397,7 @@ function confirmarImport(o){
   const ng = Object.values(o.meses && typeof o.meses === 'object' ? o.meses : {}).reduce((a,m)=>a+n(m && m.gastos),0);
   $('impConfirm').innerHTML = `<div class="banner"><span>Backup com ${ng} gastos, ${n(o.compras)} compras e ${n(o.metas)} metas. Importar substitui tudo o que está aqui.</span><span class="btns"><button class="primary" type="button" data-act="imp-ok">Substituir</button><button class="ghost" type="button" data-act="imp-no">Cancelar</button></span></div>`;
 }
-const UI = { mes: thisMonth(), cart: thisMonth(), armed: null, armedT: null, editMeta: null, editC: null, editP: null, pCor: null, pRasc: null, ren: null, calc: 'liq', cxDraft: null, imp: null, editG: null, onb: 0, onbVals: null, onbReplay: false, onbCx: null, onbRenda: '', cxMoves: {}, cxSoma: [], cxPend: null, arrH: {}, arrVer: false, limLigar: false };
+const UI = { mes: thisMonth(), cart: thisMonth(), armed: null, armedT: null, editMeta: null, editC: null, editP: null, pCor: null, pRasc: null, ren: null, calc: 'liq', cxDraft: null, imp: null, editG: null, onb: 0, onbVals: null, onbReplay: false, onbCx: null, onbRenda: '', cxMoves: {}, cxSoma: [], cxPend: null, arrH: {}, arrVer: false, limLigar: false, cartSel: '', cartArr: false };
 
 /* ---------- Armazenamento: tudo fica neste aparelho ---------- */
 function setSync(state, txt){ $('sync').dataset.s = state; $('syncTxt').textContent = txt; $('sync').title = txt; }
@@ -3304,43 +3354,58 @@ function faturaDefault(dataIso, cartao){
 /* cor e texto de quem paga: sua (destaque), de uma pessoa (a cor dela) ou dividida (as partes) */
 const corCompra = c => c.partes && c.partes.length ? COR_PESSOA : c.dono ? corPessoa(c.dono) : 'var(--accent)';
 const quemTxt = c => c.partes && c.partes.length ? ' · dividida: ' + c.partes.map(x => (x.p ? esc(x.p) : 'você') + ' ' + fmt(x.v)).join(', ') : c.dono ? ' · de ' + esc(c.dono) : '';
+/* 2.4: a linha de uma compra (fatura, Parcelas, Assinaturas): um botão que abre a folha da compra (abrirCompra) */
+const linhaCompra = (c, valor, sub) => `<button class="item n-lanc" type="button" data-act="ver-compra" data-id="${esc(c.id)}">
+    <span class="dot" style="background:${esc(corCompra(c))}"></span>
+    <span class="desc">${esc(c.desc)}${c.ex ? '<span class="ex">exemplo</span>' : ''}</span>
+    <span class="val num">${fmt(valor)}</span>
+    <span class="sub">${sub}${quemTxt(c)}</span>
+    <i class="n-seta" aria-hidden="true"></i>
+  </button>`;
+/* 2.4: a soma de uma parte dos itens da fatura (um cartão), na mesma conta de fatura(): só para mostrar o topo do cartão escolhido */
+function somaItens(its){
+  let eu = 0, terc = 0, total = 0;
+  its.forEach(i => { const outros = partesDe(i.c).reduce((a, x) => a + (x.p ? x.v : 0), 0); terc += outros; eu += Math.max(0, i.valor - outros); total += i.valor; });
+  return { eu: r2(eu), terc: r2(terc), total: r2(total) };
+}
 function renderCartao(){
   const k = UI.cart, F = fatura(k);
   $('cartLabel').textContent = monthLabel(k);
+  // 2.4: a escolha do cartão é só da tela; com menos de 2 cartões, ou se o escolhido foi apagado, volta a "Todos"
+  if (S.cartoes.length < 2 || !S.cartoes.some(c => c.id === UI.cartSel)) UI.cartSel = '';
+  const sel = UI.cartSel ? S.cartoes.find(c => c.id === UI.cartSel) : null, T = sel ? somaItens(F.itens.filter(i => i.c.cartao === sel.id)) : F;
+  $('cartEsc').hidden = S.cartoes.length < 2;
+  $('cartEsc').innerHTML = S.cartoes.length < 2 ? '' : [{ id: '', nome: 'Todos' }, ...S.cartoes].map(c => `<button type="button" data-act="cart-sel" data-id="${esc(c.id)}" aria-pressed="${c.id === UI.cartSel}">${esc(c.nome)}</button>`).join('');
   // resumo: o total e a fita dividida entre a sua parte (destaque) e a de outras pessoas (dourado)
   $('cartResumo').innerHTML = `<div class="n-vidro n-resumo">
-      <div class="n-resumo-topo"><span class="n-rot">Total da fatura</span></div>
-      <span class="big num" data-conta="${F.total}">${fmt(F.total)}</span>
-      <div class="n-chips"><span class="n-chip">sua parte&nbsp;<b class="num">${fmt(F.eu)}</b></span>${F.terc ? `<span class="n-chip n-chip-ouro">de terceiros&nbsp;<b class="num">${fmt(F.terc)}</b></span>` : ''}</div>
-      ${F.total > 0 ? fita([{ w: F.eu / F.total, cor: 'var(--accent)' }, { w: F.terc / F.total, cor: 'var(--gold)' }], null) : ''}
+      <div class="n-resumo-topo"><span class="n-rot">Total da fatura${sel ? ' · ' + esc(sel.nome) : ''}</span></div>
+      <span class="big num" data-conta="${T.total}">${fmt(T.total)}</span>
+      <div class="n-chips"><span class="n-chip">sua parte&nbsp;<b class="num">${fmt(T.eu)}</b></span>${T.terc ? `<span class="n-chip n-chip-ouro">de terceiros&nbsp;<b class="num">${fmt(T.terc)}</b></span>` : ''}</div>
+      ${T.total > 0 ? fita([{ w: T.eu / T.total, cor: 'var(--accent)' }, { w: T.terc / T.total, cor: 'var(--gold)' }], null) : ''}
     </div>`;
   if (!S.cartoes.length) {
     $('cartFaturas').innerHTML = `<p class="empty n-vidro">Cadastre um cartão em “Meus cartões” para lançar compras parceladas e assinaturas.</p>`;
   } else {
     const contas = contasDoMes(k);
-    $('cartFaturas').innerHTML = S.cartoes.map(ct => {
+    $('cartFaturas').innerHTML = (sel ? [sel] : S.cartoes).map(ct => {
       const its = F.itens.filter(i => i.c.cartao === ct.id);
       const tot = its.reduce((a,i)=>a+i.valor,0);
       const conta = contas.find(x => x.id === 'c:' + ct.id); // fatura de R$ 0 não é conta: sem botão
       const pagar = !conta ? '' : conta.estado === 'paga'
         ? `<button class="n-pagar ok" type="button" data-act="cart-pagar" data-id="${esc(conta.id)}" aria-label="Pagamento da fatura ${esc(ct.nome)}: paga em ${esc(ddmm(conta.pagoEm))}, ${fmt(conta.valorPago)}. Toque para mudar">✓ paga em ${esc(ddmm(conta.pagoEm))}${Math.abs(conta.valorPago - conta.valor) >= 0.005 ? ' · ' + fmt(conta.valorPago) : ''}</button>`
         : `<button class="n-pagar" type="button" data-act="cart-pagar" data-id="${esc(conta.id)}">Registrar pagamento</button>${conta.estado === 'considerada' ? `<span class="n-pagar-nota">considerada paga em ${esc(ddmm(conta.pagoEm))}</span>` : conta.estado === 'atrasada' ? `<span class="n-pagar-nota over">atrasada desde ${esc(ddmm(conta.vence))}</span>` : `<span class="n-pagar-nota">vence em ${esc(ddmm(conta.vence))}</span>`}`;
-      return `<section class="n-vidro n-fatura"><div class="n-sec"><h3><span class="n-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 9.5h19M6 15h4"/></svg></span><span>${esc(ct.nome)}</span></h3><span class="n-chip num">${fmt(tot)}</span></div>
-        <div class="list">${its.length ? its.map(i => `<div class="item">
-          <span class="dot" style="background:${esc(corCompra(i.c))}"></span>
-          <span class="desc">${esc(i.c.desc)}${i.c.ex ? '<span class="ex">exemplo</span>' : ''}</span>
-          <span class="val num">${fmt(i.valor)}</span>
-          <span class="sub">${i.N ? `parcela ${Number(i.n)}/${Number(i.N)}` : 'assinatura'}${quemTxt(i.c)}</span>
-        </div>`).join('') : `<p class="empty">Nada nesta fatura.</p>`}</div>${pagar ? `<div class="n-pagar-linha">${pagar}</div>` : ''}</section>`;
+      return `<section class="n-vidro n-fatura" data-cartao="${esc(ct.id)}"><div class="n-sec"><h3><span class="n-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 9.5h19M6 15h4"/></svg></span><span>${esc(ct.nome)}</span></h3><span class="n-chip num">${fmt(tot)}</span></div>
+        <div class="list">${its.length ? its.map(i => linhaCompra(i.c, i.valor, i.N ? `parcela ${Number(i.n)}/${Number(i.N)}` : 'assinatura')).join('') : `<p class="empty">Nada nesta fatura.</p>`}</div>${pagar ? `<div class="n-pagar-linha">${pagar}</div>` : ''}</section>`;
     }).join('');
   }
-  // terceiros
+  // terceiros (de todos os cartões: o recebido é por pessoa e mês, não por cartão)
   const porPessoa = Object.create(null);
   F.itens.forEach(i => partesDe(i.c).forEach(x => { if (x.p) porPessoa[x.p] = r2((porPessoa[x.p] || 0) + x.v); }));
   const pessoas = Object.keys(porPessoa).sort((a, b) => a.localeCompare(b, 'pt-BR'));
   const rec = {}; pessoas.forEach(p => { rec[p] = recebeu(k, p); });
   const falta = pessoas.filter(p => !rec[p]).reduce((a,p)=>a+porPessoa[p],0);
-  $('cartTerceiros').innerHTML = `<div class="vhead"><h3>Quem te deve nesta fatura</h3>${qm('terceiros')}${pessoas.length ? `<span class="hint">falta receber <b class="num" style="color:var(--fg)">${fmt(falta)}</b></span>` : ''}</div>` +
+  $('sumTerceiros').textContent = pessoas.length ? 'falta receber ' + fmt(r2(falta)) : 'ninguém nesta fatura';
+  $('cartTerceiros').innerHTML = `<div class="vhead qh"><span class="hint">Compras de outras pessoas na fatura de ${esc(soMes(k))}</span>${qm('terceiros')}</div>` +
     (pessoas.length ? `<div class="list">${pessoas.map(p => `<div class="item">
         <span class="dot" style="background:${esc(corPessoa(p))}"></span>
         <span class="desc">${esc(p)}</span>
@@ -3356,6 +3421,8 @@ function renderCartao(){
     dica: i => `Fatura de ${monthLabel(meses[i]).toLowerCase()}\n${fmt(vals[i].total)}${vals[i].terc ? ' · sua parte ' + fmt(vals[i].eu) : ''}`,
     resumo: 'Faturas dos próximos meses: ' + meses.map((m, i) => `${monthLabel(m).toLowerCase()} ${fmt(vals[i].total)}`).join('; ') + '.',
     vazio: 'Nenhuma parcela ou assinatura nas próximas faturas.' });
+  $('sumProx').textContent = soMes(meses[1]) + ': ' + fmt(vals[1].total);
+  $('sumCartoes').textContent = S.cartoes.length ? S.cartoes.length + (S.cartoes.length === 1 ? ' cartão' : ' cartões') : 'nenhum ainda';
   // selects e listas
   renderOpcoesCred();
   renderPessoas();
@@ -3368,6 +3435,7 @@ function renderCartao(){
   if (!S.cartoes.length) $('dCartoes').open = true;
   renderArrumar();
   renderComprasCartao();
+  if (compraAberta()) { if (S.compras.some(c => c.id === Cmp.id)) pintarCompra(); else fecharCompra(); } // a folha aberta acompanha (Apagar armado, Encerrar)
   previewGasto();
 }
 /* 2.2: parcelas e assinaturas em listas próprias (saíram de "Todas as compras e assinaturas"). A compra e a assinatura são as mesmas de sempre (S.compras):
@@ -3375,16 +3443,9 @@ function renderCartao(){
 function renderComprasCartao(){
   const cur = thisMonth(), suaParte = c => Math.max(0, r2(c.valorParcela - partesDe(c).reduce((a, x) => a + (x.p ? x.v : 0), 0)));
   const abertoQuit = !!$('cartParcelas').querySelector('details[open]'), abertoEnc = !!$('cartAssin').querySelector('details[open]');
-  const bts = c => `<button class="link" type="button" data-act="compra-edit" data-id="${esc(c.id)}">Editar</button>` + (!c.parcelas ? `<button class="link" type="button" data-act="ass-end" data-id="${esc(c.id)}">${c.fim ? 'Reativar' : 'Encerrar'}</button>` : '')
-    + `<button class="link ${UI.armed === 'c:' + c.id ? 'armed' : ''}" type="button" data-act="del-compra" data-id="${esc(c.id)}">${UI.armed === 'c:' + c.id ? 'Toque de novo' : 'Apagar'}</button>`;
+  // 2.4: Editar, Encerrar e Apagar saíram das linhas: a linha abre a folha da compra, que tem os botões
   const caixa = c => { const x = S.caixinhas.find(y => y.id === c.caixinha); return x ? esc(x.nome) : '<span class="n-sem">sem caixinha</span>'; };
-  const linha = (c, sub) => `<div class="item">
-      <span class="dot" style="background:${esc(corCompra(c))}"></span>
-      <span class="desc">${esc(c.desc)}${c.ex ? '<span class="ex">exemplo</span>' : ''}</span>
-      <span class="val num">${fmt(c.valorParcela)}</span>
-      <span class="sub">${sub}${quemTxt(c)}</span>
-      <span class="act">${bts(c)}</span>
-    </div>`;
+  const linha = (c, sub) => linhaCompra(c, c.valorParcela, sub);
   const rotuloFim = m => `${esc(monthLabel(m, true))}/${m.slice(2, 4)}`;
   const lista = (cs, f, vazio) => cs.length ? `<div class="list">${cs.map(f).join('')}</div>` : `<p class="empty">${vazio}</p>`;
   const quit = cs => cs.length ? `<details class="plain n-quit"${abertoQuit ? ' open' : ''}><summary>ver quitadas (${cs.length})</summary><div class="inner"><div class="list">${cs.map(c => linha(c, `${Number(c.parcelas)}/${Number(c.parcelas)} · acabou em ${rotuloFim(fimDaCompra(c))} · ${caixa(c)}`)).join('')}</div></div></details>` : '';
@@ -3392,14 +3453,14 @@ function renderComprasCartao(){
   const par = S.compras.filter(c => c.parcelas > 0), ativas = par.filter(c => fimDaCompra(c) >= cur).sort((a, b) => fimDaCompra(a).localeCompare(fimDaCompra(b)) || (a.desc || '').localeCompare(b.desc || '', 'pt-BR'));
   const quitadas = par.filter(c => fimDaCompra(c) < cur).sort((a, b) => fimDaCompra(b).localeCompare(fimDaCompra(a)));
   const suas = ativas.filter(c => suaParte(c) > 0), ultima = suas.length ? suas.map(fimDaCompra).sort().pop() : null;
-  $('cartParcelas').innerHTML = `<div class="n-sec"><h3>Parcelas</h3>${ultima ? `<span class="n-chip">acabam em ${esc(monthLabel(ultima, true))}/${ultima.slice(0, 4)}</span>` : ''}</div>`
-    + lista(ativas, c => { const n = Math.min(c.parcelas, monthDiff(c.inicio, cur) + 1); return linha(c, `${n < 1 ? 'começa em ' + rotuloFim(c.inicio) : n + '/' + Number(c.parcelas)} · acaba em ${rotuloFim(fimDaCompra(c))} · ${caixa(c)}`); }, 'Nenhuma parcela em andamento. Para lançar, use o botão “Lançar compra no cartão”.') + quit(quitadas);
+  $('sumParcelas').textContent = ativas.length ? `${ativas.length} em andamento${ultima ? ' · acabam em ' + monthLabel(ultima, true) + '/' + ultima.slice(2, 4) : ''}` : 'nenhuma em andamento';
+  $('cartParcelas').innerHTML = lista(ativas, c => { const n = Math.min(c.parcelas, monthDiff(c.inicio, cur) + 1); return linha(c, `${n < 1 ? 'começa em ' + rotuloFim(c.inicio) : n + '/' + Number(c.parcelas)} · acaba em ${rotuloFim(fimDaCompra(c))} · ${caixa(c)}`); }, 'Nenhuma parcela em andamento. Para lançar, use o botão “Lançar compra no cartão”.') + quit(quitadas);
   // assinaturas
   const ass = S.compras.filter(c => !(c.parcelas > 0)), vivas = ass.filter(c => !c.fim || c.fim >= cur).sort((a, b) => (a.desc || '').localeCompare(b.desc || '', 'pt-BR'));
   const enc = ass.filter(c => c.fim && c.fim < cur).sort((a, b) => b.fim.localeCompare(a.fim));
   const total = r2(vivas.filter(c => c.inicio <= cur).reduce((a, c) => a + suaParte(c), 0));
-  $('cartAssin').innerHTML = `<div class="n-sec"><h3>Assinaturas</h3>${vivas.length ? `<span class="n-chip">${fmt(total)} por mês</span>` : ''}</div>`
-    + lista(vivas, c => linha(c, `por mês · ${caixa(c)} · desde ${esc(monthLabel(c.inicio, true))}/${c.inicio.slice(2, 4)}${c.fim ? ' · até ' + rotuloFim(c.fim) : ''}`), 'Nenhuma assinatura no cartão.')
+  $('sumAssin').textContent = vivas.length ? `${vivas.length} · ${fmt(total)} por mês` : 'nenhuma ativa';
+  $('cartAssin').innerHTML = lista(vivas, c => linha(c, `por mês · ${caixa(c)} · desde ${esc(monthLabel(c.inicio, true))}/${c.inicio.slice(2, 4)}${c.fim ? ' · até ' + rotuloFim(c.fim) : ''}`), 'Nenhuma assinatura no cartão.')
     + (enc.length ? `<details class="plain n-quit"${abertoEnc ? ' open' : ''}><summary>ver encerradas (${enc.length})</summary><div class="inner"><div class="list">${enc.map(c => linha(c, `encerrada em ${rotuloFim(c.fim)} · ${caixa(c)}`)).join('')}</div></div></details>` : '');
 }
 /* o cartão e "De quem é" da folha, refeitos a cada redesenho do Cartão (cartão ou pessoa nova, pessoa renomeada) */
@@ -4334,6 +4395,14 @@ document.addEventListener('click', e => {
     case 'cart-prev': UI.cart = addMonths(UI.cart, -1); renderCartao(); break;
     case 'cart-next': UI.cart = addMonths(UI.cart, 1); renderCartao(); break;
     case 'cart-hoje': UI.cart = thisMonth(); renderCartao(); break;
+    case 'cart-sel': { // 2.4: só a tela muda (não é gravado); o foco fica no botão escolhido, que foi refeito
+      UI.cartSel = id || ''; renderCartao();
+      const nb = [...$('cartEsc').querySelectorAll('[data-act="cart-sel"]')].find(x => x.dataset.id === UI.cartSel); if (nb) nb.focus({ preventScroll: true });
+      break;
+    }
+    case 'cart-arrumar': UI.cartArr = !UI.cartArr; mostrarArrCartao(); break;
+    case 'ver-compra': abrirCompra(id, b); break;
+    case 'compra-fechar': fecharCompra(); break;
     case 'cx-help': { const h = $('help-' + b.dataset.id); if (h) { h.hidden = !h.hidden; b.setAttribute('aria-expanded', String(!h.hidden)); } break; }
     case 'del-gasto': {
       if (UI.armed !== 'g:' + id) { arm('g:' + id); renderApagar(); break; } // só o botão muda: a folha de edição fica como está
@@ -4370,11 +4439,15 @@ document.addEventListener('click', e => {
       if (UI.armed !== 'k:' + id) { arm('k:' + id); renderCartao(); break; }
       disarm(); guardandoConsideradas(() => { S.cartoes = S.cartoes.filter(c => c.id !== id); S.compras = S.compras.filter(c => c.cartao !== id); }); persist({ estado: true }); renderCartao(); toast('Cartão e compras dele apagados'); break;
     }
-    case 'compra-edit': case 'ed-parcela': abrirFolha({ compraId: id }); break;
+    case 'compra-edit': case 'ed-parcela':
+      // 2.4: da folha da compra para a de lançar: a de lançar herda o passo do histórico (o voltar fecha a edição e fica no Cartão)
+      if (compraAberta()) { const h = Cmp.hist; Cmp.hist = false; fecharCompra(true); abrirFolha({ compraId: id, herda: h }); }
+      else abrirFolha({ compraId: id });
+      break;
     case 'cart-pagar': abrirPagamento(UI.cart, id, b); break;
     case 'pag-pessoas': { // atalho da folha de pagamento: quem ainda deve da fatura
       const k = Pag.k; fecharPagamento();
-      setTimeout(() => { if (abaAtual() !== 'cartao') go('cartao'); UI.cart = k; renderCartao(); const el = $('cartTerceiros'); el.tabIndex = -1; el.scrollIntoView({ block: 'start', behavior: movLigado() ? 'smooth' : 'instant' }); el.focus({ preventScroll: true }); }, 150);
+      setTimeout(() => { if (abaAtual() !== 'cartao') go('cartao'); UI.cart = k; renderCartao(); $('dTerceiros').open = true; const el = $('cartTerceiros'); el.tabIndex = -1; el.scrollIntoView({ block: 'start', behavior: movLigado() ? 'smooth' : 'instant' }); el.focus({ preventScroll: true }); }, 150);
       break;
     }
     case 'compra-nova':
@@ -4570,7 +4643,11 @@ function pagAberta(){ return !$('folhaPag').hidden; }
 /* 2.2: folha da caixinha num mês (Início e Mês). Mesmo molde: fundo e × fecham, Esc e o voltar do Android fecham pelo passo do histórico, o foco volta a quem abriu. */
 const Cxf = { k: null, id: null, hist: false, antes: null, onde: '', mesVal: '' };
 function cxAberta(){ return !$('folhaCx').hidden; }
-function algumaFolha(){ return folhaAberta() || pagAberta() || cxAberta(); }
+/* 2.4: folha de uma compra do cartão (linhas da fatura, de Parcelas e de Assinaturas). Mesmo molde: fundo e × fecham, Esc e o voltar
+   do Android fecham pelo passo do histórico, o foco volta à linha que abriu (ou à mesma compra na mesma lista, se ela foi refeita). */
+const Cmp = { id: null, hist: false, antes: null, onde: '' };
+function compraAberta(){ return !$('folhaCompra').hidden; }
+function algumaFolha(){ return folhaAberta() || pagAberta() || cxAberta() || compraAberta(); }
 const soMes = k => monthLabel(k).split(' de ')[0].toLowerCase();
 const ddmm = iso => String(iso).slice(8, 10) + '/' + String(iso).slice(5, 7);
 function faltaPagamento(){
@@ -4673,6 +4750,55 @@ function fecharCaixinha(peloVoltar){
   if (!el && Cxf.id) el = [...document.querySelectorAll(Cxf.onde === 'inicio' ? '#inCx .n-bloco[data-cx]' : '#mesBoxes [data-act="cx-abrir"]')].find(x => (x.dataset.cx || x.dataset.id) === Cxf.id) || null;
   try { if (el) el.focus({ preventScroll: true }); } catch (err) {}
 }
+/* 2.4: os dados da compra e os botões de antes (Editar, Encerrar/Reativar, Apagar com o segundo toque), que chamam as mesmas ações.
+   Refeita a cada renderCartao com a folha aberta: o foco continua no mesmo botão. */
+function pintarCompra(){
+  const c = S.compras.find(x => x.id === Cmp.id); if (!c) return;
+  const ct = S.cartoes.find(x => x.id === c.cartao), cxN = S.caixinhas.find(x => x.id === c.caixinha), parc = c.parcelas > 0;
+  const mes = m => /^\d{4}-\d{2}$/.test(String(m)) ? monthLabel(m, true) + '/' + m.slice(2, 4) : '—';
+  const p = parc ? parcelaNoMes(c, UI.cart) : null;
+  $('cmpHead').textContent = c.desc;
+  $('cmpValor').textContent = fmt(c.valorParcela);
+  $('cmpTipo').textContent = parc ? (p ? `parcela ${Number(p.n)} de ${Number(p.N)} na fatura de ${soMes(UI.cart)}` : `por parcela, em ${Number(c.parcelas)}x`) : 'por mês · assinatura';
+  const quem = c.partes && c.partes.length ? 'dividida: ' + c.partes.map(x => (x.p ? esc(x.p) : 'você') + ' ' + fmt(x.v)).join(', ') : c.dono ? esc(c.dono) : 'sua';
+  const fatos = [
+    ['Caixinha', cxN ? esc(cxN.nome) : '<span class="n-sem">sem caixinha</span>'],
+    ['Cartão', ct ? esc(ct.nome) : '—'],
+    ['De quem é', quem],
+    parc ? ['Parcelas', `${Number(c.parcelas)} de ${fmt(c.valorParcela)} · total ${fmt(r2(c.parcelas * c.valorParcela))}`] : null,
+    [parc ? 'Primeira fatura' : 'Desde', esc(mes(c.inicio))],
+    [parc ? 'Última fatura' : 'Até', parc ? esc(mes(fimDaCompra(c))) : c.fim ? esc(mes(c.fim)) : 'sem fim']
+  ].filter(Boolean);
+  $('cmpFatos').innerHTML = fatos.map(([t, v]) => `<dt>${t}</dt><dd>${v}</dd>`).join('');
+  const foco = document.activeElement && $('cmpAcoes').contains(document.activeElement) ? document.activeElement.dataset.act : '';
+  const armado = UI.armed === 'c:' + c.id;
+  $('cmpAcoes').innerHTML = `<button class="ghost" type="button" data-act="compra-edit" data-id="${esc(c.id)}">Editar</button>`
+    + (!c.parcelas ? `<button class="ghost" type="button" data-act="ass-end" data-id="${esc(c.id)}">${c.fim ? 'Reativar assinatura' : 'Encerrar assinatura'}</button>` : '')
+    + `<button class="ghost danger${armado ? ' armed' : ''}" type="button" data-act="del-compra" data-id="${esc(c.id)}">${armado ? 'Toque de novo para apagar' : 'Apagar compra'}</button>`;
+  if (foco) { const b = $('cmpAcoes').querySelector(`[data-act="${foco}"]`); if (b) b.focus({ preventScroll: true }); }
+}
+function abrirCompra(id, de){
+  if (!S.compras.some(c => c.id === id) || folhaAberta() || pagAberta() || cxAberta()) return;
+  Cmp.id = id; pintarCompra();
+  if (compraAberta()) return;
+  Cmp.antes = de || document.activeElement;
+  const lista = Cmp.antes && Cmp.antes.closest ? Cmp.antes.closest('#cartFaturas, #cartParcelas, #cartAssin') : null; Cmp.onde = lista ? lista.id : '';
+  $('folhaCompra').hidden = false; document.documentElement.setAttribute('data-folha', '');
+  try { history.pushState({ folha: 1 }, ''); Cmp.hist = true; } catch (err) { Cmp.hist = false; }
+  setTimeout(() => { if (compraAberta()) $('folhaCompra').querySelector('.folha-topo .icon').focus(); }, 60);
+}
+/* peloVoltar: o botão voltar do aparelho já desfez o passo do histórico (ou a folha de lançar herdou o passo) */
+function fecharCompra(peloVoltar){
+  if (!compraAberta()) return;
+  $('folhaCompra').hidden = true; document.documentElement.removeAttribute('data-folha');
+  $('cmpAcoes').innerHTML = ''; // fechada, os botões não ficam no documento
+  if (UI.armed === 'c:' + Cmp.id) disarm();
+  if (Cmp.hist && !peloVoltar) { Folha.pular = true; try { history.back(); } catch (err) { Folha.pular = false; } }
+  Cmp.hist = false;
+  let el = Cmp.antes && document.contains(Cmp.antes) ? Cmp.antes : null;
+  if (!el && Cmp.id) el = [...document.querySelectorAll((Cmp.onde ? '#' + Cmp.onde : '#v-cartao') + ' [data-act="ver-compra"]')].find(x => x.dataset.id === Cmp.id) || null;
+  try { if (el) el.focus({ preventScroll: true }); } catch (err) {}
+}
 /* 2.3: no modo, a dica diz quanto a fatia digitada dá em reais (mais as contas fixas da caixinha) */
 function dicaCx(){
   const d = $('cLimDica');
@@ -4742,7 +4868,8 @@ function abrirFolha(opt){
   if (folhaAberta()) return;
   Folha.antes = document.activeElement;
   $('folhaGasto').hidden = false; document.documentElement.setAttribute('data-folha', '');
-  try { history.pushState({ folha: 1 }, ''); Folha.hist = true; } catch (e) { Folha.hist = false; }
+  if (opt.herda) Folha.hist = true; // veio da folha da compra: usa o passo do histórico que ela tinha
+  else try { history.pushState({ folha: 1 }, ''); Folha.hist = true; } catch (e) { Folha.hist = false; }
   setTimeout(() => { if (folhaAberta()) $('gValor').focus(); }, 60);
 }
 /* peloVoltar: o botão voltar do aparelho já desfez o passo do histórico */
@@ -5308,7 +5435,7 @@ window.addEventListener('resize', () => {
   grafW = innerWidth; Graf.semDica(); clearTimeout(grafT); grafT = setTimeout(() => Graf.refazer(document.querySelector('.view:not([hidden])')), 150);
 });
 // Folha.depois: o que fazer quando o passo do histórico da folha terminar de voltar (ex.: ir ao Início sem o voltar desfazer a ida)
-window.addEventListener('popstate', () => { if (Folha.pular) { Folha.pular = false; const f = Folha.depois; Folha.depois = null; if (f) f(); return; } if (pagAberta()) { fecharPagamento(true); return; } if (cxAberta()) { fecharCaixinha(true); return; } if (folhaAberta()) { fecharFolha(true); return; } TAB = null; route(); });
+window.addEventListener('popstate', () => { if (Folha.pular) { Folha.pular = false; const f = Folha.depois; Folha.depois = null; if (f) f(); return; } if (pagAberta()) { fecharPagamento(true); return; } if (cxAberta()) { fecharCaixinha(true); return; } if (compraAberta()) { fecharCompra(true); return; } if (folhaAberta()) { fecharFolha(true); return; } TAB = null; route(); });
 document.addEventListener('click', e => {
   const a = e.target.closest('a[href^="#"]'); if (!a) return;
   const t = a.getAttribute('href').slice(1); if (!TABS.includes(t.split('/')[0])) return;
@@ -5328,6 +5455,7 @@ document.addEventListener('visibilitychange', () => {
   mandarWidget();
 });
 
+$('dProx').addEventListener('toggle', () => { if ($('dProx').open) { Graf.refazer($('dProx')); animarGraficos($('cartProj')); } }); // 2.4: desenhado fechado, ganha a largura (e a entrada) ao abrir
 $('ajMenu').addEventListener('click', e => { const b = e.target.closest('[data-parte]'); if (b) go('ajustes/' + b.dataset.parte); });
 $('ajVoltar').addEventListener('click', () => go('ajustes'));
 
@@ -5340,6 +5468,7 @@ function voltarUmPasso(){
   if (document.documentElement.hasAttribute('data-trava')) return false; // com o PIN na frente, voltar só sai do app
   if (pagAberta()) { fecharPagamento(); return true; }
   if (cxAberta()) { fecharCaixinha(); return true; }
+  if (compraAberta()) { fecharCompra(); return true; }
   if (folhaAberta()) { fecharFolha(); return true; }
   if (UI.abaVista === 'inicio') return false;
   const antes = location.hash;
@@ -5746,7 +5875,14 @@ function renderArrumar(){
   const visto = Array.isArray(S.arrumarVisto) ? S.arrumarVisto : [], novo = idsArrumar(P).some(id => !visto.includes(id));
   pintar('inArrumar', !tem ? '' : UI.arrVer || novo ? arrumarHtml(P, true)
     : P.semCx.length ? `<div class="n-arr-aviso" role="status"><span>${esc(arrumarAviso(P.semCx.length))}</span><button class="link" type="button" data-act="arrumar-ver">Escolher as caixinhas</button></div>` : '');
-  pintar('cartArrumar', tem ? arrumarHtml(P, false) : '');
+  // 2.4: no Cartão, uma linha com a contagem que abre o conteúdo de hoje (aberto ou fechado fica em UI.cartArr, fora do html guardado)
+  const n = P.semCx.length + P.credito.length + P.fixosCredito.length;
+  pintar('cartArrumar', tem ? `<button class="n-arr-linha1" type="button" data-act="cart-arrumar" aria-controls="cartArrCorpo"><span>${n} ${n === 1 ? 'coisa' : 'coisas'} para arrumar</span><span class="go" aria-hidden="true"></span></button><div class="n-arr-corpo" id="cartArrCorpo">${arrumarHtml(P, false)}</div>` : '');
+  mostrarArrCartao();
+}
+function mostrarArrCartao(){
+  const b = $('cartArrumar').querySelector('.n-arr-linha1'), c = $('cartArrCorpo'); if (!b || !c) return;
+  b.setAttribute('aria-expanded', String(!!UI.cartArr)); c.hidden = !UI.cartArr;
 }
 /* depois de uma ação do Arrumar: o foco vai para a próxima coisa a resolver no mesmo cartão (ou fica onde o navegador deixar, se ele sumiu) */
 function focoArrumar(id){
@@ -5937,7 +6073,7 @@ if (!window.Capacitor && 'serviceWorker' in navigator && /^https?:$/.test(locati
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 /* gancho de teste: só existe no navegador automatizado dos testes (navigator.webdriver); no app e no site de quem usa, não */
-if (navigator.webdriver) window.__cx = { modoRenda, sugestaoRenda, ligarRenda, desligarRenda, salvarRendaPadrao, salvarRendaMes, rendaDoMes, fatiasDoMes, fixosDoMes, planoRenda, limites, resumoMes, contasDoMes, marcarConta, limparConta, contasNovasConsideradas, avisoContasOk, naConta, pendenciasArrumar, aVencer };
+if (navigator.webdriver) window.__cx = { modoRenda, sugestaoRenda, ligarRenda, desligarRenda, salvarRendaPadrao, salvarRendaMes, rendaDoMes, fatiasDoMes, fixosDoMes, planoRenda, limites, resumoMes, contasDoMes, marcarConta, limparConta, contasNovasConsideradas, avisoContasOk, naConta, pendenciasArrumar, aVencer, UI, abrirCompra, fecharCompra, compraAberta, voltarUmPasso };
 })();
 </script>
 </body></html>
