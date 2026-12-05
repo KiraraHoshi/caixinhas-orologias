@@ -6,7 +6,7 @@
 
 **Tech Stack:** HTML/CSS/JS sem bibliotecas; testes `node testes/rodar.mjs` (Chrome sem janela).
 
-**Spec:** `docs/superpowers/specs/2026-12-04-caixinhas-inicio-simples-design.md`
+**Spec:** `docs/desenhos/2026-12-04-caixinhas-inicio-simples-design.md`
 
 ## Global Constraints
 

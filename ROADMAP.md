@@ -31,7 +31,7 @@ A **2.4 "Mais claro"** arruma a interface de todas as abas: o Cartão em camadas
      - ao ligar a renda pela tela de limites sem limites digitados, as fatias vêm com 0% (na apresentação elas se dividem por igual);
      - com muitos fixos e gastos, a conta das contas fixas se repete várias vezes por tela (hoje não pesa).
 
-5. **Conferência de fatura e interface mais clara** (pedido do Jo-ah em 01/12/2026, depois de conferir as faturas do cartão no app). Desenho em [`docs/superpowers/specs/2026-12-01-conferencia-de-fatura-design.md`](docs/superpowers/specs/2026-12-01-conferencia-de-fatura-design.md):
+5. **Conferência de fatura e interface mais clara** (pedido do Jo-ah em 01/12/2026, depois de conferir as faturas do cartão no app). Desenho em [`docs/desenhos/2026-12-01-conferencia-de-fatura-design.md`](docs/desenhos/2026-12-01-conferencia-de-fatura-design.md):
    - **setas de mês no Início** (a virada para dezembro passou despercebida: fez falta);
    - cadastrar parcelado em andamento como **"parcela atual N de M"**, do jeito que o banco mostra;
    - desestimular o **"Terceiros" genérico** em "De quem é" (escondeu dois parcelados de uma pessoa);
@@ -53,7 +53,7 @@ A **2.4 "Mais claro"** arruma a interface de todas as abas: o Cartão em camadas
 8. **Menos idas e vindas entre telas** (01/12/2026): ao conferir as faturas, foi preciso passar por muitas telas. Ideia geral, a detalhar: o que se confere junto (fatura, assinaturas, quem te deve) devia estar a um toque, sem trocar de aba várias vezes.
 
    **FEITO na 2.4 (05/12/2026):** no Cartão, a fatura fica no topo e cada compra abre uma folha de detalhe (editar, encerrar, apagar); parcelas, assinaturas, quem te deve, próximas faturas, pessoas e cartões ficam em "Mais do cartão", na mesma aba; com mais de um cartão, dá para ver um só. Os Gráficos entraram no Mês (o Jo-ah não os achava), as metas abrem uma folha de detalhe e o "Arrumar" virou uma linha curta. **Fica para depois:** um painel lateral no computador (hoje a folha serve também lá).
-9. **FEITO na 2.2 (03/12/2026): contas do mês, cartão dentro das caixinhas e Início mais claro** (pedido do Jo-ah em 03/12/2026). Desenho em [`docs/superpowers/specs/2026-12-03-caixinhas-2.2-contas-do-mes-design.md`](docs/superpowers/specs/2026-12-03-caixinhas-2.2-contas-do-mes-design.md):
+9. **FEITO na 2.2 (03/12/2026): contas do mês, cartão dentro das caixinhas e Início mais claro** (pedido do Jo-ah em 03/12/2026). Desenho em [`docs/desenhos/2026-12-03-caixinhas-2.2-contas-do-mes-design.md`](docs/desenhos/2026-12-03-caixinhas-2.2-contas-do-mes-design.md):
    - a sua parte de cada parcela e assinatura pesa na caixinha **no mês em que a fatura vence** (hoje as compras do cartão não entram em caixinha nenhuma);
    - um lugar só para lançar no crédito (a folha de lançar), assinaturas e parcelas em listas próprias, com "acaba em";
    - **Contas do mês** (fatura e fixos) com a pagar, paga e "considerada paga" com aviso;

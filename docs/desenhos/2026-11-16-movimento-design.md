@@ -33,7 +33,7 @@ O app estava "seco": mostrador, barras e gráficos aparecem prontos e são redes
 
 ## O que se move
 
-Tempos e curvas: os do protótipo (`Projetos/Caixinhas Orologia/.superpowers/brainstorm/8129-1794850411/content/movimento-inicio.html`, tom "vivo").
+Tempos e curvas: os do protótipo (guardado só no PC, tom "vivo").
 
 | Momento | O que acontece |
 |---|---|

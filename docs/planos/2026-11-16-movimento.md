@@ -8,7 +8,7 @@
 
 **Tecnologia:** HTML, CSS e JavaScript puro, tudo em `index.html`. Testes em `testes/rodar.mjs` (Chrome sem janela).
 
-**Desenho:** `docs/superpowers/specs/2026-11-16-movimento-design.md`. Tempos e curvas: protótipo `Projetos/Caixinhas Orologia/.superpowers/brainstorm/8129-1794850411/content/movimento-inicio.html`, tom "vivo".
+**Desenho:** `docs/desenhos/2026-11-16-movimento-design.md`. Tempos e curvas: protótipo guardado só no PC, tom "vivo".
 
 ## Regras gerais
 - Um arquivo só, sem bibliotecas, sem rede.
