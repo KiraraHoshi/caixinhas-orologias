@@ -1117,6 +1117,10 @@ const TESTES = {
     await aportar(p, "Viagem", 2500);
     await p.espera(1150);
     certo((await p.avaliar(() => document.querySelectorAll(".faisca").length)) > 0, "nenhuma faísca saiu quando a barra completou");
+    // 2.4: o aporte é feito na folha da meta: a comemoração acontece nela, à vista (não no cartão da lista, atrás)
+    const onde = await p.avaliar(() => { const f = document.querySelector("#folhaMeta"), fs = [...document.querySelectorAll(".faisca")];
+      return { folha: !f.hidden && f.checkVisibility(), naFolha: fs.filter((x) => f.contains(x)).length, fora: fs.filter((x) => !f.contains(x)).length }; });
+    certo(onde.folha && onde.naFolha > 0 && onde.fora === 0, "as faíscas nascem dentro da folha da meta à vista: " + JSON.stringify(onde));
     await p.espera(1700);
     igual(await p.avaliar(() => document.querySelectorAll(".faisca").length), 0, "faíscas que ficaram na tela");
     igual(await animando(p), 0, "animações que não terminaram");
@@ -4357,6 +4361,13 @@ Object.assign(TESTES, {
       if (!b) return null; const rs = s.getBoundingClientRect(), rb = bt && bt.getBoundingClientRect();
       return { txt: s.textContent, botao: !!rb && rs.width > 0 && rb.left >= rs.right - 1 && rb.top < rs.bottom && rb.bottom > rs.top }; });
     certo(am && am.txt === "Sem backup: se o aparelho se perder, os dados vão junto." && am.botao, "no Mês, aviso curto com o botão ao lado: " + JSON.stringify(am));
+    // 2.4: backup antigo: o aviso diz o risco e cabe em até 3 linhas ao lado do botão em 320 px
+    await p.avaliar(() => localStorage.setItem("caixinhas-orologia-backup", JSON.stringify(Date.now() - 30 * 86400000)));
+    await p.recarregar(); await p.aba("inicio");
+    const ab = await p.avaliar(() => { const s = document.querySelector("#inBanner .banner span"); if (!s) return null; const lh = parseFloat(getComputedStyle(s).lineHeight) || 20;
+      return { txt: s.textContent, linhas: Math.round(s.getBoundingClientRect().height / lh), sobra: document.documentElement.scrollWidth - innerWidth }; });
+    certo(ab && /^Último backup há 30 dias/.test(ab.txt) && ab.linhas <= 3 && ab.sobra <= 0, "aviso de backup antigo em 320 px: " + JSON.stringify(ab));
+    await p.print("24-backup-antigo-320");
   },
   "2.3: Início não se refaz pelo que saiu dele": async (p) => {
     await comExemplo(p);
@@ -4832,6 +4843,10 @@ Object.assign(TESTES, {
 const DUAS = { caixinhas: [{ id: "lazer", nome: "Lazer", cor: "#E3C98A" }, { id: "casa", nome: "Casa", cor: "#9C9BF5" }], limitesPadrao: { lazer: 500, casa: 500 } };
 const VELHA = (id, extra = {}) => Object.assign({ id, cartao: "k1", desc: "Fone", valorParcela: 100, parcelas: 3, inicio: "2027-02", dono: "", criado: 1 }, extra);
 const GCRED = (id, valor, data, extra = {}) => Object.assign({ id, valor, descricao: "Jogo", caixinha: "lazer", forma: "Crédito", data, criado: 1 }, extra);
+// 2.4: o Arrumar do Início é uma linha que abre: abre (se for a linha fechada) e confere o conteúdo à vista antes de ler
+const abrirArrT = async (p) => { const e = await p.avaliar(() => { const l = document.querySelector("#inArrumar .n-arr-linha1"); return l ? l.getAttribute("aria-expanded") : null; });
+  if (e === "false") await p.clicar("#inArrumar .n-arr-linha1");
+  certo(await p.visivel(e === null ? "#inArrumar" : "#inArrCorpo"), "o Arrumar do Início à vista"); };
 const pend = (p) => p.avaliar(() => { const r = window.__cx.pendenciasArrumar(); return { semCx: r.semCx.map((c) => c.id), credito: r.credito.map((g) => [g.id, g.parece]), fixos: r.fixosCredito.map((f) => f.id), antes: r.antes, agora: r.agora }; });
 // um estado da 2.1 com todas as listas preenchidas (tabelas = as de fábrica, lidas de uma abertura antes)
 const ESTADO21 = (tabelas) => ({
@@ -4886,15 +4901,15 @@ Object.assign(TESTES, {
     txt = await p.texto("#inArrumar");
     certo(txt.includes("2 compras do cartão ainda sem caixinha") && !txt.includes("Fone"), "depois de escolher: " + txt);
     // Agora não: o cartão some até surgir pendência nova; o aviso fica no Início e o Cartão continua com o conteúdo
-    await p.clicar('#inArrumar [data-act="arrumar-depois"]');
+    await p.clicar('#inArrumar [data-act="arrumar-depois"]'); await abrirArrT(p);
     txt = await p.texto("#inArrumar");
     certo(!txt.includes("Pôr todas em") && txt.includes("2 compras do cartão ainda sem caixinha"), "com Agora não fica só o aviso: " + txt);
     await p.aba("cartao");
     await p.clicar("#cartArrumar .n-arr-linha1");
     certo(await p.visivel("#cartArrCorpo") && (await p.texto("#cartArrCorpo")).includes("Streaming"), "o Cartão continua com o Arrumar: " + await p.texto("#cartArrumar"));
-    await p.recarregar(); await p.aba("inicio");
+    await p.recarregar(); await p.aba("inicio"); await abrirArrT(p);
     certo(!(await p.texto("#inArrumar")).includes("Pôr todas em"), "abrir de novo não traz o cartão de volta sem pendência nova: " + await p.texto("#inArrumar"));
-    await p.clicar('#inArrumar [data-act="arrumar-ver"]');
+    await p.clicar('#inArrumar [data-act="arrumar-ver"]'); await abrirArrT(p);
     certo((await p.texto("#inArrumar")).includes("Pôr todas em"), "Escolher as caixinhas traz o cartão");
     // Pôr todas em…
     await escolher(p, "#inArrumar select[data-todas]", "lazer");
@@ -4917,6 +4932,7 @@ Object.assign(TESTES, {
     igual(JSON.stringify(r.credito.map((x) => x[0]).sort()), JSON.stringify(["g1", "g2", "g3", "g4"]), "só Crédito, sem fixo, do mês atual e do anterior");
     igual(canon(Object.fromEntries(r.credito)), canon({ g3: null, g1: "c1", g2: "c1", g4: null }), "parece: total ou parcela e a fatura pela data");
     await p.aba("inicio");
+    await abrirArrT(p);
     const linha = (id) => p.texto('#inArrumar [data-gasto="' + id + '"]');
     for (const id of ["g1", "g2"]) {
       certo((await linha(id)).includes("parece ser a compra Fone"), "a linha diz de qual compra: " + await linha(id));
@@ -4931,6 +4947,7 @@ Object.assign(TESTES, {
     const fim = (k) => p.avaliar((k) => window.__cx.naConta(k).fim, k);
     igual(JSON.stringify([(await gastoDe(p, "2027-03"))[0], (await gastoDe(p, "2027-04"))[0], await fim("2027-03"), await fim("2027-04")]), JSON.stringify([80, 0, 2000, 2000]), "antes: o gasto pesa em março e não sai da conta");
     await p.aba("inicio");
+    await abrirArrT(p);
     certo((await p.texto('#inArrumar [data-gasto="g1"]')).includes("abril"), "a linha diz a fatura para onde vai: " + await p.texto('#inArrumar [data-gasto="g1"]'));
     await p.clicar('#inArrumar [data-act="mover-fatura"][data-id="g1"]');
     const s = await guardado(p);
@@ -4950,6 +4967,7 @@ Object.assign(TESTES, {
       "2027-03": { gastos: [gfx("2027-03"), { id: "y1", valor: 300, descricao: "Aluguel", caixinha: "lazer", forma: "Pix", data: "2027-03-05", criado: 1, fixoId: "f2" }] } } }, LAZER));
     igual(JSON.stringify((await pend(p)).fixos), JSON.stringify(["f1"]), "só o fixo no crédito");
     await p.aba("inicio");
+    await abrirArrT(p);
     certo((await p.texto("#inArrumar")).includes("Streaming"), "o fixo aparece: " + await p.texto("#inArrumar"));
     await p.clicar('#inArrumar [data-act="fixo-assinatura"][data-id="f1"]');
     const s = await guardado(p);
@@ -4980,6 +4998,7 @@ Object.assign(TESTES, {
     let r = await pend(p);
     igual(r.antes + "|" + r.agora, "380|320", "antes sem as parcelas, agora com a que tem caixinha");
     await p.aba("inicio");
+    await abrirArrT(p);
     let txt = await p.texto("#inArrumar");
     certo(/antes\s*R\$\s*380,00/.test(txt) && /agora\s*R\$\s*320,00/.test(txt), "o cartão mostra os dois: " + txt);
     certo(txt.includes("1 compra do cartão ainda sem caixinha: o plano não conta com ela"), "no singular: " + txt);
@@ -4998,7 +5017,7 @@ Object.assign(TESTES, {
     certo(tabelas && typeof tabelas === "object", "as tabelas de fábrica");
     const antes = ESTADO21(tabelas);
     await p.avaliar((e) => { localStorage.clear(); localStorage.setItem("caixinhas-orologia-v1", JSON.stringify(e)); }, antes);
-    await p.recarregar(); await p.aba("inicio");
+    await p.recarregar(); await p.aba("inicio"); await abrirArrT(p);
     certo((await p.texto("#inArrumar")).includes("Arrumar para a 2.2"), "o cartão Arrumar aparece: " + await p.texto("#inArrumar"));
     // olhar tudo, sem tocar em nenhuma ação do Arrumar
     for (const t of ["inicio", "mes", "cartao", "graficos", "inicio"]) await p.aba(t);
@@ -5025,7 +5044,7 @@ Object.assign(TESTES, {
       meses: { "2027-03": { gastos: [GCRED("g1", 300, "2027-03-05", { descricao: "Fone" }), GCRED("g2", 55, "2027-03-07", { descricao: "Jogo com nome comprido para conferir a quebra" }),
         { id: "x1", valor: 99.9, descricao: "Academia", caixinha: "casa", forma: "Crédito", data: "2027-03-05", criado: 1, fixoId: "f1" }] } } }, DUAS));
     for (const [w, h] of [[360, 780], [1280, 800]]) {
-      await p.tamanho(w, h); await p.recarregar(); await p.aba("inicio"); await p.espera(300);
+      await p.tamanho(w, h); await p.recarregar(); await p.aba("inicio"); await abrirArrT(p); await p.espera(300);
       const r = await p.avaliar(() => ({ sobra: document.documentElement.scrollWidth - innerWidth,
         corta: [...document.querySelectorAll("#inArrumar *")].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow === "visible").map((e) => e.className || e.tagName) }));
       certo(r.sobra <= 0 && r.corta.length === 0, `o Arrumar passa da largura em ${w}px: ` + JSON.stringify(r));
@@ -5144,6 +5163,7 @@ Object.assign(TESTES, {
     const ja = await p.avaliar(() => window.__cx.pendenciasArrumar().semCx.map((c) => c.id + ":" + (c.jaLancada ? c.jaLancada.k + "/" + c.jaLancada.gastoId : "-")).join(","));
     igual(ja, "c1:2027-02/g1,c2:-,c3:-", "a compra com gasto no crédito do mesmo valor (o total) em até dois meses antes");
     await p.aba("inicio");
+    await abrirArrT(p);
     const linha = await p.avaliar(() => { const s = document.querySelector('#inArrumar select[data-compra="c1"]'); return s ? s.closest(".n-arr-linha").textContent.replace(/\s+/g, " ") : null; });
     certo(linha && linha.includes("parece já lançada como gasto em fevereiro"), "a linha avisa: " + linha);
     certo(await p.avaliar(() => { const s = document.querySelector('#inArrumar select[data-compra="c1"]'); return !!s && !!s.closest(".n-arr-linha").querySelector('[data-act="ed-gasto"][data-id="g1"]'); }), "a linha da compra deixa abrir o gasto");
@@ -5175,6 +5195,7 @@ Object.assign(TESTES, {
     igual(P.ja, "c1:g1", "a compra aponta para o gasto");
     igual(P.parece, "g1:c1", "o gasto conta como parece ser a compra");
     await p.aba("inicio");
+    await abrirArrT(p);
     const linha = await p.avaliar(() => { const e = document.querySelector('#inArrumar [data-gasto="g1"]'); return e ? { txt: e.textContent.replace(/\s+/g, " "), mover: !!e.querySelector('[data-act="mover-fatura"]'), abrir: !!e.querySelector('[data-act="ed-gasto"]') } : null; });
     certo(linha && !linha.mover && linha.abrir && linha.txt.includes("parece ser a compra Fone"), "a linha do gasto não oferece mover: " + JSON.stringify(linha));
   },
@@ -5182,14 +5203,15 @@ Object.assign(TESTES, {
     await fixarHoje(p, "2027-03-10");
     await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03", compras: [VELHA("c1")] }, DUAS));
     await p.aba("inicio");
+    await abrirArrT(p);
     certo((await p.texto("#inArrumar")).includes("Arrumar para a 2.2"), "o cartão aparece");
     await p.clicar('#inArrumar [data-act="arrumar-depois"]');
     igual(JSON.stringify((await guardado(p)).arrumarVisto), JSON.stringify(["c1"]), "Agora não guarda o que já foi visto");
-    await p.recarregar(); await p.aba("inicio");
+    await p.recarregar(); await p.aba("inicio"); await abrirArrT(p);
     let t = await p.texto("#inArrumar");
     certo(!t.includes("Arrumar para a 2.2") && t.includes("1 compra do cartão ainda sem caixinha"), "abrir de novo fica só no aviso: " + t);
     await mexer(p, (s) => { s.fixos = [{ id: "f1", desc: "Música", valor: 25, caixinha: "lazer", forma: "Crédito", dia: 8, desde: "2027-03", pulados: [] }]; });
-    await p.recarregar(); await p.aba("inicio");
+    await p.recarregar(); await p.aba("inicio"); await abrirArrT(p);
     t = await p.texto("#inArrumar");
     certo(t.includes("Arrumar para a 2.2") && t.includes("Música"), "pendência nova traz o cartão de volta: " + t);
   },
@@ -5199,6 +5221,7 @@ Object.assign(TESTES, {
       VELHA("c2", { desc: "Jantar", partes: [{ p: "Ana", v: 100 }] }), VELHA("c3", { desc: "Mochila" })] }, DUAS));
     igual(JSON.stringify((await pend(p)).semCx), JSON.stringify(["c3"]), "só a compra com parte sua");
     await p.aba("inicio");
+    await abrirArrT(p);
     certo((await p.texto("#inArrumar")).includes("1 compra do cartão ainda sem caixinha"), "o aviso conta só ela: " + await p.texto("#inArrumar"));
   },
   "2.2: parte de terceiros maior que a parcela não vira gasto negativo": async (p) => {
@@ -6599,6 +6622,13 @@ Object.assign(TESTES, {
       certo(r.top >= 0 && r.bottom <= r.alto, `o resumo continua à vista ao rolar (${tema}): ` + JSON.stringify(r));
       certo(r.porCima && r.opaco, `o resumo fica por cima da lista, com fundo cheio (${tema}): ` + JSON.stringify(r));
       await p.print(`24-conferir-gruda-${tema}-412`);
+      // voltar com Tab (foco) a uma linha de cima: ela para abaixo do resumo, não fica tapada
+      // a linha fica logo por baixo do resumo grudado (dentro da tela, mas tapada) e recebe o foco
+      await p.avaliar(() => { const l = [...document.querySelectorAll('.n-fatura[data-cartao="k1"] .n-conf-linha')][2], r = document.querySelector(".n-conf-res");
+        scrollBy(0, l.getBoundingClientRect().top - r.getBoundingClientRect().top - 4); l.querySelector("input").focus(); });
+      await p.espera(150);
+      const fz = await p.avaliar(() => { const l = [...document.querySelectorAll('.n-fatura[data-cartao="k1"] .n-conf-linha')][2].getBoundingClientRect(), r = document.querySelector(".n-conf-res").getBoundingClientRect(); return { linha: Math.round(l.top), resumo: Math.round(r.bottom) }; });
+      certo(fz.linha >= fz.resumo - 1, `a linha em foco fica abaixo do resumo (${tema}): ` + JSON.stringify(fz));
     }
   },
   "2.4: telas cabem": async (p) => {
