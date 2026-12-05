@@ -852,6 +852,7 @@ details.n-quit{box-shadow:none}
 .n-conf-fim{align-self:flex-start}
 .n-conf-linha{display:flex;align-items:center;gap:2px;min-width:0;border-bottom:1px solid var(--glass-line)}
 .n-conf-linha:last-child{border-bottom:0}
+.n-conf-linha,.n-conf-linha input,.n-conf-linha .n-lanc{scroll-margin-top:calc(var(--topo) + 150px)} /* 2.4: a linha em foco (Tab) para abaixo do resumo grudado, não por baixo dele */
 .n-fatura .n-conf-linha>.n-lanc{flex:1 1 auto;min-width:0;border-bottom:0}
 label.n-conf-caixa{flex:none;flex-direction:row;align-items:center;justify-content:center;width:44px;min-height:44px;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .n-conf-caixa input{width:22px;height:22px;margin:0;cursor:pointer}
@@ -6036,7 +6037,8 @@ function reagirGasto(id, valor, antes, depois, k){
 function celebrarMeta(id, pAntes){
   if (!movLigado()) return;
   // 2.4: o aporte é feito na folha da meta: a comemoração acontece nela (a lista atrás já vem pronta)
-  const card = [...document.querySelectorAll('#mtCorpo .meta-card, #metasLista .meta-card')].find(c => c.dataset.meta === id); if (!card) return;
+  const naFolha = metaAberta() && Mt.id === id ? $('mtCorpo').querySelector('.meta-card') : null; // a folha vem antes: a lista também tem o data-meta
+  const card = naFolha || [...document.querySelectorAll('#metasLista .meta-card')].find(c => c.dataset.meta === id); if (!card) return;
   const box = card.querySelector('.metabox'), bar = box.querySelector('.bar i'), selo = card.querySelector('b.batida'), certo = card.querySelector('.certo path');
   anima(bar, [{ width: n2(pAntes) + '%', background: 'var(--accent)' }, { width: '100%', background: 'var(--accent)', offset: .92 }, { width: '100%', background: 'var(--ok)' }], { duration: 900, easing: 'cubic-bezier(.25,1,.5,1)' });
   if (selo) anima(selo, [{ opacity: 0 }, { opacity: 0 }], 900);
