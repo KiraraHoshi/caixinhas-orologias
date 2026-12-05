@@ -653,6 +653,15 @@ a.guia-card{color:var(--fg);text-decoration:none}
 .n-prox-c{font-size:.8rem;font-weight:600;color:var(--gold)}
 .n-prox .go{flex:none;color:var(--gold);font-size:1.4rem;line-height:1}
 @media (prefers-reduced-motion:reduce){.n-prox{transition:none}}
+/* 2.3: os atalhos do Início viraram uma linha de links discreta, como a de "Apoie · Temas" (área de toque maior que o texto).
+   Sem os pontos entre eles: na tela estreita a linha quebra e um ponto sobraria no começo da segunda. */
+.n-links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 16px}
+.n-links .link{padding:8px 2px;font-size:.84rem;white-space:nowrap}
+.n-arco-c .n-rot{line-height:1.2}
+.n-arco-c .dia>span{white-space:nowrap}
+.n-banner-curto{flex-wrap:nowrap;padding:8px 8px 8px 12px}
+.n-banner-curto span{min-width:0}
+.n-banner-curto .ghost{flex:none}
 .n-cont{margin-left:auto;font-size:.8rem;color:var(--muted);white-space:nowrap}
 .n-conta{display:flex;align-items:center;gap:10px;width:100%;min-width:0;padding:10px 12px;border-radius:14px;text-align:left;color:var(--fg);font-size:.9rem;background:color-mix(in srgb,var(--fg) 5%,transparent);border:1px solid var(--glass-line)}
 .n-conta:active{transform:scale(.99)}
@@ -743,6 +752,7 @@ input:hover,select:hover,textarea:hover{border-color:color-mix(in srgb,var(--fg)
 .n-plano p{margin:0;font-size:.8rem;color:var(--muted);text-align:center}
 .n-plano p span{white-space:nowrap}
 .n-plano b{color:var(--fg);font-weight:600}
+.n-resumo .n-plano p{text-align:left}
 .n-rmais{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;margin:0;padding:8px 10px;border-radius:12px;font-size:.84rem;color:var(--muted);background:color-mix(in srgb,var(--ok) 10%,transparent)}
 .n-rmais b{color:var(--fg);font-weight:600}
 @supports not (background: color-mix(in srgb, red 50%, transparent)) { .n-rmais{background:var(--surface2)} }
@@ -1033,17 +1043,11 @@ details.n-quit{box-shadow:none}
     <div class="n-vidro n-arrumar" id="inArrumar" hidden></div><!-- 2.2: arrumar o que veio da 2.1 (só muda dados quando a pessoa toca) -->
     <div class="n-cxs" id="inCx"></div>
     <button class="n-vidro n-prox" id="inProx" type="button" data-go="mes" data-focus="mesContas" hidden></button><!-- 2.3: as próximas contas a pagar; a lista inteira fica no Mês -->
-    <a class="n-vidro n-ritmo" id="inRitmo" href="#graficos"></a>
-    <div class="n-vidro" id="inMetas"></div>
-    <div class="n-vidro" id="inUltimos" hidden></div>
-    <div class="atalhos">
-      <button class="atalho linha n-vidro" type="button" data-go="mes" data-open="dEnt" data-focus="eValor"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg><b>Registrar entrada</b></button>
-      <button class="atalho linha n-vidro" type="button" data-go="mes" data-open="dFixos" data-focus="xValor"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.7-5.7L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.7L4 15.5M4 20v-4.5h4.5"/></svg><b>Gastos fixos</b></button>
-      <button class="atalho linha n-vidro" type="button" data-go="calc"><svg viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M8 6.5h8M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01"/></svg><b>Calculadoras</b></button>
-      <button class="atalho linha n-vidro" type="button" data-go="guia"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5zM4 19.5A2.5 2.5 0 0 1 6.5 17H20"/></svg><b>Como usar</b></button>
-    </div>
+    <!-- 2.3: o Início ficou só com o saldo, as caixinhas e as próximas contas. O ritmo está nos Gráficos, as metas na aba Metas,
+         os lançamentos na lista do Mês e a fita da renda no resumo do Mês; os atalhos viraram a linha de links abaixo. -->
     <div class="n-col" data-col="esq"></div><div class="n-col" data-col="dir"></div>
     </div>
+    <p class="hint n-links" id="inLinks"><button class="link" type="button" data-go="mes" data-open="dEnt" data-focus="eValor">Registrar entrada</button><button class="link" type="button" data-go="mes" data-open="dFixos" data-focus="xValor">Gastos fixos</button><button class="link" type="button" data-go="calc">Calculadoras</button><button class="link" type="button" data-go="guia">Como usar</button><button class="link" type="button" data-go="graficos">Gráficos</button></p>
     <p class="hint" style="text-align:center"><span class="n-so-site"><a href="#apoie">Apoie o projeto</a> · </span><a href="#ajustes">Temas e ajustes</a></p>
   </section>
 
@@ -1809,9 +1813,9 @@ const PALETA = ['#9C9BF5','#E3C98A','#C9A6F5','#8FD3B4','#F2A48A','#8FB8F5','#F2
 
 /* ---------- Ajuda curta (botões "?") ---------- */
 const AJUDAS = {
-  sobra: 'Sobra do mês é a soma dos limites das caixinhas menos o que já pesou nelas: os gastos à vista, os gastos fixos (reservados desde o dia 1) e a sua parte da fatura do cartão que vence no mês. O valor “por dia” divide a sobra pelos dias que faltam no mês: é quanto dá para gastar por dia sem estourar. No arco do Início, cada pedaço colorido é uma caixinha: o tamanho é o quanto ela já gastou do limite total do mês, e o que passou do limite da caixinha fica em vermelho. O marcador dourado mostra em que ponto do mês estamos, e a etiqueta do ritmo compara o que você gastou até hoje com o ritmo ideal (limite dividido pelos dias do mês).',
+  sobra: 'Sobra do mês é a soma dos limites das caixinhas menos o que já pesou nelas: os gastos à vista, os gastos fixos (reservados desde o dia 1) e a sua parte da fatura do cartão que vence no mês. O valor “por dia” divide a sobra pelos dias que faltam no mês: é quanto dá para gastar por dia sem estourar. No arco do Início, cada pedaço colorido é uma caixinha: o tamanho é o quanto ela já gastou do limite total do mês, e o que passou do limite da caixinha fica em vermelho. O marcador dourado mostra em que ponto do mês estamos. Nos Gráficos, o ritmo do mês compara o que você gastou até hoje com o ritmo ideal (limite dividido pelos dias do mês). No Início, este valor aparece como Saldo do mês.',
   // 2.3: a mesma ajuda quando o mês visto está no modo da renda (o botão "?" escolhe esta)
-  sobraRenda: 'Com a renda dividida, sobra do mês é a sua renda menos o que já pesou nas caixinhas: os gastos à vista, os gastos fixos (reservados desde o dia 1) e a sua parte da fatura do cartão que vence no mês. O dinheiro que ficou “sem caixinha” conta como sobra. O valor “por dia” divide a sobra pelos dias que faltam no mês: é quanto dá para gastar por dia sem estourar. No Início, a linha embaixo do arco mostra a renda, as contas fixas, a fatia de cada caixinha e o que ficou sem caixinha; cada pedaço colorido do arco é o quanto uma caixinha já gastou, e o que passou do limite dela (contas fixas mais a fatia) fica em vermelho. Uma caixinha só de contas, com tudo lançado, fica tranquila. Se entrar mais que a renda (13º, hora extra), o Mês avisa e “Dividir também” usa o que entrou como a renda daquele mês.',
+  sobraRenda: 'Com a renda dividida, sobra do mês é a sua renda menos o que já pesou nas caixinhas: os gastos à vista, os gastos fixos (reservados desde o dia 1) e a sua parte da fatura do cartão que vence no mês. O dinheiro que ficou “sem caixinha” conta como sobra. O valor “por dia” divide a sobra pelos dias que faltam no mês: é quanto dá para gastar por dia sem estourar. No resumo do Mês, a linha embaixo da sobra mostra a renda, as contas fixas, a fatia de cada caixinha e o que ficou sem caixinha. No Início (o Saldo do mês), cada pedaço colorido do arco é o quanto uma caixinha já gastou, e o que passou do limite dela (contas fixas mais a fatia) fica em vermelho. Uma caixinha só de contas, com tudo lançado, fica tranquila. Se entrar mais que a renda (13º, hora extra), o Mês avisa e “Dividir também” usa o que entrou como a renda daquele mês.',
   gasto: 'Digite o valor, escolha a caixinha e diga o que foi: o app mostra na hora se cabe. Em Crédito, com um cartão cadastrado, o app lança uma compra na fatura (parcelas, assinatura e de quem é) e a sua parte pesa na caixinha no mês da fatura. Se uma caixinha estourar, dá para remanejar limite de outra, em “Remanejar entre caixinhas”.',
   atencao: 'Caixinhas que já usaram 80% ou mais do limite, ou que já estouraram.',
   limites: 'Sem a renda dividida, cada caixinha tem um limite em reais. Com “Dividir a minha renda”, você diz quanto ganha por mês e o app faz a conta: primeiro saem as contas fixas do mês, pelo valor exato; o que sobra é dividido em fatias, uma porcentagem para cada caixinha. O limite de cada caixinha é a fatia dela mais as contas fixas dela. O que as fatias não somam até 100% fica em “Sem caixinha”: dinheiro livre, que conta como sobra do mês. “Só este mês” muda a renda ou as fatias só no mês que você está vendo (hora extra, 13º, mês fraco); “Padrão” vale do mês atual em diante, sem mexer nos meses que já passaram. Desligar volta aos limites de antes, em reais.',
@@ -2094,12 +2098,16 @@ const LS_BKP = 'caixinhas-orologia-backup';
 function marcaBackup(){ lsSet(LS_BKP, Date.now()); }
 function diasDesdeBackup(){ const t = lsGet(LS_BKP); return typeof t === 'number' ? Math.max(0, Math.floor((Date.now() - t) / 86400000)) : null; }
 function backupTexto(){ const d = diasDesdeBackup(); return d === null ? 'Você ainda não fez nenhum backup neste aparelho.' : d === 0 ? 'Último backup: hoje.' : `Último backup: há ${d} ${d === 1 ? 'dia' : 'dias'}.`; }
-function backupBanner(exN){
+// 2.3: no Início o aviso é curto (uma linha e o botão); a explicação inteira fica no aviso do Mês
+function backupBanner(exN, curto){
   if (exN || !hasData(S)) return '';
   if (Bkp.pasta && Bkp.perm === 'granted' && !Bkp.erro) return '';
-  if (Bkp.pasta && Bkp.perm !== 'granted') return '<div class="banner"><span>O backup automático na pasta está parado: o navegador pede a sua permissão de novo.</span><button class="ghost" type="button" data-act="bkp-perm">Permitir</button></div>';
+  const cls = curto ? 'banner n-banner-curto' : 'banner';
+  if (Bkp.pasta && Bkp.perm !== 'granted') return `<div class="${cls}"><span>${curto ? 'O backup na pasta parou: falta permissão.' : 'O backup automático na pasta está parado: o navegador pede a sua permissão de novo.'}</span><button class="ghost" type="button" data-act="bkp-perm">Permitir</button></div>`;
   const d = diasDesdeBackup(); if (d !== null && d < 7) return '';
-  return `<div class="banner"><span>${d === null ? 'Você ainda não fez backup dos seus dados.' : 'Seu último backup foi há ' + d + ' dias.'} Se o navegador for limpo ou o aparelho se perder, tudo se perde.</span><button class="ghost" type="button" data-act="exp">Fazer backup</button></div>`;
+  const txt = curto ? (d === null ? 'Você ainda não fez backup.' : 'Último backup há ' + d + ' dias.')
+    : (d === null ? 'Você ainda não fez backup dos seus dados.' : 'Seu último backup foi há ' + d + ' dias.') + ' Se o navegador for limpo ou o aparelho se perder, tudo se perde.';
+  return `<div class="${cls}"><span>${txt}</span><button class="ghost" type="button" data-act="exp">Fazer backup</button></div>`;
 }
 
 const guardadoAoAbrir = lsGet(LS_KEY);
@@ -2538,6 +2546,7 @@ function renderMes(){
   S.caixinhas.forEach(c => { const p = R.por[c.id]; if (!(p.gasto > 0) || !(escala > 0)) return; const dentro = Math.min(p.gasto, Math.max(0, p.limite));
     pedacos.push({ w: dentro / escala, cor: corOk(c.cor) }, { w: (p.gasto - dentro) / escala, cor: 'var(--over)' }); });
   const orf = r2(R.gasto - S.caixinhas.reduce((a, c) => a + R.por[c.id].gasto, 0)); if (orf > 0 && escala > 0) pedacos.push({ w: orf / escala, cor: 'var(--faint)' });
+  const PR = modoRenda(k) ? planoRenda(k) : null; // 2.3: no modo, o status de cada caixinha olha a parte livre (status); a fita da renda fica no resumo
   $('mesResumo').innerHTML = `<div class="n-vidro n-resumo">
       <div class="n-resumo-topo"><span class="n-rot">Sobra do mês</span>${qm('sobra')}</div>
       <span class="big num ${R.sobra < 0 ? 'neg' : ''}" data-conta="${R.sobra}">${fmt(R.sobra)}</span>
@@ -2545,9 +2554,9 @@ function renderMes(){
       <div class="n-chips">${dl > 0 ? (R.sobra < 0 ? `<span class="n-chip over">${fmt(-R.sobra)} acima do limite</span>` : `<span class="n-chip ok"><b class="num">${fmt(Math.max(0, porDia))}</b>&nbsp;por dia</span>`) + `<span class="n-chip">${k > cur ? 'mês ainda não começou' : dl === 1 ? 'último dia do mês' : 'faltam ' + dl + ' dias'}</span>` : `<span class="n-chip">mês encerrado</span>`}</div>
       ${fita(pedacos, k === cur ? new Date().getDate() / daysInMonth(k) : null)}
       <p class="n-fatos">gasto <b class="num">${fmt(R.gasto)}</b> de <b class="num">${fmt(R.limite)}</b>${ent ? ` · entrou <b class="num">${fmt(ent)}</b>` : ''}</p>
+      ${planoMes(R, PR)}
       ${modoRenda(k) && ent > rendaDoMes(k) + 0.005 ? `<p class="n-rmais" id="mesRendaMais" role="status"><span>Entrou <b class="num">${fmt(r2(ent - rendaDoMes(k)))}</b> a mais que a sua renda</span><button class="ghost" type="button" data-act="renda-dividir">Dividir também</button></p>` : ''}
     </div>`;
-  const PR = modoRenda(k) ? planoRenda(k) : null; // 2.3: no modo, o status de cada caixinha olha a parte livre (status)
   $('mesBoxes').innerHTML = S.caixinhas.map(c => {
     const p = R.por[c.id], st = status(p, PR && PR.por[c.id]), w = p.limite > 0 ? Math.min(100, p.gasto / p.limite * 100) : (p.gasto > 0 ? 100 : 0);
     const col = p.sobra < 0 ? 'var(--over)' : esc(corOk(c.cor));
@@ -5395,10 +5404,10 @@ document.addEventListener('click', e => {
    ATENÇÃO: a condição abaixo repete as duas media queries do CSS que põem .n-cols em grade ("@media (min-width:900px)" e a do
    celular deitado, "(min-width:600px) and (max-width:899px) and (max-height:500px)"). Mudou uma, mude a outra. */
 const MQ_COLS = window.matchMedia ? window.matchMedia('(min-width:900px), (min-width:600px) and (max-height:500px)') : null;
-const COLUNAS = { esq: ['inResumo', 'inRitmo', 'inMetas', 'atalhos'], dir: ['inArrumar', 'inCx', 'inProx', 'inUltimos'] };
-const ORDEM_CEL = ['inResumo', 'inArrumar', 'inCx', 'inProx', 'inRitmo', 'inMetas', 'inUltimos', 'atalhos'];
+const COLUNAS = { esq: ['inResumo', 'inProx'], dir: ['inArrumar', 'inCx'] };
+const ORDEM_CEL = ['inResumo', 'inArrumar', 'inCx', 'inProx'];
 function arrumarColunas(){
-  const raiz = $('inCols'), peca = id => id === 'atalhos' ? raiz.querySelector('.atalhos') : $(id), foco = document.activeElement;
+  const raiz = $('inCols'), peca = $, foco = document.activeElement;
   const col = { esq: raiz.querySelector('[data-col="esq"]'), dir: raiz.querySelector('[data-col="dir"]') };
   if (MQ_COLS && MQ_COLS.matches) Object.keys(COLUNAS).forEach(c => COLUNAS[c].forEach(id => col[c].appendChild(peca(id))));
   else ORDEM_CEL.forEach(id => raiz.insertBefore(peca(id), col.esq));
@@ -5465,19 +5474,19 @@ function ritmoMes(k){
   return { dias, hoje, limite, base, acumulado, ideal, diff };
 }
 /* 2.3: a linha do plano no modo da renda: a fita em pedaços (contas fixas, a fatia de cada caixinha, "Sem caixinha") e os números ao lado.
-   Sem o modo no mês, nada (o Início fica como na 2.2). */
-function planoInicio(R, P){
+   Fica no resumo do Mês (saiu do Início no "Início mais simples"). Sem o modo no mês, nada. */
+function planoMes(R, P){
   if (R.renda === null || !P) return '';
   const tot = P.renda > 0 ? P.renda : 0, w = v => tot > 0 ? v / tot : 0;
   const pedacos = [{ w: w(P.fixos), cor: 'var(--muted)' }, ...S.caixinhas.map(c => ({ w: w(P.por[c.id].fatia), cor: corOk(c.cor) })), { w: w(P.livre), cor: 'var(--faint)' }];
   if (P.falta > 0) pedacos[0].w = 1; // as contas passam da renda: a fita inteira é das contas
   // cada rótulo fica junto do seu valor: a linha só quebra nos " · "
-  return `<div class="n-plano" id="inPlano">${fita(pedacos, null)}<p><span>Renda <b class="num">${fmt(P.renda)}</b></span> · <span>contas fixas <b class="num">${fmt(P.fixos)}</b></span> · `
+  return `<div class="n-plano" id="mesPlano">${fita(pedacos, null)}<p><span>Renda <b class="num">${fmt(P.renda)}</b></span> · <span>contas fixas <b class="num">${fmt(P.fixos)}</b></span> · `
     + (P.falta > 0 ? `<span>faltam <b class="num">${fmt(P.falta)}</b> para as contas</span>` : `<span>sem caixinha <b class="num">${fmt(P.livre)}</b></span>`) + '</p></div>';
 }
 /* Monta o arco e os blocos. Cada pedaço aceso do arco é uma caixinha com gasto, na cor dela, do tamanho do gasto sobre o limite total;
    o que passou do limite da caixinha fica em --over. O marcador dourado mostra em que ponto do mês estamos. */
-function montarInicio(k, R, dl, ent, plano){
+function montarInicio(k, R, dl){
   const comGasto = S.caixinhas.filter(c => R.por[c.id].gasto > 0);
   const segs = comGasto.map(c => `<path class="arco-seg" data-cx="${esc(c.id)}" d="M0 0" stroke="${esc(corOk(c.cor))}"/>`).join('')
     + comGasto.map(c => `<path class="arco-exc" data-cx="${esc(c.id)}" d="M0 0" stroke="var(--over)"/>`).join('');
@@ -5497,11 +5506,9 @@ function montarInicio(k, R, dl, ent, plano){
         <text data-d="hojeTxt" x="${hx}" y="${hy}" text-anchor="middle" dominant-baseline="middle" visibility="hidden">hoje</text>
       </svg>
       <span class="ficha num" data-d="ficha" aria-hidden="true"></span>
-      <div class="n-arco-c"><span class="num" id="inSobra"></span>
-        <p class="dia"><span data-d="rot">sobram</span><span data-d="pordia"> · <b class="num" id="inDia"></b> por dia</span></p></div>
-    </div>
-    <div class="n-chips"><span class="n-chip" id="chipRitmo"></span><span class="n-chip" id="chipDias">${k > cur ? 'mês ainda não começou' : k < cur ? 'mês encerrado' : dl === 1 ? 'último dia do mês' : 'faltam ' + dl + ' dias'}</span></div>
-    <p class="n-fatos">gasto <b class="num" data-d="gasto"></b> de <b class="num">${fmt(R.limite)}</b>${ent ? ` · entrou <b class="num">${fmt(ent)}</b>` : ''}</p>${plano || ''}`;
+      <div class="n-arco-c"><span class="n-rot">Saldo do mês</span><span class="num" id="inSobra"></span>
+        <p class="dia"><span data-d="rot"></span> <span data-d="pordia">· <b class="num" id="inDia"></b> por dia</span></p></div>
+    </div>`;
   $('inCx').innerHTML = `<div class="n-sec"><h3>Caixinhas</h3><button class="link" type="button" data-go="mes">Ver o mês</button></div>
     <div class="n-blocos">${S.caixinhas.map(c => {
       const p = R.por[c.id], cor = esc(corOk(c.cor));
@@ -5511,7 +5518,7 @@ function montarInicio(k, R, dl, ent, plano){
         <span class="n-fita" aria-hidden="true"><i></i></span></button>`;
     }).join('')}<button class="n-bloco n-novo" type="button" data-go="ajustes/caixinhas"><b aria-hidden="true">+</b>Nova caixinha</button></div>`;
   const q = s => $('inResumo').querySelector('[data-d="' + s + '"]');
-  Vis.el = { sobra: $('inSobra'), pordia: $('inDia'), pdia: q('pordia'), rot: q('rot'), ficha: q('ficha'), gasto: q('gasto'), arco: $('arco'), hoje: $('arcoHoje'), hojeTxt: q('hojeTxt'), alerta: q('alerta'), ini: q('ini'), fim: q('fim'), orf: $('inResumo').querySelector('.arco-orf') };
+  Vis.el = { sobra: $('inSobra'), pordia: $('inDia'), pdia: q('pordia'), rot: q('rot'), ficha: q('ficha'), arco: $('arco'), hoje: $('arcoHoje'), hojeTxt: q('hojeTxt'), alerta: q('alerta'), ini: q('ini'), fim: q('fim'), orf: $('inResumo').querySelector('.arco-orf') };
   Vis.seg = {}; Vis.linhas = {}; Vis.lim = {}; Vis.ids = S.caixinhas.map(c => c.id);
   const g0 = Vis.g, e0 = Vis.ent; Vis.g = {}; Vis.ent = {};
   S.caixinhas.forEach(c => {
@@ -5567,9 +5574,9 @@ function desenharInicio(){
   const sobra = r2(Vis.limTotal - gasto), txt = fmt(sobra);
   E.sobra.textContent = txt; E.sobra.classList.toggle('neg', sobra < 0); E.sobra.classList.toggle('longo', fmt(Vis.fin).length > 12); // pelo valor final, para o tamanho não pular durante a contagem
   E.pordia.textContent = fmt(Vis.dl > 0 ? Math.max(0, sobra / Vis.dl) : 0);
-  E.rot.textContent = sobra < 0 ? 'passou do limite' : 'sobram';
+  // 2.3: abaixo do saldo, o total do mês (a renda no modo, senão a soma dos limites); sem limite nenhum, "de R$ 0,00" não diz nada
+  E.rot.textContent = sobra < 0 ? 'passou do limite' : Vis.limTotal > 0 ? 'de ' + fmt(Vis.limTotal) : 'sem limite definido';
   E.pdia.hidden = sobra < 0 || Vis.dl <= 0; // com a sobra negativa (ou num mês que já acabou), "R$ 0,00 por dia" não diz nada
-  E.gasto.textContent = fmt(r2(gasto));
   const d = Math.min(100, Math.max(0, Vis.dia)) / 100, [tx, ty] = arcoXY(d, ARCO_R + 30);
   E.hoje.setAttribute('transform', 'rotate(' + n2(d * 180) + ' ' + ARCO_X + ' ' + ARCO_Y + ')'); E.hoje.setAttribute('visibility', Vis.mesAtual ? 'visible' : 'hidden'); // "hoje" só existe no mês de hoje
   E.hojeTxt.setAttribute('x', tx); E.hojeTxt.setAttribute('y', ty); E.hojeTxt.setAttribute('visibility', Vis.mesAtual && d > .1 && d < .9 ? 'visible' : 'hidden');
@@ -5587,7 +5594,6 @@ function abertura(longa, alvo, diaPct){
     medirAbertura(); // só mede enquanto o visual leve nunca foi mexido
     anima(Vis.el.arco, ENTRA_ARCO, { duration: 700, easing: 'cubic-bezier(.2,.8,.2,1)' });
     tween(v => { Vis.dia = v; }, 0, diaPct, 1000, 80);
-    requestAnimationFrame(() => animarGraficos($('inRitmo'))); // o ritmo do mês se desenha junto, depois que o renderInicio o refaz
   }
   Vis.ids.forEach((id, i) => {
     tween(v => { Vis.g[id] = v; }, 0, alvo[id], longa ? 850 : 350, longa ? 160 + i * 85 : 0, undefined, 'g');
@@ -5768,19 +5774,21 @@ function reservaDe(c, k, R, gs, cs){
   return 'reservado para contas' + (nas.length ? ` · ${n} de ${nas.length} ${nas.length === 1 ? 'paga' : 'pagas'}` : '');
 }
 function renderInicio(){
-  const k = UI.mes, cur = thisMonth(), R = resumoMes(k), dl = daysLeft(k), ent = totalEntradas(k), rt = ritmoMes(k);
+  const k = UI.mes, cur = thisMonth(), R = resumoMes(k), dl = daysLeft(k), rt = ritmoMes(k);
   const pronto = S.onboarded || hasData(S);
   $('inGuia').innerHTML = !S.guiaVisto && pronto && !UI.onbReplay ? `<button class="guia-card slim" type="button" data-go="guia">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5zM4 19.5A2.5 2.5 0 0 1 6.5 17H20"/></svg>
     <span style="flex:1;min-width:0"><b>Novo por aqui? Veja como usar</b></span><span class="go" aria-hidden="true">›</span></button>` : '';
   renderOnb();
   const exN = Object.values(S.meses).reduce((a,m)=>a+(m.gastos||[]).filter(g=>g.ex).length,0) + S.compras.filter(c=>c.ex).length + S.metas.filter(m=>m.ex).length;
-  $('inBanner').innerHTML = backupBanner(exN);
+  $('inBanner').innerHTML = backupBanner(exN, true);
   const diaPct = rt.hoje / rt.dias * 100;
-  // 2.3: o plano da renda (null sem o modo). A linha dele e os fixos/fatia de cada caixinha (a cor de atenção dos blocos, emAtencao) entram na chave
-  const PR = R.renda !== null ? planoRenda(k) : null, plano = planoInicio(R, PR);
+  // 2.3: o plano da renda (null sem o modo): os fixos/fatia de cada caixinha (a cor de atenção dos blocos, emAtencao) entram na chave.
+  // A chave só olha o que o Início mostra: o mês, o total (R.limite, a renda no modo) e as caixinhas. As entradas e a fita da renda ficam no Mês.
+  // O saldo segue os gastos (alvo, logo abaixo) e as próximas contas se refazem sempre (renderProx).
+  const PR = R.renda !== null ? planoRenda(k) : null;
   Vis.fx = PR ? PR.por : null;
-  const chave = JSON.stringify([k, k === cur, dl, ent, R.limite, plano, S.caixinhas.map(c => [c.id, c.nome, corOk(c.cor), iconeDe(c), R.por[c.id].limite, R.por[c.id].gasto > 0, PR ? PR.por[c.id].fixos : null])]);
+  const chave = JSON.stringify([k, k === cur, dl, R.limite, S.caixinhas.map(c => [c.id, c.nome, corOk(c.cor), iconeDe(c), R.por[c.id].limite, R.por[c.id].gasto > 0, PR ? PR.por[c.id].fixos : null])]);
   const alvo = {}; S.caixinhas.forEach(c => { alvo[c.id] = R.por[c.id].gasto; });
   const alvoTxt = JSON.stringify(alvo);
   Vis.fin = R.sobra;
@@ -5788,7 +5796,7 @@ function renderInicio(){
     // refazer o arco no meio da abertura longa (ex.: a primeira compra numa caixinha) não corta a entrada: o marcador de hoje segue e o arco continua de onde estava
     const abrindo = Vis.abriu && Date.now() < Vis.abreAte, decorrido = Date.now() - Vis.abreDe;
     if (abrindo) soltarMov('g'); else { pararMov(); Vis.abreAte = 0; }
-    Vis.fixo = null; Vis.chave = chave; montarInicio(k, R, dl, ent, plano);
+    Vis.fixo = null; Vis.chave = chave; montarInicio(k, R, dl);
     if (abrindo) anima(Vis.el.arco, ENTRA_ARCO, { duration: 700, delay: -decorrido, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
     else if (Vis.abriu) Vis.dia = diaPct;
     Vis.alvo = '';
@@ -5815,31 +5823,9 @@ function renderInicio(){
     desenharInicio();
   }
   Vis.alvo = alvoTxt;
-  // etiquetas: ritmo do mês (pelo ritmo ideal até hoje) e os dias que faltam
-  const chip = $('chipRitmo');
-  chip.hidden = !(rt.limite > 0 && rt.hoje > 0);
-  chip.className = 'n-chip' + (rt.diff > 0.5 ? ' ok' : rt.diff < -0.5 ? ' over' : '');
-  const fechado = k < cur; // mês que já acabou: o ritmo vira "abaixo/acima do limite", como nos Gráficos
-  chip.textContent = rt.diff > 0.5 ? fmt0(rt.diff) + (fechado ? ' abaixo do limite' : ' abaixo do ritmo') : rt.diff < -0.5 ? fmt0(-rt.diff) + (fechado ? ' acima do limite' : ' acima do ritmo') : (fechado ? 'no limite' : 'no ritmo');
-  // ritmo do mês (o cartão inteiro é um link para os Gráficos: sem pontos de tocar aqui)
-  const ate = rt.acumulado.length;
-  $('inRitmo').innerHTML = `<div class="n-sec"><h3>Ritmo do mês</h3><span class="n-ver">ver gráficos ›</span></div><div id="ritmoIni"></div>`
-    + (rt.limite > 0 ? '' : '<p class="hint">Defina os limites das caixinhas para ver o ritmo ideal.</p>');
-  Graf.linha($('ritmoIni'), { serie: rt.acumulado, ideal: rt.ideal, total: rt.base, rotuloTotal: rt.base < rt.limite ? 'dia a dia' : 'limite', alto: 96, marca: ate ? (k === cur ? 'hoje · ' : 'total · ') + fmt0(rt.acumulado[ate - 1]) : '', vazio: 'Ainda sem gastos neste mês.',
-    resumo: ate ? `Gasto do dia a dia acumulado de ${fmt(rt.acumulado[ate - 1])} até o dia ${ate}; no ritmo ideal seriam ${fmt(rt.ideal[ate - 1])}.` : 'Ritmo do mês ainda sem dias.' });
   renderContas(k); // a lista do Mês se refaz também aqui: o aviso das consideradas segue o dia de hoje, como antes
   renderProx(k);
   renderArrumar();
-  const ms = S.metas.slice(0, 3);
-  $('inMetas').innerHTML = `<div class="vhead"><h3>Metas</h3><button class="link" type="button" data-go="metas">${S.metas.length ? 'Ver todas' : 'Criar'}</button></div>` + (ms.length ? ms.map(m => {
-    const p = m.alvo > 0 ? Math.min(100, m.atual / m.alvo * 100) : 0;
-    return `<div class="flat" style="gap:6px"><div class="vhead" style="align-items:baseline"><b>${esc(m.nome)}</b><span class="num hint">${pct(p)}</span></div><div class="bar"><i style="width:${p}%;background:${p >= 100 ? 'var(--ok)' : 'var(--accent)'}"></i></div></div>`;
-  }).join('') : `<p class="hint">Nenhuma meta ainda. Comece pela reserva de emergência.</p>`);
-  // últimos gastos do mês, do mais recente para o mais antigo
-  const ult = gastos(k).filter(g => k !== cur || (g.data || '') <= today()).sort((a, b) => (b.data || '').localeCompare(a.data || '') || (b.criado || 0) - (a.criado || 0)).slice(0, 3);
-  $('inUltimos').hidden = !ult.length;
-  $('inUltimos').innerHTML = ult.length ? `<div class="n-sec"><h3>Últimos gastos</h3><button class="link" type="button" data-go="mes">Ver o mês</button></div><div class="n-linhas">${ult.map(g => { const c = cx(g.caixinha);
-    return `<div class="n-linha">${cxi(c, 'sm')}<span class="txt"><span class="desc">${esc(g.descricao)}</span><small>${esc(c.nome)} · ${esc(dayLabel(g.data))}</small></span><span class="num">${fmt(g.valor)}</span></div>`; }).join('')}</div>` : '';
 }
 
 /* ---------- Bloqueio por PIN (só neste aparelho; não entra no backup) ---------- */
