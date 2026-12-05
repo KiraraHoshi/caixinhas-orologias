@@ -572,8 +572,6 @@ table.mini th{text-transform:none;letter-spacing:0;font-size:.78rem}
 .n-bloco.n-novo{justify-content:center;align-items:center;gap:6px;border-style:dashed;background:none;border-color:var(--glass-line);color:var(--muted);font-weight:600;font-size:.88rem;text-align:center}
 .n-novo b{font-size:1.5rem;line-height:1;color:var(--gold);font-weight:400}
 .n-sec>span:not(.n-chip){font-size:.8rem;color:var(--muted)}
-.n-ver{font-size:.8rem;font-weight:500;color:var(--muted);text-decoration:none;white-space:nowrap} /* "ver gráficos ›": o mesmo nos dois cartões do Início */
-a.n-ver:hover{color:var(--fg)}
 .cmp-h .num{white-space:nowrap}
 .n-lanc{width:100%;margin:0;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;color:var(--fg);font:inherit}
 /* ===== 2.0: Gráficos. Base de desenho única (Graf): o desenho é um SVG com resumo em texto e, por cima,
@@ -737,7 +735,7 @@ input:hover,select:hover,textarea:hover{border-color:color-mix(in srgb,var(--fg)
 .n-fita i{display:block;height:100%;min-width:3px;border-radius:5px}
 .n-fita b{position:absolute;top:-4px;bottom:-4px;width:2.5px;margin-left:-1.25px;border-radius:2px;background:var(--gold);box-shadow:0 0 0 2px color-mix(in srgb,var(--bg) 70%,transparent)}
 :root[data-claro] .n-fita i{filter:brightness(.8) saturate(1.35)}
-/* 2.3: a linha do plano no Início (renda dividida) e o aviso de entradas a mais no Mês */
+/* 2.3: a linha do plano no Mês (renda dividida) e o aviso de entradas a mais no Mês */
 .n-plano{display:flex;flex-direction:column;gap:6px;width:100%;max-width:400px}
 .n-plano .n-fita{height:8px}
 .n-plano p{margin:0;font-size:.8rem;color:var(--muted);text-align:center}
@@ -922,7 +920,7 @@ details.n-quit{box-shadow:none}
   #v-metas #metasResumo{grid-column:1;grid-row:1}
   #v-metas .n-2col>.n-coluna:last-child{grid-column:2;grid-row:1}
   #v-metas #metasLista{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
-  /* Início: esquerda o arco do saldo e a linha de links; direita as caixinhas em grade e as próximas contas.
+  /* Início: esquerda o arco e as próximas contas; direita o Arrumar e as caixinhas; a linha de links fica abaixo das duas.
      ATENÇÃO: o JS (MQ_COLS, em "Render: Início") repete esta condição para mover as peças de coluna. Mudou aqui, mude lá. */
   .n-cols{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:22px;align-items:start}
   /* Gráficos: grade de duas colunas; o ritmo e a comparação ocupam a largura toda */
@@ -1119,7 +1117,7 @@ details.n-quit{box-shadow:none}
         <ol>
           <li>Em <b>Cartão → Meus cartões</b>, cadastre o cartão com o dia de fechamento e o de vencimento.</li>
           <li>Toque no <b>+</b> (ou em <b>Lançar compra no cartão</b>, na aba Cartão), escolha <b>Crédito</b> em “Forma”, o cartão, a <b>caixinha</b> e informe o valor e as parcelas. Para algo que cobra todo mês, marque “Assinatura”.</li>
-          <li>O app calcula em qual fatura cada parcela cai (você pode ajustar a “Fatura”) e avisa se cabe. A <b>sua parte de cada parcela pesa na caixinha no mês em que a fatura vence</b>: um presente em 10× de R$ 100 pesa R$ 100 em Lazer, todo mês, até a última fatura. Assim a sobra do Início já desconta a fatura do salário daquele mês.</li>
+          <li>O app calcula em qual fatura cada parcela cai (você pode ajustar a “Fatura”) e avisa se cabe. A <b>sua parte de cada parcela pesa na caixinha no mês em que a fatura vence</b>: um presente em 10× de R$ 100 pesa R$ 100 em Lazer, todo mês, até a última fatura. Assim o “Saldo do mês” do Início já desconta a fatura do salário daquele mês.</li>
           <li>Se a compra é de outra pessoa, escolha quem em “De quem é” (ou “Dividida” para repartir). Em “Quem te deve nesta fatura” você marca o que já recebeu.</li>
           <li>A parte de outras pessoas não pesa nas suas caixinhas. Em <b>Pessoas e quem te deve</b> você cadastra as pessoas, muda nome e cor, anota dívidas fora do cartão e vê quanto cada uma te deve.</li>
           <li>Para editar uma compra, toque nela: abre a mesma folha de lançar, já preenchida. Quem já usava o app e tem compras sem caixinha vê “Arrumar para a 2.2” no Início e no Cartão: nada muda sozinho, só quando você toca.</li>
@@ -3999,7 +3997,7 @@ function painelMover(c, idx){
     <label class="check"><input type="checkbox" id="cxmvLim" checked> Somar o limite padrão de “${esc(c.nome)}” a essa caixinha</label>
     <div class="btns"><button class="primary" type="button" data-act="cx-move-ok" data-i="${idx}">Levar e remover</button><button class="ghost" type="button" data-act="cx-move-no">Cancelar</button></div></div>`;
 }
-/* Lembretes: no site, só o aviso do Início; no app Android, também a notificação (ver Nativo). */
+/* Lembretes: no site, só o aviso das próximas contas e das consideradas; no app Android, também a notificação (ver Nativo). */
 const Lemb = { fila: Promise.resolve(), t: null, negado: false };
 function lembCfg(){ const c = lsGet(LS_LEMB) || {}; return { ligado: !!c.ligado, antes: [0, 1, 3].includes(c.antes) ? c.antes : 1, hora: Number.isInteger(c.hora) && c.hora >= 0 && c.hora <= 23 ? c.hora : 9 }; }
 /* Notificações do Android: uma por dia de vencimento, juntando o que vence na data, sem valores (aparece na tela bloqueada).
@@ -4314,7 +4312,6 @@ document.addEventListener('click', e => {
       const c = contasNovasConsideradas()[0]; if (!c) break;
       const kc = monthOf(c.vence); if (kc !== UI.mes) { irMes(kc); fecharAjudasInicio(); }
       UI.destaque = kc + '|' + c.id; renderMes(); renderInicio();
-      if (abaAtual() !== 'mes') go('mes');
       const el = $('mesContas').querySelector('.n-destaque');
       if (el) { el.scrollIntoView({ block: 'center', behavior: movLigado() ? 'smooth' : 'instant' }); el.focus({ preventScroll: true }); }
       setTimeout(() => { UI.destaque = null; document.querySelectorAll('#mesContas .n-destaque').forEach(x => x.classList.remove('n-destaque')); }, 2600);

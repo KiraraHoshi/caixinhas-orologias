@@ -511,8 +511,9 @@ const TESTES = {
       return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(1000 - gs.reduce((a, g) => a + g.valor, 0)).replace(/\s/g, " ");
     });
     igual(await p.texto("#inSobra"), esperado, "sobra com os gastos fixos lançados");
-    certo((await p.texto("#mesContas")).includes("Internet"), "o fixo continua nas contas do mês (no Mês)");
     await p.aba("mes");
+    certo(await p.visivel("#mesContas"), "a lista das contas está visível no Mês");
+    certo((await p.texto("#mesContas")).includes("Internet"), "o fixo continua nas contas do mês (no Mês)");
     certo((await p.texto("#mesLista")).includes("Internet"), "os lançamentos continuam no Mês");
     await p.aba("ajustes/aparencia");
     certo((await p.texto("#temaBox")).includes("Meu roxo"), "o tema próprio continua na Aparência");
@@ -1569,6 +1570,8 @@ const TESTES = {
     await fixarHoje(p, "2027-03-10"); // as datas do estado são relativas a "hoje": com o dia fixo o teste não depende do fim do mês
     await semearContas(p);
     await p.recarregar();
+    await p.aba("mes");
+    certo(await p.visivel("#mesContas"), "a lista das contas está visível no Mês");
     const t = await p.texto("#mesContas");
     certo(t.includes("Contas do mês"), "o cartão Contas do mês não apareceu: " + t);
     certo(/Fatura Nubank.*vence amanhã.*R\$ 44,90/.test(t), "fatura de amanhã com o total do cartão: " + t);
@@ -4093,6 +4096,8 @@ Object.assign(TESTES, {
     await comPessoas(p, CONTAS6());
     await p.aba("inicio");
     igual(await p.avaliar(() => !!document.querySelector("#inVencer") || !!document.querySelector("#inFatura")), false, "o A vencer e a Fatura saíram do Início");
+    await p.aba("mes");
+    certo(await p.visivel("#mesContas"), "a lista das contas está visível no Mês");
     const t = await p.texto("#mesContas");
     certo(t.includes("Contas do mês") && t.includes("Fatura Nubank") && t.includes("Aluguel"), "a fatura e os fixos na mesma lista: " + t);
     certo(t.includes("0 de 2 pagas"), "contagem: " + t);
@@ -4194,6 +4199,8 @@ Object.assign(TESTES, {
     certo((await p.texto("#mesResumo .n-chips")).includes("ainda não começou"), "mês futuro: " + await p.texto("#mesResumo .n-chips"));
     // as contas do mês (agora no Mês) são as do mês escolhido no Início (abril: só o Aluguel e a fatura da 2ª parcela)
     await p.aba("inicio");
+    await p.aba("mes");
+    certo(await p.visivel("#mesContas"), "a lista das contas está visível no Mês");
     const t = await p.texto("#mesContas");
     certo(t.includes("Aluguel") && t.includes("Fatura Nubank") && t.includes("vence dia 8"), "contas de abril: " + t);
   },
@@ -4350,7 +4357,7 @@ Object.assign(TESTES, {
     certo(m.dia.startsWith("de R$ 100.000,00"), "o total: " + m.dia);
     // a quebra de linha cai entre "de R$ X ·" e "R$ Y por dia": a segunda linha não começa pelo separador
     const q = await p.avaliar(() => { const a = document.querySelector('#inResumo .dia [data-d="rot"]'), b = document.querySelector('#inResumo .dia [data-d="pordia"]'); return { a: a.textContent, b: b.textContent.trim(), quebrou: b.getBoundingClientRect().top > a.getBoundingClientRect().top + 2 }; });
-    certo(/ ·$/.test(q.a) && !q.b.startsWith("·"), "o separador fica na primeira parte: " + JSON.stringify(q));
+    certo(q.quebrou && / ·$/.test(q.a) && !q.b.startsWith("·"), "o separador fica na primeira parte: " + JSON.stringify(q));
     await p.print("23-inicio-simples-grande-320");
   },
   "2.3: prints do Início simples (escuro e claro)": async (p) => {
@@ -4472,6 +4479,10 @@ Object.assign(TESTES, {
     await p.aba("inicio");
     igual((await p.texto("#inResumo .n-mes")).toLowerCase(), "março", "31/03: o Início mostra março");
     igual(await p.avaliar(() => !!document.querySelector("#mesContas .n-avisoc")), false, "31/03: o Aluguel ainda está a pagar, sem aviso");
+    await p.aba("mes");
+    certo(await p.visivel("#mesContas"), "a lista das contas está visível no Mês");
+    igual(await p.avaliar(() => !!document.querySelector("#mesContas .n-avisoc")), false, "31/03: sem aviso também no Mês");
+    await p.aba("inicio");
     const virar = () => p.avaliar(() => {
       window.__oculto = true; document.dispatchEvent(new Event("visibilitychange"));
       window.__T = new Date(2027, 3, 1, 9).getTime();
@@ -4481,6 +4492,7 @@ Object.assign(TESTES, {
     igual((await p.texto("#inResumo .n-mes")).toLowerCase(), "abril", "01/04: o Início passa para abril");
     certo((await p.texto("#mesContas .n-avisoc")).includes("1 conta venceu e foi considerada paga"), "o aviso das consideradas de março: " + await p.texto("#mesContas"));
     await p.aba("mes");
+    certo((await p.texto("#mesContas .n-avisoc")).includes("1 conta venceu e foi considerada paga"), "o aviso também no Mês: " + await p.texto("#mesContas"));
     await p.clicar('#mesContas [data-act="ini-ok"]');
     await p.avaliar(() => { window.__oculto = true; document.dispatchEvent(new Event("visibilitychange")); window.__oculto = false; document.dispatchEvent(new Event("visibilitychange")); });
     await p.espera(200);
