@@ -422,11 +422,6 @@ html[data-trava] body{overflow:hidden}
 .trava-box input{text-align:center;font:600 1.5rem/1 var(--mono);letter-spacing:.45em;max-width:220px}
 .teclado{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%}
 .teclado button{height:56px;border-radius:14px;border:1px solid var(--line);background:var(--surface);font:600 1.25rem var(--mono);color:var(--fg)}
-.atalhos{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-.atalho{display:flex;flex-direction:column;align-items:flex-start;gap:5px;text-align:left;background:linear-gradient(180deg,var(--surface),color-mix(in srgb,var(--surface) 70%,var(--deep)));border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}
-.atalho svg{width:22px;height:22px;fill:none;stroke:var(--gold);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.atalho b{font-size:.95rem}
-.atalho span{font-size:.78rem;color:var(--muted)}
 .onb p{margin:0}
 .onb .onb-dots{display:flex;gap:6px}
 .onb .onb-dots i{width:22px;height:4px;border-radius:2px;background:var(--track)}
@@ -445,8 +440,6 @@ html[data-trava] body{overflow:hidden}
 .box .help{grid-column:1/-1}
 .chips label{padding:5px 12px 5px 6px}
 .view>div:empty{display:none}
-.atalho.linha{flex-direction:row;align-items:center;gap:10px;padding:12px}
-.atalho.linha b{font-size:.9rem;font-weight:600}
 /* Botão de lançar: o + no meio da barra (2.0) e a folha que sobe */
 .fab{justify-self:center;display:grid;place-items:center;width:56px;height:56px;margin-top:-22px;padding:0;border:0;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--fab-fim));color:var(--accent-ink);box-shadow:0 8px 20px color-mix(in srgb,var(--accent) 35%,rgba(0,0,0,.4)),inset 0 1px 0 rgba(255,255,255,.3)}
 .fab svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
@@ -492,7 +485,7 @@ h3{font-size:1.04rem;letter-spacing:0;text-transform:none}
 .eyebrow{font-family:var(--body);font-size:.82rem;font-weight:500;letter-spacing:0;text-transform:none;color:var(--muted)}
 .num{font-family:inherit;font-variant-numeric:tabular-nums lining-nums;letter-spacing:0}
 .sync{border:0;background:none;padding:0;font-size:.74rem}
-.atalho,.guia-card{background:var(--surface);box-shadow:none;border-color:color-mix(in srgb,var(--line) 55%,transparent)}
+.guia-card{background:var(--surface);box-shadow:none;border-color:color-mix(in srgb,var(--line) 55%,transparent)}
 input,select,textarea{border-radius:12px}
 .primary,.sponsor{background:var(--accent);font-family:var(--body);letter-spacing:0;font-weight:700}
 .pill{border:0;background:color-mix(in srgb,currentColor 15%,transparent);text-transform:none;letter-spacing:0;font-size:.74rem;font-weight:600;padding:2px 9px}
@@ -578,11 +571,9 @@ table.mini th{text-transform:none;letter-spacing:0;font-size:.78rem}
 .n-bloco small:empty{display:none}
 .n-bloco.n-novo{justify-content:center;align-items:center;gap:6px;border-style:dashed;background:none;border-color:var(--glass-line);color:var(--muted);font-weight:600;font-size:.88rem;text-align:center}
 .n-novo b{font-size:1.5rem;line-height:1;color:var(--gold);font-weight:400}
-/* Ritmo do mês no Início (desenhado pelo Graf; tocar leva aos Gráficos) */
-.n-ritmo{text-decoration:none;color:var(--fg);gap:6px}
-.n-ritmo .n-sec span,.n-sec>span:not(.n-chip){font-size:.8rem;color:var(--muted)}
+.n-sec>span:not(.n-chip){font-size:.8rem;color:var(--muted)}
 .n-ver{font-size:.8rem;font-weight:500;color:var(--muted);text-decoration:none;white-space:nowrap} /* "ver gráficos ›": o mesmo nos dois cartões do Início */
-a.n-ver:hover,.n-ritmo:hover .n-ver{color:var(--fg)}
+a.n-ver:hover{color:var(--fg)}
 .cmp-h .num{white-space:nowrap}
 .n-lanc{width:100%;margin:0;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;color:var(--fg);font:inherit}
 /* ===== 2.0: Gráficos. Base de desenho única (Graf): o desenho é um SVG com resumo em texto e, por cima,
@@ -729,10 +720,10 @@ input:hover,select:hover,textarea:hover{border-color:color-mix(in srgb,var(--fg)
 .daygroup:first-child{padding-top:2px}
 .pill{background:color-mix(in srgb,currentColor 14%,transparent)}
 /* blocos que se tocam reagem ao toque (afundam de leve); com "reduzir movimento", sem transição */
-.n-bloco,.atalho,.guia-card,.aj-menu button,.tema-use,.n-lanc,.primary,.ghost,.icon,.calc-tabs button{transition:transform .12s ease-out,background-color .15s}
-.atalho:active,.guia-card:active,.aj-menu button:active,.tema-use:active{transform:scale(.98)}
+.n-bloco,.guia-card,.aj-menu button,.tema-use,.n-lanc,.primary,.ghost,.icon,.calc-tabs button{transition:transform .12s ease-out,background-color .15s}
+.guia-card:active,.aj-menu button:active,.tema-use:active{transform:scale(.98)}
 .primary:active,.ghost:active,.icon:active,.calc-tabs button:active{transform:scale(.96)}
-@media (prefers-reduced-motion:reduce){.n-bloco,.atalho,.guia-card,.aj-menu button,.tema-use,.n-lanc,.primary,.ghost,.icon,.calc-tabs button,details>summary::after{transition:none}}
+@media (prefers-reduced-motion:reduce){.n-bloco,.guia-card,.aj-menu button,.tema-use,.n-lanc,.primary,.ghost,.icon,.calc-tabs button,details>summary::after{transition:none}}
 /* Resumo das telas (Mês, Cartão, Metas): o número grande, etiquetas e a fita */
 .n-resumo{gap:10px;padding:16px 18px;background:radial-gradient(120% 90% at 0 0,color-mix(in srgb,var(--glow) 26%,transparent),transparent 70%),var(--glass)}
 .n-resumo-topo{display:flex;align-items:center;gap:6px;min-height:24px}
@@ -931,7 +922,7 @@ details.n-quit{box-shadow:none}
   #v-metas #metasResumo{grid-column:1;grid-row:1}
   #v-metas .n-2col>.n-coluna:last-child{grid-column:2;grid-row:1}
   #v-metas #metasLista{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
-  /* Início: esquerda arco, ritmo, metas e atalhos; direita caixinhas em grade, contas do mês, últimos gastos.
+  /* Início: esquerda o arco do saldo e a linha de links; direita as caixinhas em grade e as próximas contas.
      ATENÇÃO: o JS (MQ_COLS, em "Render: Início") repete esta condição para mover as peças de coluna. Mudou aqui, mude lá. */
   .n-cols{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:22px;align-items:start}
   /* Gráficos: grade de duas colunas; o ritmo e a comparação ocupam a largura toda */
@@ -2710,7 +2701,7 @@ function renderGraf(k){
   $('gConvite').hidden = !semGasto;
   $('gConvite').innerHTML = semGasto ? `<p>${k > cur ? `${esc(monthLabel(k))} ainda não começou. Os gastos com data neste mês aparecem aqui.` : `Nenhum gasto em ${esc(monthLabel(k))}. Lance o primeiro e os gráficos se desenham.`}</p><button class="primary" type="button" data-act="gasto-novo">Lançar gasto</button>` : '';
   ['gRoscaBox', 'gDiasBox', 'gFormasBox', 'gCompBox'].forEach(id => { $(id).hidden = semGasto; });
-  // ritmo do mês, maior que o do Início, com os dias embaixo
+  // ritmo do mês, com os dias embaixo
   const rt = ritmoMes(k), ate = rt.acumulado.length, fechado = k < cur, chip = $('gRitmoChip');
   chip.hidden = !(rt.limite > 0 && ate > 0);
   chip.className = 'n-chip' + (rt.diff > 0.5 ? ' ok' : rt.diff < -0.5 ? ' over' : '');
@@ -5507,7 +5498,7 @@ function montarInicio(k, R, dl){
       </svg>
       <span class="ficha num" data-d="ficha" aria-hidden="true"></span>
       <div class="n-arco-c"><span class="n-rot">Saldo do mês</span><span class="num" id="inSobra"></span>
-        <p class="dia"><span data-d="rot"></span> <span data-d="pordia">· <b class="num" id="inDia"></b> por dia</span></p></div>
+        <p class="dia"><span data-d="rot"></span> <span data-d="pordia"><b class="num" id="inDia"></b> por dia</span></p></div>
     </div>`;
   $('inCx').innerHTML = `<div class="n-sec"><h3>Caixinhas</h3><button class="link" type="button" data-go="mes">Ver o mês</button></div>
     <div class="n-blocos">${S.caixinhas.map(c => {
@@ -5575,8 +5566,9 @@ function desenharInicio(){
   E.sobra.textContent = txt; E.sobra.classList.toggle('neg', sobra < 0); E.sobra.classList.toggle('longo', fmt(Vis.fin).length > 12); // pelo valor final, para o tamanho não pular durante a contagem
   E.pordia.textContent = fmt(Vis.dl > 0 ? Math.max(0, sobra / Vis.dl) : 0);
   // 2.3: abaixo do saldo, o total do mês (a renda no modo, senão a soma dos limites); sem limite nenhum, "de R$ 0,00" não diz nada
-  E.rot.textContent = sobra < 0 ? 'passou do limite' : Vis.limTotal > 0 ? 'de ' + fmt(Vis.limTotal) : 'sem limite definido';
-  E.pdia.hidden = sobra < 0 || Vis.dl <= 0; // com a sobra negativa (ou num mês que já acabou), "R$ 0,00 por dia" não diz nada
+  // sem limite no mês (total 0), a sobra por dia seria sempre "R$ 0,00": some. O "·" fica junto da 1ª parte, para a quebra de linha não começar por ele.
+  E.pdia.hidden = sobra < 0 || Vis.dl <= 0 || !(Vis.limTotal > 0); // com a sobra negativa, sem limite ou num mês que já acabou, "R$ 0,00 por dia" não diz nada
+  E.rot.textContent = sobra < 0 ? 'passou do limite' : (Vis.limTotal > 0 ? 'de ' + fmt(Vis.limTotal) : 'sem limite definido') + (E.pdia.hidden ? '' : ' ·');
   const d = Math.min(100, Math.max(0, Vis.dia)) / 100, [tx, ty] = arcoXY(d, ARCO_R + 30);
   E.hoje.setAttribute('transform', 'rotate(' + n2(d * 180) + ' ' + ARCO_X + ' ' + ARCO_Y + ')'); E.hoje.setAttribute('visibility', Vis.mesAtual ? 'visible' : 'hidden'); // "hoje" só existe no mês de hoje
   E.hojeTxt.setAttribute('x', tx); E.hojeTxt.setAttribute('y', ty); E.hojeTxt.setAttribute('visibility', Vis.mesAtual && d > .1 && d < .9 ? 'visible' : 'hidden');
