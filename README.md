@@ -6,17 +6,25 @@ App de finanças pessoais em que o dinheiro do mês fica dividido em **caixinhas
 
 | Início | Mês | Gráficos |
 |---|---|---|
-| ![Início com o arco do mês, a sobra e as caixinhas](docs/1-inicio.png) | ![Mês com as caixinhas e o limite de cada uma](docs/2-mes.png) | ![Gráficos com o ritmo do mês e a rosca por caixinha](docs/3-graficos.png) |
+| ![Início com o arco do mês, a sobra e as caixinhas](docs/1-inicio.png) | ![Resumo do Mês com as contas do mês e as caixinhas](docs/2-mes.png) | ![Gráficos do Mês com o ritmo do mês e a rosca por caixinha](docs/3-graficos.png) |
 
 | Cartão (tema Orologia Dia) | Temas (tema Lírio) | Calculadoras (tema Ametista) |
 |---|---|---|
-| ![Fatura do cartão com parcelas e a parte de terceiros](docs/4-cartao.png) | ![Galeria de temas com miniaturas](docs/5-temas.png) | ![Financiamento com o saldo devedor de SAC e PRICE](docs/6-calculadoras.png) |
+| ![Fatura do cartão sendo conferida com o banco, com as compras marcadas e a diferença](docs/4-cartao.png) | ![Galeria de temas com miniaturas](docs/5-temas.png) | ![Financiamento com o saldo devedor de SAC e PRICE](docs/6-calculadoras.png) |
 
 | No computador: Início | No computador: Gráficos |
 |---|---|
 | ![Início no computador, em duas colunas com a barra lateral](docs/7-pc-inicio.png) | ![Gráficos no computador](docs/8-pc-graficos.png) |
 
 [Histórico de versões](CHANGELOG.md) · [Planos](ROADMAP.md) · [App Android](ANDROID.md)
+
+## Novidades da 2.4 "Mais claro"
+
+- **Cartão em camadas:** o total e a fatura em linhas no topo; tocar numa compra abre o detalhe com Editar, Encerrar assinatura e Apagar. Parcelas, assinaturas, quem te deve, próximas faturas, pessoas e cartões ficam em "Mais do cartão", recolhidos. Com mais de um cartão, dá para ver a fatura de um só.
+- **Conferir a fatura com o banco:** marque cada compra que já aparece no app do banco, anote o valor que ele mostra e veja a diferença na hora.
+- **Mês com Resumo, Lançamentos e Gráficos:** os Gráficos moram no Mês agora, e os filtros da lista ficam em "Filtros".
+- **Metas:** tocar numa meta abre o detalhe, com Aportar, Retirar, Editar e Apagar.
+- Nenhum dado e nenhuma conta mudaram. Quem vem direto da 2.1 abre com tudo no lugar.
 
 ## Novidades da 2.3 "Renda e fatias"
 
@@ -60,10 +68,10 @@ Tudo em detalhe no [histórico de versões](CHANGELOG.md).
 - **Caixinhas com limite:** o mês dividido em caixinhas (Lazer, Dia a dia, Objetivos ou as suas), cada uma com limite, cor e ícone. O app mostra quanto sobra em cada uma e no mês, e quanto dá para gastar por dia.
 - **Lançar de qualquer tela:** o **+** abre uma folha com valor, caixinha e o aviso de "cabe / não cabe" na hora. Tocar num lançamento abre a edição (com o botão de apagar).
 - **Início:** o **saldo do mês** em destaque, o arco com setas para trocar de mês, as caixinhas e as próximas contas, com links para registrar entrada, gastos fixos, calculadoras, o Como usar e os Gráficos.
-- **Mês:** além dos limites, as **contas do mês** (fatura e fixos, com o que já foi pago), o **na conta** e a fita da renda dividida; limites por caixinha (do mês ou padrão), **entradas de dinheiro**, **gastos fixos** que se lançam sozinhos todo mês, remanejar limite entre caixinhas, conferência com o saldo real da conta, busca e filtros (inclusive em todos os meses) e exportação em CSV para Excel ou Google Planilhas.
-- **Gráficos:** ritmo do mês, rosca por caixinha, últimos 6 meses, dias do mês (tocar num dia leva à lista daquele dia), formas de pagamento e comparação com o mês anterior por caixinha.
-- **Cartão e parcelas:** cartões com dia de fechamento e vencimento, compras parceladas e assinaturas (cada uma pesa na caixinha dela no mês da fatura), fatura de cada mês com registro do pagamento, gastos de outras pessoas no seu cartão (quem te deve e o que já foi recebido) e as próximas 6 faturas. O app nunca pede número, validade ou código do cartão: só um apelido e os dias.
-- **Metas:** alvo, saldo, aporte mensal e rendimento, com o prazo calculado por juros compostos.
+- **Mês:** em três partes (Resumo, Lançamentos e Gráficos). Além dos limites, as **contas do mês** (fatura e fixos, com o que já foi pago), o **na conta** e a fita da renda dividida; limites por caixinha (do mês ou padrão), **entradas de dinheiro**, **gastos fixos** que se lançam sozinhos todo mês, remanejar limite entre caixinhas, conferência com o saldo real da conta, busca e filtros (inclusive em todos os meses) e exportação em CSV para Excel ou Google Planilhas.
+- **Gráficos (dentro do Mês):** ritmo do mês, rosca por caixinha, últimos 6 meses, dias do mês (tocar num dia leva à lista daquele dia), formas de pagamento e comparação com o mês anterior por caixinha.
+- **Cartão e parcelas:** cartões com dia de fechamento e vencimento, compras parceladas e assinaturas (cada uma pesa na caixinha dela no mês da fatura), fatura de cada mês em linhas (tocar numa compra abre o detalhe), com registro do pagamento e a **conferência com o app do banco** (marcar cada compra e anotar o valor do banco), gastos de outras pessoas no seu cartão (quem te deve e o que já foi recebido) e as próximas 6 faturas. O app nunca pede número, validade ou código do cartão: só um apelido e os dias.
+- **Metas:** alvo, saldo, aporte mensal e rendimento, com o prazo calculado por juros compostos; tocar numa meta abre o detalhe para aportar, retirar ou editar.
 - **Calculadoras:** salário líquido (INSS progressivo, IRRF com a redução de 2026), adicional noturno com hora reduzida e DSR, 13º salário, férias com 1/3 e abono, saque-aniversário do FGTS, **financiamento de imóvel** (SAC e PRICE lado a lado, correção, amortização extra, saldo devedor e aviso quando a parcela passa de 30% da renda), juros compostos e "quanto guardar por mês".
 - **Aparência:** 14 temas, editor para criar o seu com verificação de contraste e o Visual leve (veja [Temas](#temas)).
 - **Backup:** cópia automática diária neste aparelho, pasta do backup (no Chrome e no Edge do computador e no app Android; o app cria ali dentro a pasta "Orolon Caixinhas" e grava nela), exportar e importar em JSON.

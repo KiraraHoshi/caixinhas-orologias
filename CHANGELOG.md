@@ -1,5 +1,36 @@
 # Histórico de versões
 
+## 2.4.0 "Mais claro"
+
+Cada aba ficou mais limpa: a tela mostra o que importa e o resto fica a um toque. Nenhuma função saiu do app e nenhuma conta mudou.
+
+### Cartão
+- **A fatura em primeiro lugar:** o total no topo e, logo abaixo, cada compra numa linha, com o valor e a parcela ("parcela 2/10").
+- **Tocar numa compra abre o detalhe:** a parcela, a caixinha, o cartão e de quem é. Ali ficam Editar, Encerrar assinatura e Apagar compra, que antes apareciam soltos em cada linha.
+- **Mais do cartão:** Parcelas, Assinaturas, Quem te deve, Próximas faturas, Pessoas e Meus cartões ficam recolhidos no fim da tela, cada um com um resumo de uma linha ("3 em andamento", "R$ 66,80 por mês"). Toque para abrir.
+- **Escolher o cartão:** com mais de um cartão, os botões no alto mostram só a fatura de um deles; "Todos" volta à fatura somada.
+- **"Arrumar"** virou uma linha curta, que abre quando você toca.
+
+### Conferir a fatura com o banco
+- **Novo:** em cada cartão, "Conferir com o banco" põe uma caixa de marcar ao lado de cada compra. Com o app do banco aberto ao lado, marque o que já aparece lá.
+- **Quanto já bateu:** o resumo mostra "Conferido R$ X de R$ Y" e fica à vista enquanto você rola a lista.
+- **Valor no banco hoje:** anote o que o banco mostra (dá para somar, como "10,64 + 490,32") e veja a diferença na hora. Se o banco mostra mais, tem algo lá que não está aqui.
+- As marcas ficam guardadas para a próxima vez. Conferir não mexe em nenhuma conta.
+
+### Mês
+- **Três partes no alto: Resumo, Lançamentos e Gráficos.** O Resumo tem a sobra, as contas do mês e as caixinhas; Lançamentos tem a lista com a busca; os filtros (caixinha, forma de pagamento, todos os meses) ficam em "Filtros".
+- **Os Gráficos moram no Mês**, sempre do mês que você está vendo. O link "Gráficos" do Início, a barra lateral do computador e o atalho 3 levam direto a eles. Tocar num dia do calendário abre os lançamentos daquele dia.
+- Os avisos do Mês (backup, dados de exemplo) viraram uma linha com o botão ao lado.
+
+### Metas e Início
+- **Tocar numa meta abre o detalhe:** quanto falta, quanto rende, quando chega, e os botões Aportar, Retirar, Editar e Apagar.
+- **Início:** o "Arrumar" virou uma linha curta, e o aviso de backup diz o risco numa frase ("Sem backup: se o aparelho se perder, os dados vão junto").
+
+### Se você já usa o app
+- **Nada some e nada muda nos seus dados:** é só o lugar onde cada coisa aparece. O "Como usar" mostra onde ficou cada coisa.
+- Quem atualiza direto da 2.1 abre a 2.4 com tudo no lugar: lançamentos, cartões, parcelas, pessoas, metas, PIN e a data do último backup.
+- Um backup feito nesta versão abre na 2.1 sem perder nada.
+
 ## 2.3.0 "Renda e fatias"
 
 Um jeito opcional de montar o plano do mês: você diz quanto ganha, as contas fixas saem primeiro e o resto vira fatias, uma porcentagem para cada caixinha. Quem prefere os limites em reais não precisa mudar nada.

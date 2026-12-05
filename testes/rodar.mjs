@@ -4321,7 +4321,7 @@ Object.assign(TESTES, {
     // o ? do saldo não fala mais de uma etiqueta de ritmo no Início: o ritmo está nos Gráficos
     await p.clicar('#inResumo [data-act="qm"]');
     const ajuda = await p.texto("#v-inicio .qmtxt");
-    certo(!ajuda.includes("etiqueta do ritmo") && ajuda.includes("Nos Gráficos, o ritmo") && ajuda.includes("Saldo do mês"), "ajuda do saldo: " + ajuda);
+    certo(!ajuda.includes("etiqueta do ritmo") && ajuda.includes("Em Mês › Gráficos, o ritmo") /* 2.4: os Gráficos moram no Mês */ && ajuda.includes("Saldo do mês"), "ajuda do saldo: " + ajuda);
     await p.clicar('#inResumo [data-act="qm"]');
     // o que saiu do Início (continua em Gráficos, Metas e Mês)
     const fora = await p.avaliar(() => ["#chipRitmo", "#chipDias", "#inRitmo", "#inMetas", "#inUltimos", ".n-fatos", "#inPlano", ".atalhos"].filter((q) => document.querySelector("#v-inicio " + q)));
@@ -4886,7 +4886,7 @@ Object.assign(TESTES, {
     await p.clicar("#inArrumar .n-arr-linha1");
     certo(await p.visivel("#inArrCorpo") && await p.visivel('#inArrumar select[data-compra="c1"]'), "o conteúdo do Arrumar à vista");
     let txt = await p.texto("#inArrumar");
-    certo(txt.includes("Arrumar para a 2.2") && txt.includes("3 compras do cartão ainda sem caixinha: o plano não conta com elas"), "título e aviso: " + txt);
+    certo(txt.includes("Arrumar o cartão no plano") && txt.includes("3 compras do cartão ainda sem caixinha: o plano não conta com elas"), "título e aviso: " + txt);
     certo(txt.includes("Fone") && txt.includes("Streaming") && txt.includes("Mochila") && !txt.includes("Quitada"), "lista só as ativas: " + txt);
     igual(canon((await guardado(p)).compras), canon(compras), "mostrar a sugestão não grava nada");
     igual(JSON.stringify((await pend(p)).semCx), JSON.stringify(["c1", "c2", "c4"]), "pendenciasArrumar().semCx");
@@ -5018,7 +5018,7 @@ Object.assign(TESTES, {
     const antes = ESTADO21(tabelas);
     await p.avaliar((e) => { localStorage.clear(); localStorage.setItem("caixinhas-orologia-v1", JSON.stringify(e)); }, antes);
     await p.recarregar(); await p.aba("inicio"); await abrirArrT(p);
-    certo((await p.texto("#inArrumar")).includes("Arrumar para a 2.2"), "o cartão Arrumar aparece: " + await p.texto("#inArrumar"));
+    certo((await p.texto("#inArrumar")).includes("Arrumar o cartão no plano"), "o cartão Arrumar aparece: " + await p.texto("#inArrumar"));
     // olhar tudo, sem tocar em nenhuma ação do Arrumar
     for (const t of ["inicio", "mes", "cartao", "graficos", "inicio"]) await p.aba(t);
     await p.clicar('#inArrumar [data-act="arrumar-depois"]');
@@ -5204,16 +5204,16 @@ Object.assign(TESTES, {
     await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-03", compras: [VELHA("c1")] }, DUAS));
     await p.aba("inicio");
     await abrirArrT(p);
-    certo((await p.texto("#inArrumar")).includes("Arrumar para a 2.2"), "o cartão aparece");
+    certo((await p.texto("#inArrumar")).includes("Arrumar o cartão no plano"), "o cartão aparece");
     await p.clicar('#inArrumar [data-act="arrumar-depois"]');
     igual(JSON.stringify((await guardado(p)).arrumarVisto), JSON.stringify(["c1"]), "Agora não guarda o que já foi visto");
     await p.recarregar(); await p.aba("inicio"); await abrirArrT(p);
     let t = await p.texto("#inArrumar");
-    certo(!t.includes("Arrumar para a 2.2") && t.includes("1 compra do cartão ainda sem caixinha"), "abrir de novo fica só no aviso: " + t);
+    certo(!t.includes("Arrumar o cartão no plano") && t.includes("1 compra do cartão ainda sem caixinha"), "abrir de novo fica só no aviso: " + t);
     await mexer(p, (s) => { s.fixos = [{ id: "f1", desc: "Música", valor: 25, caixinha: "lazer", forma: "Crédito", dia: 8, desde: "2027-03", pulados: [] }]; });
     await p.recarregar(); await p.aba("inicio"); await abrirArrT(p);
     t = await p.texto("#inArrumar");
-    certo(t.includes("Arrumar para a 2.2") && t.includes("Música"), "pendência nova traz o cartão de volta: " + t);
+    certo(t.includes("Arrumar o cartão no plano") && t.includes("Música"), "pendência nova traz o cartão de volta: " + t);
   },
   "2.2: compra só de terceiros não pede caixinha": async (p) => {
     await fixarHoje(p, "2027-03-10");
@@ -6668,6 +6668,155 @@ Object.assign(TESTES, {
     // no celular a lista continua na largura toda
     await p.tamanho(412, 900); await p.aba("inicio"); await p.aba("mes"); await mesAbaT(p, "lanc");
     certo((await p.avaliar(() => document.querySelector("#mesPLanc .n-lancs").getBoundingClientRect().width)) > 360, "no celular, a lista ocupa a largura");
+  },
+});
+Object.assign(TESTES, {
+  "2.4: guia e ajudas falam dos lugares novos": async (p) => {
+    await p.aba("guia"); await p.avaliar(() => document.querySelectorAll("#v-guia details").forEach((d) => { d.open = true; }));
+    certo(await p.visivel("#v-guia details:last-of-type .inner"), "o guia aberto");
+    const g = await p.texto("#v-guia");
+    for (const t of ["Mês → Gráficos", "Conferir a fatura com o banco", "Conferir com o banco", "Mais do cartão → Meus cartões", "Mais do cartão → Quem te deve", "Toque numa compra da fatura", "Toque numa meta", "Filtros"]) certo(g.includes(t), "o guia devia falar de “" + t + "”");
+    for (const t of ["Arrumar para a 2.2", "Quem te deve nesta fatura", "Em Gráficos (pelo Início", "na aba Cartão"]) certo(!g.includes(t), "o guia ainda fala de “" + t + "”");
+    // toda seção com "?" tem texto de ajuda (o "?" dos Lembretes ficou vazio quando o aviso "A vencer" saiu do Início, na 2.2)
+    const fonte = readFileSync(join(RAIZ, "index.html"), "utf8");
+    const usados = new Set([...fonte.matchAll(/data-act="qm" data-id="([a-zA-Z]+)"/g), ...fonte.matchAll(/qm\('([a-zA-Z]+)'\)/g)].map((m) => m[1]));
+    const bloco = fonte.slice(fonte.indexOf("const AJUDAS = {"), fonte.indexOf("};", fonte.indexOf("const AJUDAS = {")));
+    const temAjuda = new Set([...bloco.matchAll(/^\s+([a-zA-Z]+): '/gm)].map((m) => m[1]));
+    igual([...usados].filter((id) => id !== "naconta" && !temAjuda.has(id)).join(","), "", "seções com “?” sem texto de ajuda"); // naconta é montado na hora
+    await p.aba("ajustes/lembretes"); await p.clicar('#v-ajustes [data-act="qm"][data-id="vencer"]');
+    certo(await p.visivel('.qmtxt[data-for="vencer"]'), "a ajuda dos Lembretes à vista");
+    certo((await p.texto('.qmtxt[data-for="vencer"]')).includes("Contas do mês"), "a ajuda dos Lembretes diz onde ficam as contas: " + await p.texto('.qmtxt[data-for="vencer"]'));
+  },
+});
+/* ---------- 2.4: retrocompatibilidade com a 2.1 (a versão que está na Play; quem atualiza pula a 2.2 e a 2.3) ---------- */
+// A 2.1.0 é o commit 387045a (fixo de propósito: quando a 2.4 for para a main, "main" deixa de ser a 2.1)
+const COMMIT21 = "387045a";
+const ARQ21 = join(RAIZ, "testes", "tmp-versao-2-1-compat.html");
+const gravar21 = async () => {
+  const env = { ...process.env }; for (const v of ["GIT_DIR", "GIT_INDEX_FILE", "GIT_WORK_TREE"]) delete env[v];
+  const r = spawnSync("git", ["show", COMMIT21 + ":index.html"], { cwd: RAIZ, env, maxBuffer: 64 * 1024 * 1024 });
+  certo(r.status === 0, `git show ${COMMIT21}:index.html falhou (o commit da 2.1 precisa existir; no CI, checkout com fetch-depth: 0): ` + String(r.stderr));
+  certo(/const VERSION = '2\.1\.0'/.test(String(r.stdout)), "o arquivo extraído devia ser a 2.1.0");
+  await writeFile(ARQ21, r.stdout);
+};
+const irPara = async (p, caminho, nome) => {
+  await p.avaliar((c) => { location.href = c; }, caminho); await p.espera(700);
+  certo(await p.ate((c) => location.pathname === c && document.readyState === "complete" && !!window.TemaCx, caminho), nome + " não abriu");
+};
+// o backup exportado pelo botão "Exportar backup" (a página guarda o arquivo em vez de baixar)
+const exportado = async (p) => {
+  await p.avaliar(() => { if (window.__blobs) return; const o = URL.createObjectURL; window.__blobs = []; URL.createObjectURL = (b) => { window.__blobs.push(b); return o.call(URL, b); }; HTMLAnchorElement.prototype.click = function () {}; });
+  await p.aba("ajustes/dados"); await p.avaliar(() => document.querySelector('#v-ajustes [data-act="exp"]').click()); await p.espera(300);
+  const txt = await p.avaliar(async () => { const b = (window.__blobs || []).pop(); return b ? await b.text() : null; });
+  certo(txt && txt.includes("caixinhas"), "o backup devia ser exportado"); return JSON.parse(txt);
+};
+// gasto e limite de cada caixinha num mês, pela conta do app
+const porCx = (p, k) => p.avaliar((k) => { const r = window.__cx.resumoMes(k); return Object.fromEntries(Object.entries(r.por).map(([id, x]) => [id, [x.gasto, x.limite]])); }, k);
+Object.assign(TESTES, {
+  "2.4: quem vem da 2.1 abre a 2.4 com tudo no lugar": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await gravar21();
+    try {
+      // 1) a 2.1 abre os dados e grava do jeito dela (lançar um gasto grava o estado inteiro)
+      await irPara(p, "/testes/tmp-versao-2-1-compat.html", "a 2.1");
+      const e21 = ESTADO21(undefined); delete e21.tabelas; // a 2.1 põe as tabelas dela
+      e21.meses["2027-01"] = { gastos: [{ id: "j1", valor: 80, descricao: "Farmácia", caixinha: "casa", forma: "Débito", data: "2027-01-12", criado: 1 },
+        GCRED("j2", 120, "2027-01-20", { descricao: "Tênis" })], entradas: [{ id: "e0", valor: 2800, descricao: "Salário", data: "2027-01-05", criado: 1 }] };
+      await p.avaliar((e) => { localStorage.clear(); localStorage.setItem("caixinhas-orologia-v1", JSON.stringify(e)); }, e21);
+      await p.recarregar();
+      certo(await p.avaliar(() => !!document.querySelector("#fCompra")), "a página devia ser a 2.1 (tem o formulário #fCompra)");
+      await lancar(p, 12.34, "Padaria"); await p.espera(200);
+      const antes = await guardado(p);
+      certo(antes.meses["2027-03"].gastos.some((g) => g.descricao === "Padaria"), "a 2.1 gravou o gasto novo");
+      for (const k of ["cartaoNoPlanoDesde", "avisoContas", "contas", "arrumarVisto", "renda", "fatias", "conferencia"]) igual(k in antes, false, "a 2.1 não grava " + k);
+      igual(antes.compras.length + "|" + antes.pessoas.length + "|" + antes.dividas.length + "|" + antes.metas.length + "|" + antes.fixos.length + "|" + antes.cartoes.length, "5|2|1|1|2|2", "o que a 2.1 tem");
+      // contas dos meses passados pela 2.1 (antes do corte do cartão as compras do cartão não pesam em caixinha nenhuma)
+      const soma = (k, cx) => Math.round(antes.meses[k].gastos.filter((g) => g.caixinha === cx).reduce((a, g) => a + g.valor, 0) * 100) / 100;
+      const lim = (k, cx) => ((antes.meses[k].limites || {})[cx] ?? antes.limitesPadrao[cx]);
+      // PIN 1234 e backup de 3 dias atrás, feitos na 2.1
+      await p.avaliar(async () => {
+        const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("sal21:1234"));
+        localStorage.setItem("caixinhas-orologia-pin", JSON.stringify({ h: [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join(""), salt: "sal21", m: "s", n: 4, tempo: 0 }));
+        localStorage.setItem("caixinhas-orologia-backup", JSON.stringify(Date.now() - 3 * 86400000));
+      });
+      // 2) a mesma pessoa abre a 2.4
+      await irPara(p, "/index.html", "a 2.4");
+      certo(await p.visivel("#trava"), "com o PIN da 2.1, a 2.4 abre travada");
+      for (const d of "1234") await p.clicar(`#trava [data-tk="${d}"]`);
+      await p.espera(500);
+      igual(await p.visivel("#trava"), false, "o PIN da 2.1 destrava a 2.4");
+      await p.avaliar(() => window.__cx.avisoContasOk()); // algo que grava o estado inteiro: o que mudou só na memória vai junto
+      const depois = await guardado(p);
+      conferirIntacto(antes, depois, "2.1 → 2.4");
+      igual(canon(depois.meses["2027-03"].gastos), canon(antes.meses["2027-03"].gastos), "os gastos do mês atual (fixos já lançados) iguais");
+      igual(JSON.stringify(Object.keys(depois).filter((k) => !(k in antes)).sort()), JSON.stringify(["avisoContas", "cartaoNoPlanoDesde"]), "só os campos novos esperados");
+      igual(depois.cartaoNoPlanoDesde, "2027-03", "o cartão entra no plano a partir do mês atual");
+      for (const k of ["2027-01", "2027-02"]) {
+        const r = await porCx(p, k);
+        for (const cx of ["lazer", "casa"]) igual(canon(r[cx]), canon([soma(k, cx), lim(k, cx)]), `gasto e limite de ${cx} em ${k}`);
+      }
+      igual(canon((await porCx(p, "2027-03")).lazer), canon([soma("2027-03", "lazer"), 650]), "o limite de um mês só (março) continua");
+      // na tela: fevereiro no Mês mostra o mesmo gasto e a mesma sobra
+      igual(canon(await gastoDe(p, "2027-02")), canon([soma("2027-02", "lazer"), lim("2027-02", "lazer") - soma("2027-02", "lazer")]), "Lazer de fevereiro na tela");
+      await p.aba("inicio");
+      certo(await p.visivel("#inArrumar"), "o Arrumar aparece para quem vem da 2.1");
+      await abrirArrT(p);
+      const arr = await p.texto("#inArrumar");
+      certo(arr.includes("Arrumar o cartão no plano") && !/2\.2/.test(arr), "quem pula a 2.2 não lê sobre uma versão que não teve: " + arr);
+      await p.aba("cartao");
+      const cart = await p.texto("#v-cartao");
+      certo(cart.includes("Nubank") && cart.includes("Inter"), "os dois cartões no Cartão: " + cart.slice(0, 200));
+      await p.aba("ajustes/dados");
+      certo((await p.texto("#ajOnde")).includes("Último backup: há 3 dias"), "a data do último backup da 2.1 continua lida: " + await p.texto("#ajOnde"));
+      const bkp = await exportado(p);
+      for (const k of Object.keys(depois)) igual(canon(bkp[k]), canon(depois[k]), "o backup exportado traz " + k);
+      // 3) abrir de novo não muda nada
+      await p.recarregar();
+      for (const d of "1234") await p.clicar(`#trava [data-tk="${d}"]`);
+      await p.espera(400);
+      await p.avaliar(() => window.__cx.avisoContasOk());
+      igual(canon(await guardado(p)), canon(depois), "abrir de novo não muda nada");
+      igual(p.erros.length, 0, "sem erro na página: " + p.erros.join(" | "));
+    } finally { await rm(ARQ21, { force: true }); }
+  },
+  "2.4: backup da 2.4 aberto pela 2.1 não perde nada": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await gravar21();
+    try {
+      // 1) um backup de verdade da 2.4, com tudo o que a 2.2, a 2.3 e a 2.4 acrescentaram
+      const novos = { cartaoNoPlanoDesde: "2027-03", avisoContas: "2027-03-09", arrumarVisto: ["c9"], renda: 3000, rendaDesde: "2027-03", fatias: { lazer: 40 },
+        conferencia: { "k1|2027-03": { itens: ["c1"], banco: 160, em: "2027-03-09" } } };
+      const mes = { renda: 3500, fatias: { lazer: 25 }, contas: { "c:k1": { pago: "2027-03-10", valor: 100 } } };
+      await p.avaliar((e) => { localStorage.clear(); localStorage.setItem("caixinhas-orologia-v1", JSON.stringify(e)); }, Object.assign({ onboarded: true, guiaVisto: true, ...LAZER,
+        cartoes: [{ id: "k1", nome: "Nubank", fecha: 1, vence: 10 }], compras: [COMPRA22({ data: "2027-03-02" })], pessoas: [{ nome: "Ana" }],
+        meses: { "2027-03": Object.assign({ gastos: [{ id: "g1", valor: 40, descricao: "Cinema", caixinha: "lazer", forma: "Pix", data: "2027-03-02", criado: 1 }] }, mes) } }, novos));
+      await p.recarregar();
+      const b24 = await exportado(p);
+      igual(canon(Object.fromEntries(Object.keys(novos).map((k) => [k, b24[k]]))), canon(novos), "o backup da 2.4 tem os campos novos");
+      // 2) a 2.1 abre esse backup e grava (lançar um gasto)
+      await irPara(p, "/testes/tmp-versao-2-1-compat.html", "a 2.1");
+      certo(await p.avaliar(() => !!document.querySelector("#fCompra")), "a página devia ser a 2.1 (tem o formulário #fCompra)");
+      await importarBackup(p, b24);
+      await p.aba("inicio"); await lancar(p, 20, "Pão"); await p.espera(200);
+      const s = await guardado(p);
+      certo(s.meses["2027-03"].gastos.some((g) => g.descricao === "Pão"), "a 2.1 gravou o gasto novo");
+      const confere = (o, nome) => {
+        for (const k of Object.keys(b24).filter((k) => k !== "meses")) igual(canon(o[k]), canon(b24[k]), `${nome}: campo ${k}`);
+        const a = b24.meses["2027-03"], d = o.meses["2027-03"];
+        for (const c of Object.keys(a).filter((c) => c !== "gastos")) igual(canon(d[c]), canon(a[c]), `${nome}: 2027-03.${c}`);
+        igual(canon(d.gastos.slice(0, a.gastos.length)), canon(a.gastos), `${nome}: gastos de antes`);
+      };
+      confere(s, "a 2.1 guarda");
+      // 3) o backup que a 2.1 exporta volta para a 2.4 com tudo
+      const b21 = await exportado(p);
+      confere(b21, "a 2.1 exporta");
+      await irPara(p, "/index.html", "a 2.4");
+      await importarBackup(p, b21);
+      const v = await guardado(p);
+      confere(v, "a 2.4 lê de volta");
+      certo(v.meses["2027-03"].gastos.some((g) => g.descricao === "Pão"), "o gasto lançado na 2.1 chega à 2.4");
+      igual(p.erros.length, 0, "sem erro na página: " + p.erros.join(" | "));
+    } finally { await rm(ARQ21, { force: true }); }
   },
 });
 const srv = await servir();
