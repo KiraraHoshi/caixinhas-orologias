@@ -24,11 +24,11 @@ const HOJE = [2026, 10, 19, 10, 30]; // 19/11/2026, 10h30 (mês começa em 0)
 const LOJA = {
   destaque: ["Orolon Caixinhas", "O dinheiro do mês dividido em caixinhas, com limite e sem susto", "Sem anúncios · Sem conta · Sem internet"],
   prints: [
-    ["inicio", "Contas do mês", "A fatura e as contas fixas, o que já foi pago e o que falta pagar"],
+    ["inicio", "Quanto sobra no mês", "O saldo, quanto dá por dia e as próximas contas"],
     ["lancar", "Cabe ou não cabe?", "No crédito, veja se a parcela cabe na caixinha do mês da fatura"],
     ["graficos", "Para onde foi o dinheiro", "Ritmo do mês e para onde foi cada real"],
     ["mes", "Cada gasto na sua caixinha", "Limite, o que já pesou e quanto sobra por dia, caixinha a caixinha"],
-    ["cartao", "Cartão sem susto", "Assinaturas, quem te deve e as próximas faturas"],
+    ["cartao", "Cartão sem susto", "Confira a fatura com o app do banco, compra por compra"],
     ["metas", "Metas que andam", "Quanto falta e em quanto tempo você chega lá"],
     ["calc", "Financiamento sem mistério", "SAC ou PRICE, e o que a amortização extra economiza"],
     ["temas", "Do seu jeito", "14 temas claros e escuros, ou crie o seu"],
@@ -205,9 +205,7 @@ async function enquadrar(p, y0 = 0, ate = 500) {
 /* ---- as cenas: cada uma deixa o app na tela que será fotografada ---- */
 const CENAS = {
   inicio: async (p) => {
-    await p.aba("inicio");
-    // no celular, começa nas contas do mês (o enquadrar segue dali até um corte limpo); no PC o Início cabe inteiro
-    await p.avaliar(() => { if (innerWidth < 900) scrollTo(0, Math.max(0, document.querySelector("#inContas").getBoundingClientRect().top + scrollY - 24)); });
+    await p.aba("inicio"); // desde a 2.3 o Início é só o saldo, as caixinhas e as próximas contas: a foto começa no topo
   },
   lancar: async (p) => {
     await p.aba("inicio");
@@ -225,11 +223,25 @@ const CENAS = {
   mes: async (p) => { await p.aba("mes"); },
   // (o enquadrar procura, a partir do topo, a primeira rolagem em que a barra cai entre dois cartões)
   cartao: async (p) => {
-    await p.aba("cartao");
-    // começa nas parcelas e assinaturas (o enquadrar segue dali até um corte limpo)
-    await p.avaliar(() => { if (innerWidth < 900) scrollTo(0, Math.max(0, document.querySelector("#cartParcelas").getBoundingClientRect().top + scrollY - 12)); });
+    await p.aba("cartao"); // 2.4: a fatura no topo, em linhas; parcelas, assinaturas e o resto ficam em "Mais do cartão"
+    // 2.4: o cartão principal em conferência com o banco: a geladeira já marcada e o valor do app do banco anotado
+    await p.avaliar(() => document.querySelector('#cartEsc [data-act="cart-sel"][data-id="k1"]').click()); await espera(150);
+    await p.avaliar(() => document.querySelector('#cartFaturas [data-act="conferir"][data-id="k1"]').click()); await espera(150);
+    await p.avaliar(() => {
+      document.querySelector('#cartFaturas input[data-conf="c1"]').click();
+      const b = document.querySelector("#confBanco"); b.value = "667,80"; b.dispatchEvent(new Event("input", { bubbles: true }));
+      document.activeElement && document.activeElement.blur();
+    });
+    await espera(200);
+    // no celular, começa no bloco do cartão (o enquadrar segue dali até um corte limpo)
+    await p.avaliar(() => { if (innerWidth < 900) scrollTo(0, Math.max(0, document.querySelector('#cartFaturas .n-fatura[data-cartao="k1"]').getBoundingClientRect().top + scrollY - 12)); });
   },
-  metas: async (p) => { await p.aba("metas"); },
+  // 2.4: a lista das metas ficou curta (a barra de baixo sempre cortaria algo): a foto é a folha da reserva, aberta por cima da lista
+  metas: async (p) => {
+    await p.aba("metas");
+    await p.avaliar(() => { if (innerWidth < 900) document.querySelector('#metasLista [data-act="ver-meta"][data-id="m1"]').click(); }); await espera(300);
+    await p.avaliar(() => document.activeElement && document.activeElement.blur()); // sem o anel de foco no × da folha
+  },
   calc: async (p) => {
     await p.aba("calc");
     await p.avaliar(() => {

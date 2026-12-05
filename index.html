@@ -1143,7 +1143,7 @@ span.metabox,span.metabox>.bar{display:block}
         <ol>
           <li>Em <b>Mês → Ajustar limites</b>, defina quanto cabe em cada caixinha. Escolha “Padrão” para valer em todos os meses (com a renda dividida ligada, o Padrão vale do mês atual em diante; os meses passados ficam como estavam).</li>
           <li>Toque no <b>+</b> (no computador, em <b>+ Lançar</b>), de qualquer tela, e digite o valor, o que foi e a caixinha. O app avisa se cabe.</li>
-          <li>No <b>Início</b>, acompanhe o saldo do mês, quanto dá por dia, as caixinhas e as próximas contas. As contas do mês e o “na conta” ficam no <b>Mês</b>; o ritmo do mês, nos <b>Gráficos</b>.</li>
+          <li>No <b>Início</b>, acompanhe o saldo do mês, quanto dá por dia, as caixinhas e as próximas contas. As contas do mês e o “na conta” ficam no <b>Mês</b>, em <b>Resumo</b>; o ritmo do mês, em <b>Mês → Gráficos</b>.</li>
         </ol>
       </div>
     </details>
@@ -1188,7 +1188,7 @@ span.metabox,span.metabox>.bar{display:block}
     <details>
       <summary>Errei um valor. E agora?</summary>
       <div class="inner">
-        <p>Na lista de lançamentos do Mês, toque no gasto: ele abre para editar. Corrija e salve. Para apagar, toque em <b>Apagar gasto</b> ali dentro duas vezes (a segunda confirma).</p>
+        <p>Em <b>Mês → Lançamentos</b>, toque no gasto: ele abre para editar. Corrija e salve. Para apagar, toque em <b>Apagar gasto</b> ali dentro duas vezes (a segunda confirma).</p>
       </div>
     </details>
 
@@ -1196,20 +1196,31 @@ span.metabox,span.metabox>.bar{display:block}
       <summary>Compras no cartão, parcelas e assinaturas</summary>
       <div class="inner">
         <ol>
-          <li>Em <b>Cartão → Meus cartões</b>, cadastre o cartão com o dia de fechamento e o de vencimento.</li>
-          <li>Toque no <b>+</b> (ou em <b>Lançar compra no cartão</b>, na aba Cartão), escolha <b>Crédito</b> em “Forma”, o cartão, a <b>caixinha</b> e informe o valor e as parcelas. Para algo que cobra todo mês, marque “Assinatura”.</li>
+          <li>Em <b>Cartão → Mais do cartão → Meus cartões</b>, cadastre o cartão com o dia de fechamento e o de vencimento.</li>
+          <li>Toque no <b>+</b> (ou em <b>Lançar compra no cartão</b>, no fim de Mais do cartão), escolha <b>Crédito</b> em “Forma”, o cartão, a <b>caixinha</b> e informe o valor e as parcelas. Para algo que cobra todo mês, marque “Assinatura”.</li>
           <li>O app calcula em qual fatura cada parcela cai (você pode ajustar a “Fatura”) e avisa se cabe. A <b>sua parte de cada parcela pesa na caixinha no mês em que a fatura vence</b>: um presente em 10× de R$ 100 pesa R$ 100 em Lazer, todo mês, até a última fatura. Assim o “Saldo do mês” do Início já desconta a fatura do salário daquele mês.</li>
-          <li>Se a compra é de outra pessoa, escolha quem em “De quem é” (ou “Dividida” para repartir). Em “Quem te deve nesta fatura” você marca o que já recebeu.</li>
+          <li>Se a compra é de outra pessoa, escolha quem em “De quem é” (ou “Dividida” para repartir). Em <b>Mais do cartão → Quem te deve</b> você marca o que já recebeu.</li>
           <li>A parte de outras pessoas não pesa nas suas caixinhas. Em <b>Mais do cartão › Pessoas</b> você cadastra as pessoas, muda nome e cor, anota dívidas fora do cartão e vê quanto cada uma te deve.</li>
-          <li>Para editar uma compra, toque nela: abre a mesma folha de lançar, já preenchida. Quem já usava o app e tem compras sem caixinha vê “Arrumar para a 2.2” no Início e no Cartão: nada muda sozinho, só quando você toca.</li>
+          <li>Toque numa compra da fatura para ver o detalhe: a parcela, a caixinha, o cartão e de quem é. Ali ficam <b>Editar</b> (abre a folha de lançar já preenchida), <b>Encerrar assinatura</b> (nas assinaturas) e <b>Apagar compra</b>. Todas as parcelas e assinaturas, inclusive as de outros meses, ficam em <b>Mais do cartão</b>, junto com as próximas faturas.</li>
+          <li>Com mais de um cartão, os botões no alto escolhem qual ver; “Todos” mostra a fatura somada.</li>
+          <li>Quem já usava o app e tem compras sem caixinha vê uma linha “coisas para arrumar” no Início e no Cartão: toque nela para abrir. Nada muda sozinho, só quando você toca.</li>
         </ol>
+      </div>
+    </details>
+
+    <details>
+      <summary>Conferir a fatura com o banco</summary>
+      <div class="inner">
+        <p>Com o app do banco aberto ao lado, vá em <b>Cartão</b> e toque em <b>Conferir com o banco</b> no cartão que quer conferir. Marque cada compra que já aparece no banco: o topo mostra quanto já foi conferido.</p>
+        <p>Se quiser, anote o valor que o banco mostra hoje (dá para somar, como “10,64 + 490,32”). O app mostra a diferença: se o banco mostra mais, tem algo lá que não está aqui.</p>
+        <p class="hint">Conferir não muda nenhuma conta: é só para você saber o que já bateu. Toque em <b>Terminar</b> (ou volte) para sair; as marcas ficam guardadas.</p>
       </div>
     </details>
 
     <details>
       <summary>Contas do mês e “na conta”</summary>
       <div class="inner">
-        <p>No <b>Mês</b>, <b>Contas do mês</b> junta a fatura de cada cartão que vence no mês e os gastos fixos à vista. Toque numa conta a pagar para marcar que pagou hoje; tocando numa conta paga você muda a data, desfaz ou (na fatura) informa o valor pago.</p>
+        <p>No <b>Mês</b>, em <b>Resumo</b>, <b>Contas do mês</b> junta a fatura de cada cartão que vence no mês e os gastos fixos à vista. Toque numa conta a pagar para marcar que pagou hoje; tocando numa conta paga você muda a data, desfaz ou (na fatura) informa o valor pago.</p>
         <p>Conta que venceu sem marca vale como <b>considerada paga</b>, e o app avisa no topo do cartão. Toque nela para confirmar que pagou ou dizer que ainda não pagou (fica <b>atrasada</b>).</p>
         <p><b>Pagar não muda o plano:</b> o valor já pesava nas caixinhas desde o início. O pagamento só muda o <b>na conta</b>, que é o dinheiro que deve estar no banco agora: o ponto de partida mais as entradas, menos os gastos à vista e as contas pagas, mais o que outras pessoas já te devolveram. “Depois das contas” desconta também o que ainda falta pagar.</p>
         <p class="hint">O saldo passa sozinho de um mês para o outro. Informe o saldo do banco uma vez e, daí em diante, cada mês continua de onde o anterior parou. Se não bater, informe o saldo inicial do mês em <b>Mês → Conferir com o saldo real</b>. Use as setas ‹ › do Início para ver outros meses, e toque numa caixinha para ver o que pesou nela e mudar o limite só daquele mês.</p>
@@ -1220,6 +1231,7 @@ span.metabox,span.metabox>.bar{display:block}
       <summary>Metas e reserva de emergência</summary>
       <div class="inner">
         <p>Em <b>Metas → Nova meta</b>, defina o alvo, quanto já tem e quanto vai guardar por mês. O app calcula em quanto tempo você chega lá, com rendimento. Comece pela reserva de emergência.</p>
+        <p>Toque numa meta para ver o detalhe (quanto falta, quanto rende, quando chega) e, ali, <b>Aportar</b>, <b>Retirar</b>, <b>Editar meta</b> ou <b>Apagar meta</b>.</p>
         <p class="hint">Os simuladores de juros e de quanto guardar por mês ficam em <b>Início → Calculadoras</b> (ou pelo botão “Simular” em Metas). São estimativas.</p>
       </div>
     </details>
@@ -1235,8 +1247,9 @@ span.metabox,span.metabox>.bar{display:block}
     <details>
       <summary>Buscar gastos, gráficos e planilha</summary>
       <div class="inner">
-        <p>Em <b>Mês → Lançamentos</b>, use a busca e os filtros de caixinha e forma de pagamento. Marque “Buscar em todos os meses” para procurar no histórico inteiro.</p>
-        <p>Em <b>Gráficos</b> (pelo Início, pelo Mês ou pela barra lateral no computador), veja o ritmo do mês, para onde foi o dinheiro, os últimos 6 meses, os dias do mês e as formas de pagamento, além da comparação de cada caixinha com o mês anterior. Toque num ponto para ver o valor.</p>
+        <p>O <b>Mês</b> tem três partes, nos botões do alto: <b>Resumo</b> (sobra, contas e caixinhas), <b>Lançamentos</b> e <b>Gráficos</b>.</p>
+        <p>Em <b>Mês → Lançamentos</b>, use a busca; em <b>Filtros</b> ficam a caixinha, a forma de pagamento e “Buscar em todos os meses”, para procurar no histórico inteiro.</p>
+        <p>Em <b>Mês → Gráficos</b> (ou pelo link “Gráficos” do Início e pela barra lateral no computador), veja o ritmo do mês, para onde foi o dinheiro, os últimos 6 meses, os dias do mês e as formas de pagamento, além da comparação de cada caixinha com o mês anterior. Toque num ponto para ver o valor; toque num dia do calendário para ver os lançamentos dele.</p>
         <p class="hint">Para abrir no Excel ou no Google Planilhas: “Exportar esta lista (.csv)” embaixo da lista, ou “Exportar planilha (.csv)” em Ajustes → Backup e dados.</p>
       </div>
     </details>
@@ -1252,7 +1265,7 @@ span.metabox,span.metabox>.bar{display:block}
     <details>
       <summary>Conferir com o saldo do banco</summary>
       <div class="inner">
-        <p>Em <b>Mês → Conferir com o saldo real</b>, informe o saldo do banco hoje (e, se quiser, o do início do mês). O app compara com o “na conta”, que já desconta as contas pagas, e mostra se algum gasto ficou sem lançar.</p>
+        <p>Em <b>Mês → Resumo → Conferir com o saldo real</b>, informe o saldo do banco hoje (e, se quiser, o do início do mês). O app compara com o “na conta”, que já desconta as contas pagas, e mostra se algum gasto ficou sem lançar.</p>
       </div>
     </details>
 
@@ -1905,7 +1918,7 @@ span.metabox,span.metabox>.bar{display:block}
 <script>
 (function(){
 'use strict';
-const VERSION = '2.3.0';
+const VERSION = '2.4.0';
 // Pacote da Google Play: o scripts/preparar-www.mjs troca para true quando monta com CX_LOJA=1 (workflow android-loja.yml).
 // No site e no APK de teste fica false. Hoje nenhum texto do app depende disso (não há aviso de "versão nova" apontando para
 // o GitHub, como no Orolon Player); a marca existe para o que precisar ser diferente na versão da loja.
@@ -1916,13 +1929,14 @@ const PALETA = ['#9C9BF5','#E3C98A','#C9A6F5','#8FD3B4','#F2A48A','#8FB8F5','#F2
 
 /* ---------- Ajuda curta (botões "?") ---------- */
 const AJUDAS = {
-  sobra: 'Sobra do mês é a soma dos limites das caixinhas menos o que já pesou nelas: os gastos à vista, os gastos fixos (reservados desde o dia 1) e a sua parte da fatura do cartão que vence no mês. O valor “por dia” divide a sobra pelos dias que faltam no mês: é quanto dá para gastar por dia sem estourar. No arco do Início, cada pedaço colorido é uma caixinha: o tamanho é o quanto ela já gastou do limite total do mês, e o que passou do limite da caixinha fica em vermelho. O marcador dourado mostra em que ponto do mês estamos. Nos Gráficos, o ritmo do mês compara o que você gastou até hoje com o ritmo ideal (limite dividido pelos dias do mês). No Início, este valor aparece como Saldo do mês.',
+  sobra: 'Sobra do mês é a soma dos limites das caixinhas menos o que já pesou nelas: os gastos à vista, os gastos fixos (reservados desde o dia 1) e a sua parte da fatura do cartão que vence no mês. O valor “por dia” divide a sobra pelos dias que faltam no mês: é quanto dá para gastar por dia sem estourar. No arco do Início, cada pedaço colorido é uma caixinha: o tamanho é o quanto ela já gastou do limite total do mês, e o que passou do limite da caixinha fica em vermelho. O marcador dourado mostra em que ponto do mês estamos. Em Mês › Gráficos, o ritmo do mês compara o que você gastou até hoje com o ritmo ideal (limite dividido pelos dias do mês). No Início, este valor aparece como Saldo do mês.',
   // 2.3: a mesma ajuda quando o mês visto está no modo da renda (o botão "?" escolhe esta)
   sobraRenda: 'Com a renda dividida, sobra do mês é a sua renda menos o que já pesou nas caixinhas: os gastos à vista, os gastos fixos (reservados desde o dia 1) e a sua parte da fatura do cartão que vence no mês. O dinheiro que ficou “sem caixinha” conta como sobra. O valor “por dia” divide a sobra pelos dias que faltam no mês: é quanto dá para gastar por dia sem estourar. No resumo do Mês, a linha embaixo da sobra mostra a renda, as contas fixas, a fatia de cada caixinha e o que ficou sem caixinha. No Início (o Saldo do mês), cada pedaço colorido do arco é o quanto uma caixinha já gastou, e o que passou do limite dela (contas fixas mais a fatia) fica em vermelho. Uma caixinha só de contas, com tudo lançado, fica tranquila. Se entrar mais que a renda (13º, hora extra), o Mês avisa e “Dividir também” usa o que entrou como a renda daquele mês.',
   gasto: 'Digite o valor, escolha a caixinha e diga o que foi: o app mostra na hora se cabe. Em Crédito, com um cartão cadastrado, o app lança uma compra na fatura (parcelas, assinatura e de quem é) e a sua parte pesa na caixinha no mês da fatura. Se uma caixinha estourar, dá para remanejar limite de outra, em “Remanejar entre caixinhas”.',
   atencao: 'Caixinhas que já usaram 80% ou mais do limite, ou que já estouraram.',
   limites: 'Sem a renda dividida, cada caixinha tem um limite em reais. Com “Dividir a minha renda”, você diz quanto ganha por mês e o app faz a conta: primeiro saem as contas fixas do mês, pelo valor exato; o que sobra é dividido em fatias, uma porcentagem para cada caixinha. O limite de cada caixinha é a fatia dela mais as contas fixas dela. O que as fatias não somam até 100% fica em “Sem caixinha”: dinheiro livre, que conta como sobra do mês. “Só este mês” muda a renda ou as fatias só no mês que você está vendo (hora extra, 13º, mês fraco); “Padrão” vale do mês atual em diante, sem mexer nos meses que já passaram. Desligar volta aos limites de antes, em reais.',
   contas: 'As faturas dos cartões e os gastos fixos à vista do mês. Toque numa conta a pagar para marcar que pagou hoje. Conta que venceu sem marca vale como paga (“considerada paga”): toque nela para confirmar ou dizer que ainda não pagou. Pagar não muda o plano: o valor já pesava nas caixinhas. Só muda o “na conta”. Fatura paga com valor menor mostra quanto faltou: esse resto não entra no “depois das contas”. Se já pagou junto, ou quando pagar, corrija o valor pago tocando na conta.',
+  vencer: 'Em Mês › Resumo, Contas do mês lista as faturas dos cartões e os gastos fixos à vista, com o dia de vencer, e avisa o que vence nos próximos 7 dias. No app Android, o celular também pode avisar por notificação: ela diz o nome da conta e quando vence, sem o valor.',
   proximas: 'Quanto deve vir nas próximas faturas, com as parcelas e assinaturas que você já cadastrou. A sua parte de cada fatura já pesa nas caixinhas do mês em que ela vence, então o que vem pela frente aparece como comprometido nos meses seguintes.',
   terceiros: 'Compras no seu cartão que são de outras pessoas. Marque como recebido quando a pessoa te pagar.',
   pessoas: 'Quem te deve: a parte de cada pessoa nas faturas até este mês que você ainda não marcou como recebidas, mais as dívidas anotadas fora do cartão. Em Editar você muda o nome (ele muda em todas as compras) e a cor. Dívida fora do cartão é só anotação: não mexe nas caixinhas.',
@@ -6137,8 +6151,8 @@ function arrumarHtml(P, noInicio){
   const cur = thisMonth(), nomeCt = id => (S.cartoes.find(x => x.id === id) || {}).nome || '';
   const selCt = (ids, rot) => ids.length > 1 ? `<select data-cartao-de aria-label="${esc(rot)}">${ids.map(id => `<option value="${esc(id)}">${esc(nomeCt(id))}</option>`).join('')}</select>` : '';
   const linha = (attr, desc, sub, valor, acao) => `<div class="n-arr-linha"${attr}><span class="txt"><span class="desc">${esc(desc)}</span><small>${esc(sub)}</small></span><span class="num">${fmt(valor)}</span>${acao ? `<span class="n-arr-acao">${acao}</span>` : ''}</div>`;
-  let h = `<div class="n-sec"><h3>Arrumar para a 2.2</h3>${noInicio ? '<button class="link" type="button" data-act="arrumar-depois">Agora não</button>' : ''}</div>
-    <p class="hint">Na 2.2 o cartão entra no plano: cada parcela pesa na caixinha no mês da fatura. Nada muda até você tocar.</p>
+  let h = `<div class="n-sec"><h3>Arrumar o cartão no plano</h3>${noInicio ? '<button class="link" type="button" data-act="arrumar-depois">Agora não</button>' : ''}</div>
+    <p class="hint">Agora o cartão entra no plano: cada parcela pesa na caixinha no mês da fatura. Nada muda até você tocar.</p>
     <p class="n-arr-sobra">Sobram em ${esc(soMes(cur))}: antes <b class="num">${fmt(P.antes)}</b> · agora <b class="num${P.agora < 0 ? ' neg' : ''}">${fmt(P.agora)}</b> <button class="link" type="button" data-go="mes" data-open="dLim">Ajustar limites</button></p>`;
   const livres = P.semCx.filter(c => !c.jaLancada).length;
   if (P.semCx.length) h += `<div class="n-arr-bloco"><p class="n-arr-tit">${esc(arrumarAviso(P.semCx.length))}</p>` + P.semCx.map(c => {

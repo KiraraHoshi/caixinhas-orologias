@@ -2,9 +2,9 @@
 
 O que vem depois da 2.0. O núcleo continua grátis, offline, sem conta e sem anúncios: nenhuma função do app é ou será paga.
 
-## Onde o app está (03/12/2026)
+## Onde o app está (05/12/2026)
 
-A **2.3 "Renda e fatias"** acrescenta o modo opcional de dividir a renda em fatias por caixinha (item 10 abaixo, feito). A **2.2 "Contas do mês"** põe o cartão dentro das caixinhas e cria as contas do mês com "na conta" (item 9 abaixo, feito). A **2.0 "Noite Orologia"** reúne o visual novo, a tela de Gráficos, o uso no computador, 14 temas e o widget do Android (veja o [histórico](CHANGELOG.md)). Com ela, o que falta para lançar não é função, é publicação.
+A **2.4 "Mais claro"** arruma a interface de todas as abas: o Cartão em camadas, com a conferência da fatura com o banco; o Mês com Resumo, Lançamentos e Gráficos; as metas com folha de detalhe (itens 5, 6 e 8 abaixo, a parte de interface). A **2.3 "Renda e fatias"** acrescenta o modo opcional de dividir a renda em fatias por caixinha (item 10 abaixo, feito). A **2.2 "Contas do mês"** põe o cartão dentro das caixinhas e cria as contas do mês com "na conta" (item 9 abaixo, feito). A **2.0 "Noite Orologia"** reúne o visual novo, a tela de Gráficos, o uso no computador, 14 temas e o widget do Android (veja o [histórico](CHANGELOG.md)). Com ela, o que falta para lançar não é função, é publicação.
 
 ## Próximos passos
 
@@ -38,22 +38,28 @@ A **2.3 "Renda e fatias"** acrescenta o modo opcional de dividir a renda em fati
    - campo **"valor no banco hoje"** na fatura aberta, mostrando a diferença;
    - assinatura com **dia da cobrança** e cada item da fatura aberta com **"já apareceu no banco"**, marcado na mão (opção B escolhida).
 
+   **FEITO na 2.4 (05/12/2026), a parte de interface:** "Conferir com o banco" em cada cartão, com uma caixa de marcar por compra ("já apareceu no banco"), o "valor no banco hoje" com a diferença e o resumo "Conferido" à vista ao rolar; as marcas ficam guardadas por cartão e mês. As setas de mês no Início já tinham entrado na 2.2. **Fica para depois:** "parcela atual N de M" ao cadastrar, desestimular o "Terceiros" genérico e o dia da cobrança da assinatura.
+
 6. **Limite da caixinha por mês fácil de achar** (pedido do Jo-ah em 01/12/2026: mudar o limite de um mês só foi uma dificuldade). A função já existe em **Mês › Ajustar limites › "Só este mês"**, mas fica numa seção fechada e ninguém acha. Ideias:
    - tocar numa caixinha (no Início ou no Mês) abre um atalho "mudar o limite deste mês";
    - no Mês, mostrar de forma visível quando o mês tem limites próprios ("limites ajustados neste mês") e o caminho para voltar ao padrão;
    - em Ajustes › Caixinhas, uma linha dizendo que lá fica o limite padrão e que cada mês pode ter o seu.
 
+   **FEITO em parte:** tocar numa caixinha (Início ou Mês) mostra o que pesou nela e muda o limite só daquele mês (2.2); na 2.4 o Mês ficou mais curto (Resumo, Lançamentos e Gráficos), com as ferramentas recolhidas no fim do Resumo. O aviso de "limites ajustados neste mês" e a linha em Ajustes › Caixinhas ficam para depois.
+
 7. **Botões do backup mais claros** (pedido do Jo-ah em 01/12/2026):
    - **No celular, "Enviar backup" abre o compartilhar do aparelho com o arquivo.** Hoje isso já acontece, mas o botão se chama "Exportar backup (.json)" e o "Enviar backup" fica escondido no app. Juntar num botão só, com o nome "Enviar backup".
    - **No PC, o Jo-ah queria um .json na área de transferência**, para colar como arquivo. O navegador não deixa um site pôr arquivo na área de transferência, só texto e imagem (**a confirmar** se algo mudou). O que dá hoje: "Copiar backup" copia o texto, "Exportar" baixa o .json, e "Enviar backup" abre o compartilhar do Windows quando o navegador permite. Alternativa a estudar: depois de baixar, mostrar onde o arquivo foi parar.
 8. **Menos idas e vindas entre telas** (01/12/2026): ao conferir as faturas, foi preciso passar por muitas telas. Ideia geral, a detalhar: o que se confere junto (fatura, assinaturas, quem te deve) devia estar a um toque, sem trocar de aba várias vezes.
+
+   **FEITO na 2.4 (05/12/2026):** no Cartão, a fatura fica no topo e cada compra abre uma folha de detalhe (editar, encerrar, apagar); parcelas, assinaturas, quem te deve, próximas faturas, pessoas e cartões ficam em "Mais do cartão", na mesma aba; com mais de um cartão, dá para ver um só. Os Gráficos entraram no Mês (o Jo-ah não os achava), as metas abrem uma folha de detalhe e o "Arrumar" virou uma linha curta. **Fica para depois:** um painel lateral no computador (hoje a folha serve também lá).
 9. **FEITO na 2.2 (03/12/2026): contas do mês, cartão dentro das caixinhas e Início mais claro** (pedido do Jo-ah em 03/12/2026). Desenho em [`docs/superpowers/specs/2026-12-03-caixinhas-2.2-contas-do-mes-design.md`](docs/superpowers/specs/2026-12-03-caixinhas-2.2-contas-do-mes-design.md):
    - a sua parte de cada parcela e assinatura pesa na caixinha **no mês em que a fatura vence** (hoje as compras do cartão não entram em caixinha nenhuma);
    - um lugar só para lançar no crédito (a folha de lançar), assinaturas e parcelas em listas próprias, com "acaba em";
    - **Contas do mês** (fatura e fixos) com a pagar, paga e "considerada paga" com aviso;
    - linha **"na conta"** no Início, com o saldo passando de um mês para o outro, e o "Conferir com o saldo real" descontando o que foi pago;
    - setas de mês no Início, limite do mês ao tocar na caixinha, ritmo só com o dia a dia e o backup num botão só (itens 6 e 7 e parte do 5 e do 8).
-   Dos itens 5 a 8 entraram as setas de mês, o limite do mês ao tocar na caixinha e o botão único de backup. **Fica para a versão seguinte (2.4)** o resto dos itens 5 e 8: a conferência de fatura (parcela "N de M", dia da cobrança, "já apareceu no banco", "valor no banco hoje" e o aviso sobre o "Terceiros").
+   Dos itens 5 a 8 entraram as setas de mês, o limite do mês ao tocar na caixinha e o botão único de backup. A conferência de fatura ("já apareceu no banco" e "valor no banco hoje") entrou na 2.4; parcela "N de M", dia da cobrança e o aviso sobre o "Terceiros" continuam no item 5.
 
 10. **FEITO na 2.3 (03/12/2026): dividir a renda em fatias** (opcional). Informa a renda, as contas fixas saem primeiro, o resto vira fatias em porcentagem por caixinha, com "Sem caixinha", ajuste "só este mês", aviso quando entra mais que a renda e pergunta da renda na apresentação inicial. Meses passados e limites digitados não mudam.
 
