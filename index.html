@@ -815,7 +815,7 @@ input:hover,select:hover,textarea:hover{border-color:color-mix(in srgb,var(--fg)
 .n-arr-aviso>span{flex:1 1 170px;min-width:0}
 details.n-quit{box-shadow:none}
 @media (max-width:520px){.n-compras .item .act{grid-column:2/-1;justify-self:start;flex-wrap:wrap;margin-top:4px}}
-#cartTerceiros:focus{outline:none}
+#cartTerceiros:focus,.n-fatura:focus,#cartFaturas:focus,.n-compras:focus{outline:none}
 .n-quit .item{opacity:.85}
 .n-kt-aviso{color:var(--over)}
 .n-pterc{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;margin:0}
@@ -4491,7 +4491,7 @@ document.addEventListener('click', e => {
     }
     case 'del-compra': {
       if (UI.armed !== 'c:' + id) { arm('c:' + id); renderCartao(); break; }
-      disarm(); guardandoConsideradas(() => { S.compras = S.compras.filter(c => c.id !== id); }); if (UI.editC === id) fecharFolha(); persist({ estado: true }); renderCartao(); toast('Compra apagada'); break;
+      disarm(); guardandoConsideradas(() => { S.compras = S.compras.filter(c => c.id !== id); }); persist({ estado: true }); renderCartao(); toast('Compra apagada'); break;
     }
     case 'ass-end': { // vendo um mês passado, encerra a partir da fatura do mês atual: nunca reescreve meses passados
       const c = S.compras.find(c => c.id === id), de = UI.cart > thisMonth() ? UI.cart : thisMonth();
@@ -4645,7 +4645,7 @@ const Cxf = { k: null, id: null, hist: false, antes: null, onde: '', mesVal: '' 
 function cxAberta(){ return !$('folhaCx').hidden; }
 /* 2.4: folha de uma compra do cartão (linhas da fatura, de Parcelas e de Assinaturas). Mesmo molde: fundo e × fecham, Esc e o voltar
    do Android fecham pelo passo do histórico, o foco volta à linha que abriu (ou à mesma compra na mesma lista, se ela foi refeita). */
-const Cmp = { id: null, hist: false, antes: null, onde: '' };
+const Cmp = { id: null, cartao: '', hist: false, antes: null, onde: '' };
 function compraAberta(){ return !$('folhaCompra').hidden; }
 function algumaFolha(){ return folhaAberta() || pagAberta() || cxAberta() || compraAberta(); }
 const soMes = k => monthLabel(k).split(' de ')[0].toLowerCase();
@@ -4779,7 +4779,7 @@ function pintarCompra(){
 }
 function abrirCompra(id, de){
   if (!S.compras.some(c => c.id === id) || folhaAberta() || pagAberta() || cxAberta()) return;
-  Cmp.id = id; pintarCompra();
+  Cmp.id = id; Cmp.cartao = (S.compras.find(c => c.id === id) || {}).cartao || ''; pintarCompra();
   if (compraAberta()) return;
   Cmp.antes = de || document.activeElement;
   const lista = Cmp.antes && Cmp.antes.closest ? Cmp.antes.closest('#cartFaturas, #cartParcelas, #cartAssin') : null; Cmp.onde = lista ? lista.id : '';
@@ -4797,6 +4797,8 @@ function fecharCompra(peloVoltar){
   Cmp.hist = false;
   let el = Cmp.antes && document.contains(Cmp.antes) ? Cmp.antes : null;
   if (!el && Cmp.id) el = [...document.querySelectorAll((Cmp.onde ? '#' + Cmp.onde : '#v-cartao') + ' [data-act="ver-compra"]')].find(x => x.dataset.id === Cmp.id) || null;
+  // a compra foi apagada (a linha sumiu): o foco vai para o bloco do cartão dela (ou para a lista de onde veio), não cai no body
+  if (!el) { el = (Cmp.onde === 'cartFaturas' || !Cmp.onde ? [...document.querySelectorAll('#cartFaturas .n-fatura')].find(x => x.dataset.cartao === Cmp.cartao) || $('cartFaturas') : $(Cmp.onde)) || null; if (el && el.tabIndex < 0 && !el.hasAttribute('tabindex')) el.tabIndex = -1; }
   try { if (el) el.focus({ preventScroll: true }); } catch (err) {}
 }
 /* 2.3: no modo, a dica diz quanto a fatia digitada dá em reais (mais as contas fixas da caixinha) */
