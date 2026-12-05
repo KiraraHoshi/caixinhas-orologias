@@ -977,7 +977,7 @@ const TESTES = {
       // sobra negativa: não diz "R$ 0,00 por dia"
       const dia = await p.avaliar(() => document.querySelector("#inResumo .dia").innerText.replace(/\s+/g, " ").trim()); // o que aparece (e o leitor de tela ouve)
       if (comGasto) certo(dia === "passou do limite" && !/por dia/.test(dia), "com a sobra negativa o centro do arco devia dizer só que passou do limite: " + dia);
-      else certo(/por dia/.test(dia), "sem gasto o centro do arco diz o valor por dia: " + dia);
+      else igual(dia, "sem limite definido", "sem limite e sem gasto o centro do arco não diz \"R$ 0,00 por dia\" (2.3)");
     }
   },
   "Estourou: mostra quanto passou": async (p) => {
@@ -2438,17 +2438,18 @@ const TESTES = {
   },
   "Celular deitado: a barra não cobre o arco nem o conteúdo": async (p) => {
     await comExemplo(p);
-    // 2.3: os selos (n-chips) saíram do resumo; a última linha dele é a do total e do por dia (.dia), que entra no lugar
+    // 2.3: os selos (n-chips) saíram do resumo; a última linha dele é a do total e do por dia (.dia), que entra no lugar; o último item do Início é a linha de links
     const cruza = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
     for (const [w, h] of [[844, 390], [640, 360]]) {
       await p.tamanho(w, h); await p.recarregar();
       const m = await p.avaliar(() => {
         const r = (q) => { const b = document.querySelector(q).getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom }; };
         const itens = [...document.querySelectorAll(".tabs nav > *")].map((e) => e.getBoundingClientRect()).map((b) => ({ top: b.top, bottom: b.bottom }));
-        return { barra: r(".tabs"), chips: r("#inResumo .dia"), arco: r("#arco"), wrap: document.querySelector(".wrap").getBoundingClientRect().right - parseFloat(getComputedStyle(document.querySelector(".wrap")).paddingRight), itens, alto: innerHeight };
+        return { barra: r(".tabs"), chips: r("#inResumo .dia"), links: r("#inLinks"), arco: r("#arco"), wrap: document.querySelector(".wrap").getBoundingClientRect().right - parseFloat(getComputedStyle(document.querySelector(".wrap")).paddingRight), itens, alto: innerHeight };
       });
       certo(!cruza(m.barra, m.chips) && !cruza(m.barra, m.arco), `em ${w}x${h} a barra cobre o arco ou as etiquetas: ` + JSON.stringify(m));
       certo(m.wrap <= m.barra.left + 0.5 || m.wrap <= 0 || m.barra.top >= m.chips.bottom, `em ${w}x${h} o conteúdo passa por baixo da barra: ` + JSON.stringify(m));
+      certo(!cruza(m.barra, m.links) || m.wrap <= m.barra.left + 0.5, `em ${w}x${h} a barra cobre a linha de links (último item do Início): ` + JSON.stringify(m));
       certo(m.itens.every((i) => i.top >= 0 && i.bottom <= m.alto), `em ${w}x${h} algum botão da barra sai da tela: ` + JSON.stringify(m.itens));
       // as abas continuam funcionando
       await p.clicar('.tabs a[data-tab="mes"]');
@@ -4347,6 +4348,9 @@ Object.assign(TESTES, {
     igual(m.estoura, "", "peças do resumo com rolagem de lado");
     igual(m.fora, "", "textos do centro que passam da caixa do arco");
     certo(m.dia.startsWith("de R$ 100.000,00"), "o total: " + m.dia);
+    // a quebra de linha cai entre "de R$ X ·" e "R$ Y por dia": a segunda linha não começa pelo separador
+    const q = await p.avaliar(() => { const a = document.querySelector('#inResumo .dia [data-d="rot"]'), b = document.querySelector('#inResumo .dia [data-d="pordia"]'); return { a: a.textContent, b: b.textContent.trim(), quebrou: b.getBoundingClientRect().top > a.getBoundingClientRect().top + 2 }; });
+    certo(/ ·$/.test(q.a) && !q.b.startsWith("·"), "o separador fica na primeira parte: " + JSON.stringify(q));
     await p.print("23-inicio-simples-grande-320");
   },
   "2.3: prints do Início simples (escuro e claro)": async (p) => {
