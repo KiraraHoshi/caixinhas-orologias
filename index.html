@@ -2811,6 +2811,8 @@ function irMesAba(aba){
   const h = aba === 'graf' ? '#graficos' : '#mes';
   try { if (location.hash !== h) history.replaceState(null, '', h); } catch (e) {}
   mostrarMesAba();
+  // a parte nova começa à vista: sobe até a chave (sem animação, vale também para "reduzir movimento")
+  try { $('mesChave').scrollIntoView({ block: 'start', behavior: 'instant' }); } catch (e) {}
 }
 function mostrarMesAba(){
   const a = UI.mesAba, trocou = UI.mesAbaVista !== a; UI.mesAbaVista = a;

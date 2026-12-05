@@ -38,8 +38,9 @@ Tudo funciona sem internet. Não tem conta, não tem anúncio e nada sai do seu 
 SEU MÊS NUM OLHAR
 • Um arco com a parte de cada caixinha, na cor dela, e um marcador de onde o mês está
 • Sobra do mês e quanto dá por dia sem estourar
-• Ritmo do mês: veja se está gastando acima ou abaixo do ideal
-• Contas do mês (fatura e gastos fixos) com o que já foi pago, o dinheiro na conta e as metas no Início
+• No Início: o saldo do mês, as caixinhas e as próximas contas a pagar
+• No Mês: as contas (fatura e gastos fixos) com o que já foi pago, o dinheiro na conta e a lista de lançamentos
+• Metas numa aba só delas; ritmo do mês e gráficos dentro do Mês
 
 LANÇAR EM SEGUNDOS
 • O botão + abre a folha de lançar de qualquer tela
@@ -56,7 +57,7 @@ GRÁFICOS
 
 CARTÃO SEM SUSTO
 • Compras parceladas e assinaturas
-• Fatura de cada mês e as próximas 6 faturas
+• Fatura de cada mês e as próximas 6 faturas (com a conferência, para marcar o que o banco cobrou)
 • Compras de outras pessoas no seu cartão: quem te deve e o que já foi pago
 • O app nunca pede número, validade ou código do cartão: só um apelido e os dias de fechamento e vencimento
 

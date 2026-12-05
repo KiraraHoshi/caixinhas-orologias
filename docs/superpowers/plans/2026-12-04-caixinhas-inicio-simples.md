@@ -1,7 +1,5 @@
 # Início mais simples — plano de implementação
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
-
 **Goal:** o Início mostra um número principal ("Saldo do mês"), as caixinhas e uma linha de próximas contas; o resto vai para o Mês, Gráficos e Metas, sem mudar nenhuma conta nem dado.
 
 **Architecture:** tudo no `index.html` (PWA de um arquivo, IIFE). As contas do mês passam do `#inContas` (Início) para um `#mesContas` no Mês, com a mesma função de desenho; o Início ganha `#inProx` (linha curta). `montarInicio` perde selos, fatos e fita; `COLUNAS`/`ORDEM_CEL` encolhem. Versão continua 2.3.0 (entra na 2.3, ainda não juntada).
