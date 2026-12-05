@@ -6142,6 +6142,156 @@ Object.assign(TESTES, {
     }
   },
 });
+// 2.4 (Task 2): conferir a fatura com o banco. Fatura de mar/27 do Nubank: Fone 160 + Streaming 44,90 = 204,90
+const CONF24 = (extra = {}) => CARTAO24(Object.assign({ compras: [COMPRA22({ valorParcela: 160, partes: undefined }),
+  COMPRA22({ id: "a1", desc: "Streaming", valorParcela: 44.9, parcelas: 0, inicio: "2027-01", partes: undefined })] }, extra));
+const caixaT = (ct, id) => `.n-fatura[data-cartao="${ct}"] input[type="checkbox"][data-conf="${id}"]`;
+const resConfT = (p) => p.texto(".n-conf-res");
+Object.assign(TESTES, {
+  "2.4: conferir marca itens e mostra a diferença": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, CONF24());
+    igual(await p.avaliar(() => document.querySelectorAll('#cartFaturas input[type="checkbox"]').length), 0, "fora da conferência, nenhuma caixa de marcar");
+    certo(await p.visivel('.n-fatura[data-cartao="k1"] [data-act="conferir"][data-id="k1"]'), "o bloco do cartão tem o botão Conferir com o banco");
+    certo((await p.texto('.n-fatura[data-cartao="k1"] [data-act="conferir"]')).includes("Conferir com o banco"), "com o nome certo");
+    await p.clicar('.n-fatura[data-cartao="k1"] [data-act="conferir"]');
+    igual(await ui24(p, "conferindo"), "k1|2027-03", "o modo conferência liga para o cartão e o mês");
+    certo(await p.visivel(caixaT("k1", "c1")) && await p.visivel(caixaT("k1", "a1")), "cada linha ganha uma caixa de marcar");
+    certo(await p.visivel("#confBanco"), "o campo do valor no banco aparece");
+    certo((await p.texto('label[for="confBanco"], .n-conf label')).includes("Valor no banco hoje"), "com o rótulo: " + await p.texto(".n-conf"));
+    certo(await p.visivel('[data-act="conferir-fim"]'), "e o botão Terminar");
+    certo((await resConfT(p)).includes("Conferido R$ 0,00 de R$ 204,90"), "começa sem nada conferido: " + await resConfT(p));
+    await p.clicar(caixaT("k1", "c1"));
+    igual(await compraAbertaT(p), false, "marcar a caixa não abre a folha da compra");
+    certo((await resConfT(p)).includes("Conferido R$ 160,00 de R$ 204,90"), "um item: " + await resConfT(p));
+    await p.clicar(caixaT("k1", "a1"));
+    certo((await resConfT(p)).includes("Conferido R$ 204,90 de R$ 204,90"), "os dois: " + await resConfT(p));
+    igual(JSON.stringify((await guardado(p)).conferencia["k1|2027-03"].itens), '["c1","a1"]', "as marcas ficam guardadas");
+    await p.digitar("#confBanco", "204,90");
+    certo(/bate/.test(await resConfT(p)), "valor do banco igual ao total: bate: " + await resConfT(p));
+    await p.digitar("#confBanco", "200");
+    certo((await resConfT(p)).includes("Diferença: −R$ 4,90"), "a diferença é banco − total: " + await resConfT(p));
+    await p.digitar("#confBanco", "100 + 100");
+    certo((await resConfT(p)).includes("Diferença: −R$ 4,90"), "aceita soma como o Saldo agora: " + await resConfT(p));
+    const g = (await guardado(p)).conferencia["k1|2027-03"];
+    igual(g.banco + "|" + g.em, "200|2027-03-10", "o valor do banco fica guardado com a data");
+    // a linha, fora da caixa, continua abrindo a folha
+    await p.clicar('.n-fatura[data-cartao="k1"] [data-act="ver-compra"][data-id="c1"]');
+    igual(await compraAbertaT(p), true, "a linha abre a folha da compra");
+    await p.clicar('#folhaCompra [data-act="compra-fechar"]');
+    igual(await ui24(p, "conferindo"), "k1|2027-03", "fechar a folha continua na conferência");
+    // recarregar mantém as marcas e o valor
+    await p.recarregar(); await p.aba("cartao");
+    certo((await p.texto('.n-fatura[data-cartao="k1"]')).includes("Conferido R$ 204,90 de R$ 204,90"), "o bloco lembra o que foi conferido: " + await p.texto('.n-fatura[data-cartao="k1"]'));
+    await p.clicar('.n-fatura[data-cartao="k1"] [data-act="conferir"]');
+    igual(await p.avaliar((a, b) => document.querySelector(a).checked && document.querySelector(b).checked, caixaT("k1", "c1"), caixaT("k1", "a1")), true, "as caixas voltam marcadas");
+    igual(await p.avaliar(() => document.querySelector("#confBanco").value), "200,00", "o valor do banco volta");
+    certo((await p.texto(".n-conf")).includes("anotado em 10/03"), "com a data: " + await p.texto(".n-conf"));
+    // desmarcar e apagar o valor
+    await p.clicar(caixaT("k1", "a1"));
+    certo((await resConfT(p)).includes("Conferido R$ 160,00 de R$ 204,90"), "desmarcar tira da soma: " + await resConfT(p));
+    await p.digitar("#confBanco", "");
+    const h = (await guardado(p)).conferencia["k1|2027-03"];
+    igual("banco" in h || "em" in h, false, "apagar o campo tira o valor e a data");
+    igual(await p.avaliar(() => window.__cx.conferido("k1", "2027-03").marcados), 160, "conferido() soma o marcado");
+    await p.clicar('[data-act="conferir-fim"]');
+    igual(await ui24(p, "conferindo"), "", "Terminar sai do modo");
+    igual(await p.avaliar(() => document.querySelectorAll('#cartFaturas input[type="checkbox"]').length), 0, "e as caixas somem");
+    igual(await p.avaliar(() => { const a = document.activeElement; return a && a.dataset.act + ":" + a.dataset.id; }), "conferir:k1", "o foco volta ao botão Conferir");
+    igual(p.erros.length, 0, "sem erro na página: " + p.erros.join(" | "));
+  },
+  "2.4: conferência não muda conta nenhuma": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, CONF24({ meses: { "2027-03": { gastos: [{ id: "g1", valor: 30, data: "2027-03-02", caixinha: "lazer", descricao: "Pão", forma: "Pix" }], entradas: [{ id: "e1", valor: 2000, data: "2027-03-01", descricao: "Salário" }] } } }));
+    const contas = () => p.avaliar(() => JSON.stringify([window.__cx.resumoMes("2027-03"), window.__cx.naConta("2027-03"), window.__cx.fatura("2027-03").total, window.__cx.contasDoMes("2027-03"), window.__cx.resumoMes("2027-04")]));
+    // marcar e desmarcar grava o estado como o app o guarda (com os campos que ele completa ao ler), sem conferência
+    await p.avaliar(() => { window.__cx.marcarConferido("k1", "2027-03", "c1", true); window.__cx.marcarConferido("k1", "2027-03", "c1", false); });
+    igual("conferencia" in (await guardado(p)), false, "sem marca nenhuma, o campo não fica");
+    const antes = await contas(), dados = JSON.stringify(Object.assign(await guardado(p), { conferencia: undefined }));
+    await p.clicar('.n-fatura[data-cartao="k1"] [data-act="conferir"]');
+    await p.clicar(caixaT("k1", "c1")); await p.digitar("#confBanco", "150");
+    igual(await contas(), antes, "resumoMes, naConta, fatura e contasDoMes não mudam");
+    igual(JSON.stringify(Object.assign(await guardado(p), { conferencia: undefined })), dados, "nenhum outro dado muda");
+  },
+  "2.4: compra que sai da fatura não conta": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, Object.assign(CONF24(), DOIS_CARTOES));
+    await p.clicar('.n-fatura[data-cartao="k1"] [data-act="conferir"]');
+    await p.clicar(caixaT("k1", "c1")); await p.clicar(caixaT("k1", "a1"));
+    certo((await resConfT(p)).includes("Conferido R$ 204,90 de R$ 204,90"), "os dois marcados: " + await resConfT(p));
+    const trocar = async (ct) => {
+      await p.clicar('.n-fatura[data-cartao="k1"] [data-act="ver-compra"][data-id="c1"], .n-fatura[data-cartao="k2"] [data-act="ver-compra"][data-id="c1"]');
+      await p.clicar('#folhaCompra [data-act="compra-edit"]');
+      await escolher(p, "#gCartao", ct); await enviar(p, "#fGasto"); await p.espera(200);
+      igual((await guardado(p)).compras.find((c) => c.id === "c1").cartao, ct, "a compra mudou de cartão");
+    };
+    await trocar("k2");
+    igual(await p.avaliar(() => JSON.stringify(window.__cx.conferido("k1", "2027-03"))), JSON.stringify({ marcados: 44.9, total: 44.9 }), "a compra que foi para o Inter não conta no Nubank");
+    certo((await p.texto('.n-fatura[data-cartao="k1"]')).includes("Conferido R$ 44,90 de R$ 44,90"), "na tela também: " + await p.texto('.n-fatura[data-cartao="k1"]'));
+    certo((await guardado(p)).conferencia["k1|2027-03"].itens.includes("c1"), "o id fica guardado");
+    await trocar("k1");
+    igual(await p.avaliar(() => window.__cx.conferido("k1", "2027-03").marcados), 204.9, "voltando ao cartão, conta de novo");
+    // apagar a compra tira o id das conferências
+    await p.clicar('.n-fatura[data-cartao="k1"] [data-act="ver-compra"][data-id="c1"]');
+    await p.clicar('#folhaCompra [data-act="del-compra"]'); await p.clicar('#folhaCompra [data-act="del-compra"]');
+    igual(JSON.stringify((await guardado(p)).conferencia["k1|2027-03"].itens), '["a1"]', "apagar a compra tira o id dela");
+    // apagar o cartão apaga as conferências dele
+    await p.clicar('[data-act="conferir-fim"]').catch(() => {});
+    await p.avaliar(() => { document.querySelector("#dCartoes").open = true; });
+    await p.clicar('#cartList [data-act="del-cartao"][data-id="k1"]'); await p.clicar('#cartList [data-act="del-cartao"][data-id="k1"]');
+    const s = await guardado(p);
+    igual(Object.keys(s.conferencia || {}).filter((k) => k.startsWith("k1|")).length, 0, "apagar o cartão apaga as conferências dele");
+  },
+  "2.4: backup com conferência adulterada": async (p) => {
+    await importarBackup(p, JSON.stringify(Object.assign({ onboarded: true, guiaVisto: true, ...LAZER, cartoes: [{ id: "k1", nome: "Nubank", fecha: 1, vence: 10 }] },
+      { conferencia: { "x": {}, "k1|2027-03": { itens: "a", banco: "9" }, "k1|2027-04": { itens: ["a", "a", 3], banco: -1 }, "k1|2027-05": { itens: ["b"], banco: 1e12, em: "ontem" }, "k1|2027-06": { itens: [], banco: 12.5, em: "2027-06-02" } } })));
+    const s = await guardado(p);
+    igual(canon(s.conferencia), canon({ "k1|2027-04": { itens: ["a"] }, "k1|2027-05": { itens: ["b"] }, "k1|2027-06": { itens: [], banco: 12.5, em: "2027-06-02" } }), "só sobra o que tem o formato certo");
+    igual(await p.avaliar(() => JSON.stringify(window.__cx.conferenciaLimpa({ "k|2027-01": { itens: Array.from({ length: 600 }, (_, i) => "i" + i) } })["k|2027-01"].itens.length)), "500", "no máximo 500 itens");
+    igual(await p.avaliar(() => window.__cx.conferenciaLimpa([1]) === undefined && window.__cx.conferenciaLimpa("x") === undefined), true, "o que não é objeto sai");
+    await p.aba("cartao");
+    igual(p.erros.length, 0, "sem erro na página: " + p.erros.join(" | "));
+  },
+  "2.4: voltar sai da conferência": { nativo: true, fn: async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, CONF24());
+    await p.clicar('.n-fatura[data-cartao="k1"] [data-act="conferir"]');
+    await p.clicar('.n-fatura[data-cartao="k1"] [data-act="ver-compra"][data-id="c1"]');
+    igual(await compraAbertaT(p), true, "a folha abriu dentro da conferência");
+    await p.avaliar(() => window.__nativo.voltar()); await p.espera(300);
+    igual(await compraAbertaT(p), false, "o primeiro voltar fecha a folha");
+    igual(await ui24(p, "conferindo"), "k1|2027-03", "e fica na conferência");
+    await p.avaliar(() => window.__nativo.voltar()); await p.espera(300);
+    igual(await ui24(p, "conferindo"), "", "o segundo voltar sai da conferência");
+    igual(await p.abaAtual(), "cartao", "e continua no Cartão");
+    igual(await p.avaliar(() => document.querySelectorAll('#cartFaturas input[type="checkbox"]').length), 0, "sem caixas de marcar");
+    await p.avaliar(() => window.__nativo.voltar()); await p.espera(400);
+    certo((await p.abaAtual()) !== "cartao", "o terceiro voltar sai da aba: " + await p.abaAtual());
+    // a conferência não fica pendurada ao trocar de mês
+    await p.aba("cartao");
+    await p.clicar('.n-fatura[data-cartao="k1"] [data-act="conferir"]');
+    await p.clicar('[data-act="cart-next"]');
+    igual(await ui24(p, "conferindo"), "", "trocar de mês sai da conferência");
+  } },
+  "2.4: conferência com valor grande cabe": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, CONF24({ compras: [COMPRA22({ desc: "Carro usado com nome comprido de verdade", valorParcela: 100000, partes: undefined }), COMPRA22({ id: "a1", desc: "Streaming", valorParcela: 44.9, parcelas: 0, inicio: "2027-01", partes: undefined })] }));
+    for (const tema of ["escuro", "claro"]) {
+      if (tema === "claro") { await p.aba("ajustes/aparencia"); await p.clicar('#temaBox [data-tm="usar"][data-id="dia"]'); }
+      for (const [w, h] of [[320, 700], [412, 900], [1280, 800]]) {
+        await p.tamanho(w, h); await p.aba("inicio"); await p.aba("cartao"); await p.espera(200);
+        if (!(await ui24(p, "conferindo"))) { await p.clicar('.n-fatura[data-cartao="k1"] [data-act="conferir"]'); await marcar(p, caixaT("k1", "c1")); await p.digitar("#confBanco", "100000 + 40"); }
+        await p.espera(200);
+        const r = await p.avaliar(() => { const v = document.querySelector("#v-cartao"); return { sobra: document.documentElement.scrollWidth - innerWidth, vSobra: v.scrollWidth - v.clientWidth,
+          corta: [...document.querySelectorAll("#v-cartao *")].filter((e) => e.checkVisibility() && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow === "visible").map((e) => [e.className || e.tagName, e.scrollWidth, e.clientWidth].join(":")),
+          baixos: [...document.querySelectorAll('#cartFaturas .n-conf-caixa, #cartFaturas [data-act="ver-compra"], #cartFaturas [data-act="conferir-fim"], #confBanco')].filter((b) => b.getBoundingClientRect().height < 44 || b.getBoundingClientRect().width < 44).map((b) => b.className || b.id) }; });
+        certo(r.sobra <= 0 && r.vSobra <= 0 && r.corta.length === 0, `a conferência passa da largura em ${w}px (${tema}): ` + JSON.stringify(r));
+        igual(r.baixos.join(","), "", `alvos de toque com menos de 44 px em ${w}px`);
+        await p.print(`24-conferir-${tema}-${w}`, true);
+      }
+    }
+  },
+});
 const srv = await servir();
 const base = `http://127.0.0.1:${srv.address().port}`;
 let cr;

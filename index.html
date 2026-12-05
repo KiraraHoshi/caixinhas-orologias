@@ -824,6 +824,33 @@ details.n-quit{box-shadow:none}
 .n-cartsel button{min-height:44px;max-width:100%;padding:8px 16px;border-radius:999px;border:1px solid var(--glass-line);background:var(--glass);color:var(--fg);font:inherit;font-weight:600;font-size:.88rem;overflow-wrap:anywhere}
 .n-cartsel button[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--surface))}
 .n-fatura .n-lanc,.n-compras .n-lanc{min-height:44px;margin:0;width:100%;padding:11px 4px;border-radius:10px}
+/* 2.4: conferir com o banco: o botão do bloco, o painel (resumo, valor do banco, Terminar) e a caixa de marcar ao lado da linha */
+.n-conf-abrir{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;min-width:0}
+.n-conf-abrir .ghost,.n-conf-fim{min-height:44px}
+.n-conf{display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:14px;border:1px solid color-mix(in srgb,var(--accent) 40%,var(--glass-line));background:color-mix(in srgb,var(--accent) 7%,transparent);min-width:0}
+.n-conf-res{margin:0;display:flex;flex-direction:column;gap:2px;min-width:0;overflow-wrap:anywhere}
+.n-conf-res b{font-size:1rem;font-weight:700}
+.n-conf-res small{font-size:.78rem;color:var(--muted)}
+.n-conf-ok{color:var(--ok);font-weight:600}
+.n-conf-dif{color:var(--gold);font-weight:700}
+.n-conf-campo{display:flex;flex-direction:column;gap:4px;min-width:0}
+.n-conf-campo input{min-height:44px;max-width:260px}
+.n-conf-em{font-size:.76rem;color:var(--muted)}
+.n-conf-em:empty{display:none}
+.n-conf-fim{align-self:flex-start}
+.n-conf-linha{display:flex;align-items:center;gap:2px;min-width:0;border-bottom:1px solid var(--glass-line)}
+.n-conf-linha:last-child{border-bottom:0}
+.n-fatura .n-conf-linha>.n-lanc{flex:1 1 auto;min-width:0;border-bottom:0}
+label.n-conf-caixa{flex:none;flex-direction:row;align-items:center;justify-content:center;width:44px;min-height:44px;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.n-conf-caixa input{width:22px;height:22px;margin:0;cursor:pointer}
+/* celular estreito: com a caixa ao lado, o valor desce para baixo do nome (senão o nome fica espremido numa coluna) */
+@media (max-width:460px){
+  .n-conf-linha .n-lanc{grid-template-columns:auto minmax(0,1fr) 14px}
+  .n-conf-linha .n-lanc .dot{grid-row:1/4}
+  .n-conf-linha .n-lanc .val{grid-column:2;grid-row:2;justify-self:start;text-align:left}
+  .n-conf-linha .n-lanc .sub{grid-row:3}
+  .n-conf-linha .n-lanc .n-seta{grid-column:3;grid-row:1/4}
+}
 .n-mais-tit{margin:6px 2px -6px;font-family:var(--display);font-size:.72rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
 .n-mais-txt{display:flex;flex-direction:column;gap:1px;min-width:0}
 .n-mais-txt small{font-size:.78rem;font-weight:500;color:var(--muted);overflow-wrap:anywhere}
@@ -2053,6 +2080,22 @@ function fatiasLimpas(o){
   Object.keys(o).forEach(k => { if (k === '__proto__') return; let n = typeof o[k] === 'string' ? parseNum(o[k]) : o[k]; if (typeof n !== 'number' || !Number.isFinite(n)) return; n = Math.round(n * 100) / 100 || 0; if (n >= 0 && n <= 100) r[k] = n; });
   return r;
 }
+/* 2.4: conferência da fatura com o banco ({ "<cartão>|AAAA-MM": { itens: [ids marcados], banco?, em? } }). É só uma anotação.
+   Chave no formato certo; itens só textos, sem repetidos, até 500; banco número de 0 a 1 bilhão (até 2 casas) e em data válida,
+   senão os dois saem (a data é do valor do banco); entrada sem nada sai. Não é objeto: undefined. */
+const CONF_RE = /^[^|]+\|\d{4}-\d{2}$/;
+const dataOk = v => typeof v === 'string' && DATA_RE.test(v) && +v.slice(5, 7) >= 1 && +v.slice(5, 7) <= 12 && +v.slice(8) >= 1 && +v.slice(8) <= 31;
+function conferenciaLimpa(o){
+  if (!ehObj(o)) return undefined;
+  const r = {};
+  Object.keys(o).forEach(k => {
+    const v = o[k]; if (!CONF_RE.test(k) || !ehObj(v)) return;
+    const itens = [...new Set((Array.isArray(v.itens) ? v.itens : []).filter(x => typeof x === 'string' && x !== ''))].slice(0, 500), e = { itens };
+    if (typeof v.banco === 'number' && Number.isFinite(v.banco) && v.banco >= 0 && v.banco <= 1e9 && dataOk(v.em)) { e.banco = Math.round(v.banco * 100) / 100; e.em = v.em; }
+    if (itens.length || 'banco' in e) r[k] = e;
+  });
+  return r;
+}
 function normalize(o){
   const s = Object.assign(defaults(), ehObj(o) ? semProto(o) : {});
   s.caixinhas = (Array.isArray(s.caixinhas) ? s.caixinhas : []).filter(ehObj).map(c => {
@@ -2127,6 +2170,7 @@ function normalize(o){
   if ('renda' in s) { const r = rendaLimpa(s.renda); if (r === undefined) delete s.renda; else s.renda = r; } // 2.3
   if ('rendaDesde' in s && !(typeof s.rendaDesde === 'string' && MES_RE.test(s.rendaDesde) && +s.rendaDesde.slice(5) >= 1 && +s.rendaDesde.slice(5) <= 12)) delete s.rendaDesde;
   if ('fatias' in s) { const r = fatiasLimpas(s.fatias); if (r === undefined) delete s.fatias; else s.fatias = r; }
+  if ('conferencia' in s) { const r = conferenciaLimpa(s.conferencia); if (r && Object.keys(r).length) s.conferencia = r; else delete s.conferencia; } // 2.4
   if (typeof s.onboarded !== 'boolean') s.onboarded = hasData(s);
   if (typeof s.guiaVisto !== 'boolean') s.guiaVisto = false;
   return s;
@@ -2397,7 +2441,7 @@ function confirmarImport(o){
   const ng = Object.values(o.meses && typeof o.meses === 'object' ? o.meses : {}).reduce((a,m)=>a+n(m && m.gastos),0);
   $('impConfirm').innerHTML = `<div class="banner"><span>Backup com ${ng} gastos, ${n(o.compras)} compras e ${n(o.metas)} metas. Importar substitui tudo o que está aqui.</span><span class="btns"><button class="primary" type="button" data-act="imp-ok">Substituir</button><button class="ghost" type="button" data-act="imp-no">Cancelar</button></span></div>`;
 }
-const UI = { mes: thisMonth(), cart: thisMonth(), armed: null, armedT: null, editMeta: null, editC: null, editP: null, pCor: null, pRasc: null, ren: null, calc: 'liq', cxDraft: null, imp: null, editG: null, onb: 0, onbVals: null, onbReplay: false, onbCx: null, onbRenda: '', cxMoves: {}, cxSoma: [], cxPend: null, arrH: {}, arrVer: false, limLigar: false, cartSel: '', cartArr: false };
+const UI = { mes: thisMonth(), cart: thisMonth(), armed: null, armedT: null, editMeta: null, editC: null, editP: null, pCor: null, pRasc: null, ren: null, calc: 'liq', cxDraft: null, imp: null, editG: null, onb: 0, onbVals: null, onbReplay: false, onbCx: null, onbRenda: '', cxMoves: {}, cxSoma: [], cxPend: null, arrH: {}, arrVer: false, limLigar: false, cartSel: '', cartArr: false, conferindo: '' };
 
 /* ---------- Armazenamento: tudo fica neste aparelho ---------- */
 function setSync(state, txt){ $('sync').dataset.s = state; $('syncTxt').textContent = txt; $('sync').title = txt; }
@@ -3368,12 +3412,98 @@ function somaItens(its){
   its.forEach(i => { const outros = partesDe(i.c).reduce((a, x) => a + (x.p ? x.v : 0), 0); terc += outros; eu += Math.max(0, i.valor - outros); total += i.valor; });
   return { eu: r2(eu), terc: r2(terc), total: r2(total) };
 }
+/* 2.4: conferir a fatura de um cartão num mês com o app do banco. Só anota (S.conferencia): nenhuma conta usa isso.
+   "Conferido" soma só as compras marcadas que estão hoje na fatura daquele cartão (uma compra editada para outro cartão ou mês
+   continua guardada, mas não conta; se voltar, conta de novo). A diferença é banco − total da fatura do cartão. */
+function conferido(ctId, k){
+  const e = (S.conferencia || {})[ctId + '|' + k], marc = new Set(e ? e.itens : []);
+  let marcados = 0, total = 0;
+  fatura(k).itens.forEach(i => { if (i.c.cartao !== ctId) return; total += i.valor; if (marc.has(i.c.id)) marcados += i.valor; });
+  const r = { marcados: r2(marcados), total: r2(total) };
+  if (e && typeof e.banco === 'number') { r.banco = e.banco; r.em = e.em; r.diferenca = r2(e.banco - r.total); }
+  return r;
+}
+function confEntrada(ctId, k, criar){
+  const ch = ctId + '|' + k;
+  if (!S.conferencia) { if (!criar) return null; S.conferencia = {}; }
+  if (!S.conferencia[ch] && criar) S.conferencia[ch] = { itens: [] };
+  return S.conferencia[ch] || null;
+}
+function confArrumar(ctId, k){ // entrada vazia sai; sem nenhuma, o campo sai (o dado continua opcional)
+  const ch = ctId + '|' + k, e = S.conferencia && S.conferencia[ch];
+  if (e && !e.itens.length && !('banco' in e)) delete S.conferencia[ch];
+  if (S.conferencia && !Object.keys(S.conferencia).length) delete S.conferencia;
+}
+function marcarConferido(ctId, k, compraId, sim){
+  const e = confEntrada(ctId, k, !!sim); if (!e) return;
+  e.itens = e.itens.filter(x => x !== compraId);
+  if (sim && e.itens.length < 500) e.itens.push(compraId);
+  confArrumar(ctId, k); persist();
+}
+/* o valor que o banco mostra hoje (aceita soma, como o "Saldo agora"); vazio apaga. Devolve false se o texto não é um valor */
+function anotarBanco(ctId, k, texto){
+  const t = String(texto ?? '').trim();
+  if (!t) { const e = confEntrada(ctId, k, false); if (e) { delete e.banco; delete e.em; confArrumar(ctId, k); persist(); } return true; }
+  const n = parseNum(t);
+  if (!Number.isFinite(n) || n < 0 || n > 1e9) return false;
+  const e = confEntrada(ctId, k, true); e.banco = r2(n); e.em = today(); persist();
+  return true;
+}
+/* compra ou cartão apagado: o id sai das conferências; as chaves de cartão que não existe mais saem */
+function conferenciaPoda(){
+  if (!S.conferencia) return;
+  const ids = new Set(S.compras.map(c => c.id)), cts = new Set(S.cartoes.map(c => c.id));
+  Object.keys(S.conferencia).forEach(ch => {
+    const ct = ch.split('|')[0], e = S.conferencia[ch];
+    if (!cts.has(ct)) { delete S.conferencia[ch]; return; }
+    e.itens = e.itens.filter(x => ids.has(x));
+    confArrumar(ct, ch.split('|')[1]);
+  });
+  if (S.conferencia && !Object.keys(S.conferencia).length) delete S.conferencia;
+}
+const valorCampo = v => (Number.isFinite(v) ? v : 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false });
+/* o resumo da conferência (no bloco do cartão em conferência): pintado de novo a cada marca ou valor, sem refazer a lista (o foco fica onde está) */
+function confResumoHtml(ctId, k){
+  const C = conferido(ctId, k), d = C.diferenca;
+  let banco = '';
+  if ('banco' in C) banco = Math.abs(d) < 0.005 ? `<span class="n-conf-ok">✓ O valor do banco bate com a fatura</span>`
+    : `<span class="n-conf-dif num">Diferença: ${d < 0 ? '−' : '+'}${fmt(Math.abs(d))}</span><small>${d < 0 ? 'O banco mostra menos: alguma compra ainda não apareceu lá.' : 'O banco mostra mais: tem algo lá que não está aqui.'}</small>`;
+  return `<b class="num">Conferido ${fmt(C.marcados)} de ${fmt(C.total)}</b>${banco}`;
+}
+function pintarConf(){
+  if (!UI.conferindo) return;
+  const [ctId, k] = UI.conferindo.split('|'), out = document.querySelector('.n-conf-res'), em = document.querySelector('.n-conf-em');
+  if (!out) return;
+  out.innerHTML = confResumoHtml(ctId, k);
+  const C = conferido(ctId, k); if (em) em.textContent = 'em' in C ? 'anotado em ' + ddmm(C.em) : '';
+}
+/* sai da conferência (Terminar ou o voltar): o foco volta ao "Conferir com o banco" do bloco */
+function sairConferencia(){
+  if (!UI.conferindo) return;
+  const ct = UI.conferindo.slice(0, UI.conferindo.lastIndexOf('|'));
+  UI.conferindo = ''; renderCartao();
+  const b = [...document.querySelectorAll('#cartFaturas [data-act="conferir"]')].find(x => x.dataset.id === ct);
+  if (b) b.focus({ preventScroll: true });
+}
+$('cartFaturas').addEventListener('change', e => {
+  const c = e.target; if (!(c instanceof HTMLInputElement) || !c.dataset.conf || !UI.conferindo) return;
+  marcarConferido(c.dataset.ct, UI.cart, c.dataset.conf, c.checked); pintarConf();
+});
+$('cartFaturas').addEventListener('input', e => {
+  if (e.target.id !== 'confBanco' || !UI.conferindo) return;
+  const ok = anotarBanco(e.target.dataset.id, UI.cart, e.target.value);
+  e.target.setAttribute('aria-invalid', String(!ok)); pintarConf();
+  if (!ok) { const em = document.querySelector('.n-conf-em'); if (em) em.textContent = 'Não entendi esse valor (o que estava anotado continua).'; }
+});
 function renderCartao(){
   const k = UI.cart, F = fatura(k);
   $('cartLabel').textContent = monthLabel(k);
   // 2.4: a escolha do cartão é só da tela; com menos de 2 cartões, ou se o escolhido foi apagado, volta a "Todos"
   if (S.cartoes.length < 2 || !S.cartoes.some(c => c.id === UI.cartSel)) UI.cartSel = '';
   const sel = UI.cartSel ? S.cartoes.find(c => c.id === UI.cartSel) : null, T = sel ? somaItens(F.itens.filter(i => i.c.cartao === sel.id)) : F;
+  // 2.4: a conferência é de um cartão num mês: outro mês, cartão apagado ou fora da escolha, ou fatura vazia, e ela termina
+  if (UI.conferindo) { const ct = UI.conferindo.slice(0, UI.conferindo.lastIndexOf('|')), m = UI.conferindo.slice(UI.conferindo.lastIndexOf('|') + 1);
+    if (m !== k || !S.cartoes.some(c => c.id === ct) || (sel && sel.id !== ct) || !F.itens.some(i => i.c.cartao === ct)) UI.conferindo = ''; }
   $('cartEsc').hidden = S.cartoes.length < 2;
   $('cartEsc').innerHTML = S.cartoes.length < 2 ? '' : [{ id: '', nome: 'Todos' }, ...S.cartoes].map(c => `<button type="button" data-act="cart-sel" data-id="${esc(c.id)}" aria-pressed="${c.id === UI.cartSel}">${esc(c.nome)}</button>`).join('');
   // resumo: o total e a fita dividida entre a sua parte (destaque) e a de outras pessoas (dourado)
@@ -3394,8 +3524,23 @@ function renderCartao(){
       const pagar = !conta ? '' : conta.estado === 'paga'
         ? `<button class="n-pagar ok" type="button" data-act="cart-pagar" data-id="${esc(conta.id)}" aria-label="Pagamento da fatura ${esc(ct.nome)}: paga em ${esc(ddmm(conta.pagoEm))}, ${fmt(conta.valorPago)}. Toque para mudar">✓ paga em ${esc(ddmm(conta.pagoEm))}${Math.abs(conta.valorPago - conta.valor) >= 0.005 ? ' · ' + fmt(conta.valorPago) : ''}</button>`
         : `<button class="n-pagar" type="button" data-act="cart-pagar" data-id="${esc(conta.id)}">Registrar pagamento</button>${conta.estado === 'considerada' ? `<span class="n-pagar-nota">considerada paga em ${esc(ddmm(conta.pagoEm))}</span>` : conta.estado === 'atrasada' ? `<span class="n-pagar-nota over">atrasada desde ${esc(ddmm(conta.vence))}</span>` : `<span class="n-pagar-nota">vence em ${esc(ddmm(conta.vence))}</span>`}`;
+      // 2.4: conferir com o banco: fora do modo, o botão (e quanto já foi conferido); no modo, a caixa de marcar ao lado de cada linha
+      // (a linha continua abrindo a folha da compra) e, no topo do bloco, o resumo, o valor do banco e o Terminar
+      const conf = UI.conferindo === ct.id + '|' + k, C = its.length ? conferido(ct.id, k) : null, marc = new Set(conf ? (confEntrada(ct.id, k, false) || { itens: [] }).itens : []);
+      const linha = i => linhaCompra(i.c, i.valor, i.N ? `parcela ${Number(i.n)}/${Number(i.N)}` : 'assinatura');
+      const topoConf = !its.length ? '' : conf
+        ? `<div class="n-conf">
+            <p class="hint">Marque cada compra que já aparece no app do banco.</p>
+            <p class="n-conf-res" role="status">${confResumoHtml(ct.id, k)}</p>
+            <div class="n-conf-campo"><label for="confBanco">Valor no banco hoje (R$, pode somar: 10,64 + 490,32)</label>
+              <input id="confBanco" inputmode="decimal" placeholder="opcional" autocomplete="off" value="${'banco' in C ? esc(valorCampo(C.banco)) : ''}" data-id="${esc(ct.id)}">
+              <small class="n-conf-em">${'em' in C ? 'anotado em ' + esc(ddmm(C.em)) : ''}</small></div>
+            <button class="ghost n-conf-fim" type="button" data-act="conferir-fim" data-id="${esc(ct.id)}">Terminar</button>
+          </div>`
+        : `<div class="n-conf-abrir"><button class="ghost" type="button" data-act="conferir" data-id="${esc(ct.id)}">Conferir com o banco</button>${C.marcados > 0 || 'banco' in C ? `<span class="n-pagar-nota num">Conferido ${fmt(C.marcados)} de ${fmt(C.total)}${'banco' in C ? ' · ' + (Math.abs(C.diferenca) < 0.005 ? 'banco bate' : 'banco ' + fmt(C.banco)) : ''}</span>` : ''}</div>`;
       return `<section class="n-vidro n-fatura" data-cartao="${esc(ct.id)}"><div class="n-sec"><h3><span class="n-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 9.5h19M6 15h4"/></svg></span><span>${esc(ct.nome)}</span></h3><span class="n-chip num">${fmt(tot)}</span></div>
-        <div class="list">${its.length ? its.map(i => linhaCompra(i.c, i.valor, i.N ? `parcela ${Number(i.n)}/${Number(i.N)}` : 'assinatura')).join('') : `<p class="empty">Nada nesta fatura.</p>`}</div>${pagar ? `<div class="n-pagar-linha">${pagar}</div>` : ''}</section>`;
+        ${topoConf}
+        <div class="list">${its.length ? its.map(i => conf ? `<div class="n-conf-linha"><label class="n-conf-caixa"><input type="checkbox" data-conf="${esc(i.c.id)}" data-ct="${esc(ct.id)}"${marc.has(i.c.id) ? ' checked' : ''} aria-label="Já apareceu no banco: ${esc(i.c.desc)}, ${esc(fmt(i.valor))}"></label>${linha(i)}</div>` : linha(i)).join('') : `<p class="empty">Nada nesta fatura.</p>`}</div>${pagar ? `<div class="n-pagar-linha">${pagar}</div>` : ''}</section>`;
     }).join('');
   }
   // terceiros (de todos os cartões: o recebido é por pessoa e mês, não por cartão)
@@ -4199,6 +4344,7 @@ function apagarExemplos(){
   Object.keys(S.meses).forEach(k => { S.meses[k].gastos = (S.meses[k].gastos || []).filter(g => !g.ex); });
   S.compras = S.compras.filter(c => !c.ex); S.metas = S.metas.filter(m => !m.ex);
   S.cartoes = S.cartoes.filter(c => !c.ex || S.compras.some(x => x.cartao === c.id));
+  conferenciaPoda();
   persistAll([]); renderAll(); toast('Exemplos apagados');
 }
 
@@ -4401,6 +4547,13 @@ document.addEventListener('click', e => {
       break;
     }
     case 'cart-arrumar': UI.cartArr = !UI.cartArr; mostrarArrCartao(); break;
+    case 'conferir': { // 2.4: liga a conferência deste cartão no mês à vista; o foco vai para a primeira caixa de marcar
+      UI.conferindo = id + '|' + UI.cart; renderCartao();
+      const bl = [...document.querySelectorAll('#cartFaturas .n-fatura')].find(x => x.dataset.cartao === id), c1 = bl && bl.querySelector('input[data-conf]');
+      if (c1) c1.focus({ preventScroll: true });
+      break;
+    }
+    case 'conferir-fim': sairConferencia(); break;
     case 'ver-compra': abrirCompra(id, b); break;
     case 'compra-fechar': fecharCompra(); break;
     case 'cx-help': { const h = $('help-' + b.dataset.id); if (h) { h.hidden = !h.hidden; b.setAttribute('aria-expanded', String(!h.hidden)); } break; }
@@ -4437,7 +4590,7 @@ document.addEventListener('click', e => {
     case 'rec-toggle': { const k = UI.cart, p = b.dataset.p; const v = !recebeu(k, p); S.recebidos[k] = S.recebidos[k] || {}; S.recebidos[k][p] = v; persist({ estado: true }); renderCartao(); break; }
     case 'del-cartao': {
       if (UI.armed !== 'k:' + id) { arm('k:' + id); renderCartao(); break; }
-      disarm(); guardandoConsideradas(() => { S.cartoes = S.cartoes.filter(c => c.id !== id); S.compras = S.compras.filter(c => c.cartao !== id); }); persist({ estado: true }); renderCartao(); toast('Cartão e compras dele apagados'); break;
+      disarm(); guardandoConsideradas(() => { S.cartoes = S.cartoes.filter(c => c.id !== id); S.compras = S.compras.filter(c => c.cartao !== id); }); conferenciaPoda(); persist({ estado: true }); renderCartao(); toast('Cartão e compras dele apagados'); break;
     }
     case 'compra-edit': case 'ed-parcela':
       // 2.4: da folha da compra para a de lançar: a de lançar herda o passo do histórico (o voltar fecha a edição e fica no Cartão)
@@ -4491,7 +4644,7 @@ document.addEventListener('click', e => {
     }
     case 'del-compra': {
       if (UI.armed !== 'c:' + id) { arm('c:' + id); renderCartao(); break; }
-      disarm(); guardandoConsideradas(() => { S.compras = S.compras.filter(c => c.id !== id); }); persist({ estado: true }); renderCartao(); toast('Compra apagada'); break;
+      disarm(); guardandoConsideradas(() => { S.compras = S.compras.filter(c => c.id !== id); }); conferenciaPoda(); persist({ estado: true }); renderCartao(); toast('Compra apagada'); break;
     }
     case 'ass-end': { // vendo um mês passado, encerra a partir da fatura do mês atual: nunca reescreve meses passados
       const c = S.compras.find(c => c.id === id), de = UI.cart > thisMonth() ? UI.cart : thisMonth();
@@ -5399,6 +5552,7 @@ function route(){
   const trocou = UI.abaVista !== t; UI.abaVista = t;
   if (trocou) soltarMov('conta'); // a contagem da tela que ficou para trás termina no valor real (e não segura a abertura curta do Início)
   if (trocou && UI.listaToda) { UI.listaToda = false; renderLista(UI.mes); }
+  if (trocou && UI.conferindo) { UI.conferindo = ''; renderCartao(); } // 2.4: sair do Cartão termina a conferência
   if (t === 'inicio') {
     renderInicio(); desenharInicio(); // o que mudou com o Início escondido aparece já com o valor certo
     if (trocou && Vis.abriu && !Mov.fila.size && Date.now() - Vis.ultima > 2000) { const a = JSON.parse(Vis.alvo || '{}'), d = Vis.dia; abertura(false, a, d); }
@@ -5472,6 +5626,7 @@ function voltarUmPasso(){
   if (cxAberta()) { fecharCaixinha(); return true; }
   if (compraAberta()) { fecharCompra(); return true; }
   if (folhaAberta()) { fecharFolha(); return true; }
+  if (UI.conferindo && UI.abaVista === 'cartao') { sairConferencia(); return true; } // 2.4: depois da folha, sai da conferência
   if (UI.abaVista === 'inicio') return false;
   const antes = location.hash;
   try { history.back(); } catch (e) {}
@@ -6075,7 +6230,7 @@ if (!window.Capacitor && 'serviceWorker' in navigator && /^https?:$/.test(locati
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 /* gancho de teste: só existe no navegador automatizado dos testes (navigator.webdriver); no app e no site de quem usa, não */
-if (navigator.webdriver) window.__cx = { modoRenda, sugestaoRenda, ligarRenda, desligarRenda, salvarRendaPadrao, salvarRendaMes, rendaDoMes, fatiasDoMes, fixosDoMes, planoRenda, limites, resumoMes, contasDoMes, marcarConta, limparConta, contasNovasConsideradas, avisoContasOk, naConta, pendenciasArrumar, aVencer, UI, abrirCompra, fecharCompra, compraAberta, voltarUmPasso };
+if (navigator.webdriver) window.__cx = { modoRenda, sugestaoRenda, ligarRenda, desligarRenda, salvarRendaPadrao, salvarRendaMes, rendaDoMes, fatiasDoMes, fixosDoMes, planoRenda, limites, resumoMes, contasDoMes, marcarConta, limparConta, contasNovasConsideradas, avisoContasOk, naConta, pendenciasArrumar, aVencer, UI, abrirCompra, fecharCompra, compraAberta, voltarUmPasso, fatura, conferenciaLimpa, conferido, marcarConferido, anotarBanco };
 })();
 </script>
 </body></html>
