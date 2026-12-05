@@ -3441,7 +3441,7 @@ const TESTES = {
     certo(await p.avaliar(() => document.querySelector('#gPartes input[data-parte="Ana"]').checked), "Ana entrou marcada");
     igual(await p.avaliar(() => document.querySelector('#gPartes input[data-parte-v=""]').value + "|" + document.querySelector('#gPartes input[data-parte-v="Leo"]').value), "30|60", "os valores digitados ficam");
   },
-  "Pessoas (revisão): editar compra dividida, trocar para assinatura e apagar a compra em edição": async (p) => {
+  "Pessoas (revisão): editar compra dividida, trocar para assinatura e apagar a compra que estava em edição": async (p) => {
     const cur = mesAtual();
     await comPessoas(p, { pessoas: [{ nome: "Ana", cor: "#C9A6F5" }],
       compras: [{ id: "c1", cartao: "k1", desc: "Mercado", valorParcela: 20, parcelas: 2, inicio: cur, caixinha: "a", dono: "", partes: [{ p: "", v: 8 }, { p: "Ana", v: 12 }], ex: true },
@@ -3455,10 +3455,15 @@ const TESTES = {
     // parte repetida (de backup) soma ao editar
     await verCompraT(p, "c2"); await p.clicar('#folhaCompra [data-act="compra-edit"]');
     igual((await partesNaTela(p)).join("|"), "10", "partes repetidas da mesma pessoa somam");
-    // apagar a compra em edição limpa o formulário
-    await fecharFolhaT(p); await verCompraT(p, "c2");
+    // 2.4: a folha da compra não abre por cima da edição. Sai da edição pelo voltar (o passo herdado), apaga pela folha da compra:
+    // a compra some e a próxima folha de lançar abre limpa, sem a compra apagada em edição
+    await p.avaliar(() => window.__cx.voltarUmPasso()); await p.espera(300);
+    igual(await p.avaliar(() => document.querySelector("#folhaGasto").hidden), true, "o voltar fecha a edição");
+    await verCompraT(p, "c2");
     await p.clicar('#folhaCompra [data-act="del-compra"]'); await p.clicar('#folhaCompra [data-act="del-compra"]');
-    igual(await p.avaliar(() => document.querySelector("#gBtn").textContent.trim() + "|" + document.querySelector("#gDesc").value + "|" + !document.querySelector("#folhaGasto").hidden), "Lançar||false", "folha limpa e fechada");
+    igual((await guardado(p)).compras.some((x) => x.id === "c2"), false, "a compra foi apagada");
+    await p.clicar("#fab");
+    igual(await p.avaliar(() => [window.__cx.UI.editC, document.querySelector("#gBtn").textContent.trim(), document.querySelector("#gDesc").value, document.querySelector("#gValor").value, document.querySelector("#gPartes").hidden].join("|")), "|Lançar|||true", "a folha de lançar abre limpa, sem a compra apagada");
   },
   "Pessoas (revisão): partes que não somam a parcela não mudam o total da fatura": async (p) => {
     const cur = mesAtual();
@@ -6057,6 +6062,39 @@ Object.assign(TESTES, {
     igual(await compraAbertaT(p), false, "o Esc fecha a folha");
     igual(await p.abaAtual(), "cartao", "sem sair do Cartão");
   } },
+  "2.4: voltar com a edição aberta pela folha da compra": { nativo: true, fn: async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, CARTAO24());
+    const passos = await p.avaliar(() => history.length);
+    await p.clicar('#cartFaturas [data-act="ver-compra"][data-id="c1"]');
+    await p.clicar('#folhaCompra [data-act="compra-edit"]');
+    certo(await p.visivel("#folhaGasto"), "a edição abriu");
+    igual(await p.avaliar(() => history.length), passos + 1, "folha da compra e edição usam um passo só do histórico");
+    igual(await p.avaliar(() => window.__cx.voltarUmPasso()), true, "o voltar fez alguma coisa");
+    await p.espera(400);
+    igual(await p.avaliar(() => document.querySelector("#folhaGasto").hidden), true, "o voltar fecha a edição");
+    igual(await compraAbertaT(p), false, "sem reabrir a folha da compra");
+    igual(await ui24(p, "editC"), null, "a compra sai da edição");
+    igual(await p.abaAtual(), "cartao", "e continua no Cartão");
+    igual(await p.avaliar(() => !!(history.state && history.state.folha)), false, "nenhum passo de folha sobrou no histórico");
+    igual(await p.avaliar(() => { const a = document.activeElement; return a && a.dataset.act + ":" + a.dataset.id; }), "ver-compra:c1", "o foco volta à linha da compra");
+    // o passo do histórico foi um só: o próximo voltar (o botão do aparelho) sai do Cartão
+    await p.avaliar(() => window.__nativo.voltar()); await p.espera(400);
+    certo((await p.abaAtual()) !== "cartao", "o segundo voltar sai da aba: " + await p.abaAtual());
+    igual(await compraAbertaT(p), false, "e nenhuma folha reabre");
+  } },
+  "2.4: apagar pela folha deixa o foco no bloco do cartão": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, CARTAO24());
+    await p.clicar('#cartFaturas [data-act="ver-compra"][data-id="c1"]');
+    await p.clicar('#folhaCompra [data-act="del-compra"]'); await p.clicar('#folhaCompra [data-act="del-compra"]');
+    igual(await compraAbertaT(p), false, "a folha fecha");
+    igual(await p.avaliar(() => { const a = document.activeElement; return a && a !== document.body && a.matches('.n-fatura[data-cartao="k1"]'); }), true, "o foco fica no bloco do Nubank");
+    // apagando pela lista de Assinaturas, o foco fica na lista
+    await abrirT(p, "dAssin"); await p.clicar('#cartAssin [data-act="ver-compra"][data-id="a1"]');
+    await p.clicar('#folhaCompra [data-act="del-compra"]'); await p.clicar('#folhaCompra [data-act="del-compra"]');
+    igual(await p.avaliar(() => document.activeElement && document.activeElement.id), "cartAssin", "o foco fica na lista de onde veio");
+  },
   "2.4: Arrumar do Cartão é uma linha que abre": async (p) => {
     await fixarHoje(p, "2027-03-10");
     const sem = COMPRA22({ partes: undefined }); delete sem.caixinha;
