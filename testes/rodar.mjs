@@ -1258,6 +1258,28 @@ const TESTES = {
     const longe = r.quadros.filter((t) => t > r.alto / 2 || t < -10);
     certo(!longe.length, "a lista do dia devia estar no alto da tela desde o primeiro quadro; posições do filtro: " + r.quadros.join(", "));
   },
+  "2.4: trocar de parte no Mês, ou tocar num dia, com a página rolada, deixa a parte nova à vista": async (p) => {
+    await comExemplo(p); await p.aba("graficos");
+    const dentro = (sel) => p.avaliar((s) => { const r = document.querySelector(s).getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.height > 0; }, sel);
+    // 1) a pessoa rolou até o calendário e toca num dia: o filtro do dia (#fDia) fica à vista
+    await p.avaliar(() => document.querySelector("#gDias").scrollIntoView({ block: "center" }));
+    await p.espera(100);
+    certo((await p.avaliar(() => scrollY)) > 100, "a página devia estar rolada até o calendário");
+    await p.avaliar(() => document.querySelector('#gDias .g-pt[data-dia="4"]').dispatchEvent(new MouseEvent("click", { bubbles: true })));
+    await p.espera(200);
+    certo(await p.visivel("#fDia"), "o filtro do dia abriu");
+    certo(await dentro("#fDia"), "o filtro do dia (#fDia) devia estar dentro da janela depois de tocar no dia rolado");
+    certo(await dentro("#mesChave"), "a chave do Mês também devia estar à vista depois de tocar no dia");
+    // 2) trocar de parte com a página rolada: a chave fica à vista
+    await p.avaliar(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await p.espera(100);
+    await p.clicar('#mesChave [data-aba="graf"]'); await p.espera(150);
+    certo(await dentro("#mesChave"), "a chave do Mês devia estar à vista depois de trocar para Gráficos");
+    await p.avaliar(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await p.espera(100);
+    await p.clicar('#mesChave [data-aba="resumo"]'); await p.espera(150);
+    certo(await dentro("#mesChave"), "a chave do Mês devia estar à vista depois de trocar para o Resumo");
+  },
   "Tocar num ponto mostra o valor": async (p) => {
     await comExemplo(p); await p.aba("graficos");
     const fechar = () => p.avaliar(() => document.querySelector("#v-mes h2").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })));
