@@ -650,7 +650,7 @@ a.guia-card{color:var(--fg);text-decoration:none}
 .n-arco-c .dia>span{white-space:nowrap}
 .n-banner-curto{flex-wrap:nowrap;padding:8px 8px 8px 12px}
 .n-banner-curto span{min-width:0}
-.n-banner-curto .ghost{flex:none}
+.n-banner-curto .ghost{flex:none;min-height:44px} /* 2.4: alvo de toque de 44 px (Início e Mês) */
 .n-cont{margin-left:auto;font-size:.8rem;color:var(--muted);white-space:nowrap}
 .n-conta{display:flex;align-items:center;gap:10px;width:100%;min-width:0;padding:10px 12px;border-radius:14px;text-align:left;color:var(--fg);font-size:.9rem;background:color-mix(in srgb,var(--fg) 5%,transparent);border:1px solid var(--glass-line)}
 .n-conta:active{transform:scale(.99)}
@@ -823,6 +823,15 @@ details.n-quit{box-shadow:none}
 .n-cartsel{display:flex;flex-wrap:wrap;gap:8px}
 .n-cartsel button{min-height:44px;max-width:100%;padding:8px 16px;border-radius:999px;border:1px solid var(--glass-line);background:var(--glass);color:var(--fg);font:inherit;font-weight:600;font-size:.88rem;overflow-wrap:anywhere}
 .n-cartsel button[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--surface))}
+/* 2.4: a chave do Mês (Resumo | Lançamentos | Gráficos): os mesmos botões de escolha do Cartão, três do mesmo tamanho numa linha */
+.n-mesaba{flex-wrap:nowrap;gap:6px}
+.n-mesaba button{flex:1 1 0;min-width:0;padding:8px 6px;overflow-wrap:normal;white-space:nowrap}
+@media (max-width:360px){.n-mesaba button{font-size:.8rem;padding:8px 3px}}
+.n-mespainel{display:flex;flex-direction:column;gap:18px;min-width:0}
+.n-mespainel>div:empty{display:none}
+.n-filtros-linha{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.n-filtros-linha .ghost{min-height:44px}
+.n-filtros-mais{display:flex;flex-direction:column;gap:10px}
 .n-fatura .n-lanc,.n-compras .n-lanc{min-height:44px;margin:0;width:100%;padding:11px 4px;border-radius:10px}
 /* 2.4: conferir com o banco: o botão do bloco, o painel (resumo, valor do banco, Terminar) e a caixa de marcar ao lado da linha */
 .n-conf-abrir{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;min-width:0}
@@ -960,7 +969,7 @@ label.n-conf-caixa{flex:none;flex-direction:row;align-items:center;justify-conte
   .n-lado-fim{margin-top:auto}
   /* As telas de uma coluna ficam numa largura de leitura, centradas; Início (e Gráficos) usam a largura toda */
   .view{width:100%;max-width:820px;margin-inline:auto}
-  #v-inicio,#v-graficos,#v-mes,#v-cartao,#v-metas,#v-calc{max-width:none}
+  #v-inicio,#v-mes,#v-cartao,#v-metas,#v-calc{max-width:none}
   /* Mês, Cartão e Metas: resumo e caixinhas (ou faturas, ou metas) à esquerda; lista, formulários e o resto à direita */
   .n-2col{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:22px;align-items:start}
   /* Calculadoras: a lista delas em pé à esquerda (como os Ajustes) e a conta escolhida à direita */
@@ -1264,6 +1273,15 @@ label.n-conf-caixa{flex:none;flex-direction:row;align-items:center;justify-conte
         <button class="icon" type="button" data-act="mes-next" aria-label="Próximo mês">›</button>
       </div>
     </div>
+    <!-- 2.4: a chave de três posições; a escolha é da tela (UI.mesAba), não é gravada, e não entra no voltar -->
+    <div class="n-cartsel n-mesaba" id="mesChave" role="group" aria-label="O que ver do mês">
+      <button type="button" data-act="mes-aba" data-aba="resumo" aria-pressed="true" aria-controls="mesPResumo">Resumo</button>
+      <button type="button" data-act="mes-aba" data-aba="lanc" aria-pressed="false" aria-controls="mesPLanc">Lançamentos</button>
+      <button type="button" data-act="mes-aba" data-aba="graf" aria-pressed="false" aria-controls="mesPGraf">Gráficos</button>
+    </div>
+
+    <!-- Resumo: o aviso do mês (um só), a sobra, as contas, as caixinhas e as ferramentas recolhidas -->
+    <div class="n-mespainel" id="mesPResumo">
     <div id="exBanner"></div>
     <!-- no PC (e só lá) as duas colunas ficam lado a lado; a ordem do HTML é a do celular -->
     <div class="n-2col">
@@ -1274,26 +1292,6 @@ label.n-conf-caixa{flex:none;flex-direction:row;align-items:center;justify-conte
     <p class="hint" style="margin:-6px 0 0"><button class="link" type="button" data-go="ajustes/caixinhas" data-focus="cxn-0">Editar caixinhas: criar, remover, reordenar</button></p>
     </div>
     <div class="n-coluna">
-    <section class="n-vidro n-lancs" aria-labelledby="mesLancT">
-      <div class="n-sec"><h3 id="mesLancT">Lançamentos</h3><span class="hint" id="mesCount"></span></div>
-      <div class="filtros">
-        <div class="vhead qh" style="flex-wrap:nowrap"><input id="fBusca" type="search" placeholder="Buscar: descrição, caixinha, valor" aria-label="Buscar lançamentos" autocomplete="off"><button class="qm" type="button" data-act="qm" data-id="filtros" aria-expanded="false" aria-label="Ajuda sobre esta seção">?</button></div>
-        <div class="row tight">
-          <label>Caixinha<select id="fCx"></select></label>
-          <label>Forma<select id="fForma"></select></label>
-        </div>
-        <label class="check"><input type="checkbox" id="fTodos"> Buscar em todos os meses</label>
-        <span class="n-chip n-filtro-dia" id="fDia" hidden></span>
-      </div>
-      <p class="hint" id="fResumo"></p>
-      <div class="list" id="mesLista" tabindex="-1" aria-label="Lançamentos"></div>
-      <div id="csvBoxLista"></div>
-    </section>
-
-    <a class="guia-card slim" id="mesGraf" href="#graficos">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 0 8.5 8.5H12z"/><path d="M15 3.8A8.5 8.5 0 0 1 20.2 9H15z"/></svg>
-      <span style="flex:1;min-width:0"><b>Gráficos e comparação</b></span><span class="go" aria-hidden="true">›</span>
-    </a>
 
     <details id="dEnt">
       <summary><span class="n-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span>Entradas de dinheiro</summary>
@@ -1371,18 +1369,31 @@ label.n-conf-caixa{flex:none;flex-direction:row;align-items:center;justify-conte
     </details>
     </div>
     </div>
-  </section>
-
-  <!-- ===================== GRÁFICOS (sempre do mês escolhido, o mesmo do Mês) ===================== -->
-  <section class="view" id="v-graficos" hidden>
-    <div class="vhead">
-      <div><p class="eyebrow">Gráficos</p><h2><span class="cap" id="gMesLabel">—</span></h2></div>
-      <div class="month">
-        <button class="icon" type="button" data-act="mes-prev" aria-label="Mês anterior">‹</button>
-        <button class="icon sm" type="button" data-act="mes-hoje" aria-label="Voltar ao mês atual">◦</button>
-        <button class="icon" type="button" data-act="mes-next" aria-label="Próximo mês">›</button>
-      </div>
     </div>
+
+    <!-- Lançamentos: a busca sempre à vista; Caixinha, Forma e "todos os meses" dentro de Filtros -->
+    <div class="n-mespainel" id="mesPLanc" hidden>
+    <section class="n-vidro n-lancs" aria-labelledby="mesLancT">
+      <div class="n-sec"><h3 id="mesLancT">Lançamentos</h3><span class="hint" id="mesCount"></span></div>
+      <div class="filtros">
+        <div class="vhead qh" style="flex-wrap:nowrap"><input id="fBusca" type="search" placeholder="Buscar: descrição, caixinha, valor" aria-label="Buscar lançamentos" autocomplete="off"><button class="qm" type="button" data-act="qm" data-id="filtros" aria-expanded="false" aria-label="Ajuda sobre esta seção">?</button></div>
+        <div class="n-filtros-linha"><button class="ghost" type="button" id="fFiltros" data-act="filtros-abrir" aria-expanded="false" aria-controls="fMais">Filtros</button><span class="n-chip n-filtro-dia" id="fDia" hidden></span></div>
+        <div class="n-filtros-mais" id="fMais" hidden>
+          <div class="row tight">
+            <label>Caixinha<select id="fCx"></select></label>
+            <label>Forma<select id="fForma"></select></label>
+          </div>
+          <label class="check"><input type="checkbox" id="fTodos"> Buscar em todos os meses</label>
+        </div>
+      </div>
+      <p class="hint" id="fResumo"></p>
+      <div class="list" id="mesLista" tabindex="-1" aria-label="Lançamentos"></div>
+      <div id="csvBoxLista"></div>
+    </section>
+    </div>
+
+    <!-- Gráficos (até a 2.3, uma tela própria, #v-graficos): sempre do mês escolhido no Mês (UI.mes) -->
+    <div class="n-mespainel" id="mesPGraf" hidden>
     <div class="n-vidro n-vazio" id="gConvite" hidden></div>
     <div class="n-grade">
       <section class="n-vidro n-larga"><div class="n-sec"><h3>Ritmo do mês</h3><span class="n-chip" id="gRitmoChip" hidden></span></div><div id="gRitmo"></div></section>
@@ -1391,6 +1402,7 @@ label.n-conf-caixa{flex:none;flex-direction:row;align-items:center;justify-conte
       <section class="n-vidro" id="gDiasBox"><div class="n-sec"><h3>Dias do mês</h3></div><div id="gDias"></div><p class="hint">Quanto mais forte o dia, maior o gasto. Toque num dia para ver os lançamentos.</p></section>
       <section class="n-vidro" id="gFormasBox"><div class="n-sec"><h3>Por forma de pagamento</h3></div><div id="gFormas"></div></section>
       <section class="n-vidro n-larga" id="gCompBox"></section>
+    </div>
     </div>
   </section>
 
@@ -2441,7 +2453,7 @@ function confirmarImport(o){
   const ng = Object.values(o.meses && typeof o.meses === 'object' ? o.meses : {}).reduce((a,m)=>a+n(m && m.gastos),0);
   $('impConfirm').innerHTML = `<div class="banner"><span>Backup com ${ng} gastos, ${n(o.compras)} compras e ${n(o.metas)} metas. Importar substitui tudo o que está aqui.</span><span class="btns"><button class="primary" type="button" data-act="imp-ok">Substituir</button><button class="ghost" type="button" data-act="imp-no">Cancelar</button></span></div>`;
 }
-const UI = { mes: thisMonth(), cart: thisMonth(), armed: null, armedT: null, editMeta: null, editC: null, editP: null, pCor: null, pRasc: null, ren: null, calc: 'liq', cxDraft: null, imp: null, editG: null, onb: 0, onbVals: null, onbReplay: false, onbCx: null, onbRenda: '', cxMoves: {}, cxSoma: [], cxPend: null, arrH: {}, arrVer: false, limLigar: false, cartSel: '', cartArr: false, conferindo: '' };
+const UI = { mes: thisMonth(), cart: thisMonth(), armed: null, armedT: null, editMeta: null, editC: null, editP: null, pCor: null, pRasc: null, ren: null, calc: 'liq', cxDraft: null, imp: null, editG: null, onb: 0, onbVals: null, onbReplay: false, onbCx: null, onbRenda: '', cxMoves: {}, cxSoma: [], cxPend: null, arrH: {}, arrVer: false, limLigar: false, cartSel: '', cartArr: false, conferindo: '', mesAba: 'resumo', filtrosAbertos: false };
 
 /* ---------- Armazenamento: tudo fica neste aparelho ---------- */
 function setSync(state, txt){ $('sync').dataset.s = state; $('syncTxt').textContent = txt; $('sync').title = txt; }
@@ -2622,7 +2634,8 @@ function renderMes(){
   const k = UI.mes, R = resumoMes(k), dl = daysLeft(k);
   $('mesLabel').textContent = monthLabel(k);
   const exN = Object.values(S.meses).reduce((a,m)=>a+(m.gastos||[]).filter(g=>g.ex).length,0) + S.compras.filter(c=>c.ex).length + S.metas.filter(m=>m.ex).length;
-  $('exBanner').innerHTML = backupBanner(exN) + (exN ? `<div class="banner"><span>Você está vendo dados de exemplo (marcados com “exemplo”).</span><button class="ghost" type="button" data-act="ex-clear">Apagar exemplos</button></div>` : '');
+  // 2.4: um aviso só, numa linha com o botão (como o backup do Início); com exemplos o backup não aparece (backupBanner)
+  $('exBanner').innerHTML = backupBanner(exN, true) + (exN ? `<div class="banner n-banner-curto"><span>Dados de exemplo à vista.</span><button class="ghost" type="button" data-act="ex-clear">Apagar exemplos</button></div>` : '');
   const porDia = dl > 0 ? R.sobra / dl : 0, cur = thisMonth(), ent = totalEntradas(k), nc = naConta(k);
   // fita: o arco do Início deitado (um pedaço por caixinha, o que passou do limite em vermelho) e o marcador de hoje no mês atual
   const escala = Math.max(R.limite, R.gasto), pedacos = [];
@@ -2675,7 +2688,7 @@ function renderMes(){
   const m = S.meses[k];
   if (!$('fSaldo').contains(document.activeElement)) $('sInicial').value = m && Number.isFinite(m.saldoInicial) ? numStr(m.saldoInicial) : '';
   renderEntradas(k); renderFixos();
-  if (!$('v-graficos').hidden) renderGraf(k); // os Gráficos seguem o mesmo mês
+  if (grafAVista()) renderGraf(k); // os Gráficos seguem o mesmo mês
   renderSaldo();
 }
 /* 2.3: Mês › Ajustar limites. Sem o modo no mês: um campo em reais por caixinha (como antes). Com o modo no mês, ou ligando
@@ -2742,10 +2755,32 @@ function irMes(k){ if (k !== UI.mes) UI.filtroDia = null; UI.mes = k; }
 function abrirDia(k, dia){
   UI.mes = k; UI.filtroDia = k + '-' + pad(dia); UI.listaToda = false;
   $('fBusca').value = ''; $('fCx').value = ''; $('fForma').value = ''; $('fTodos').checked = false;
-  // 2.0.5: a troca de aba já rola até a lista do dia (antes ia ao topo e pulava 120 ms depois, no meio da animação de entrada).
-  // O pedido vale por um instante: o endereço novo chama a troca de aba de novo logo em seguida.
-  UI.rolarDia = true; renderMes(); go('mes');
-  setTimeout(() => { UI.rolarDia = false; }, 600);
+  // 2.4: abre a posição Lançamentos do Mês, que fica logo abaixo da chave (sem rolar: a lista do dia já está no alto da tela)
+  renderMes(); irMesAba('lanc');
+}
+/* 2.4: a chave do Mês (Resumo | Lançamentos | Gráficos). É da tela: UI.mesAba não é gravado e não entra no voltar.
+   Com o Mês à vista só troca o painel (o endereço fica #graficos na posição Gráficos, #mes nas outras, sem passo novo no histórico);
+   de outra aba, abre o Mês já na posição pedida. */
+const MES_ABAS = ['resumo', 'lanc', 'graf'];
+function grafAVista(){ return !$('v-mes').hidden && UI.mesAba === 'graf'; }
+function irMesAba(aba){
+  if (!MES_ABAS.includes(aba)) aba = 'resumo';
+  if ($('v-mes').hidden) { go('mes/' + aba); return; }
+  UI.mesAba = aba; TAB = 'mes';
+  const h = aba === 'graf' ? '#graficos' : '#mes';
+  try { if (location.hash !== h) history.replaceState(null, '', h); } catch (e) {}
+  mostrarMesAba();
+}
+function mostrarMesAba(){
+  const a = UI.mesAba, trocou = UI.mesAbaVista !== a; UI.mesAbaVista = a;
+  $('mesPResumo').hidden = a !== 'resumo'; $('mesPLanc').hidden = a !== 'lanc'; $('mesPGraf').hidden = a !== 'graf';
+  document.querySelectorAll('#mesChave [data-aba]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.aba === a)));
+  marcarLado('mes');
+  Graf.semDica();
+  if (!trocou) return;
+  if (a === 'graf') { renderGraf(UI.mes); animarGraficos($('mesPGraf')); } // desenhado com o painel à vista (largura certa), com a entrada dos gráficos
+  if (a === 'resumo') entrarAvisoContas();
+  if (a !== 'lanc' && UI.listaToda) { UI.listaToda = false; renderLista(UI.mes); }
 }
 function renderLista(k){
   const cxV = $('fCx').value, fV = $('fForma').value;
@@ -2756,6 +2791,10 @@ function renderLista(k){
   $('fForma').value = formas.includes(fV) ? fV : '';
   const todos = $('fTodos').checked;
   if (UI.filtroDia && !todos && monthOf(UI.filtroDia) !== k) UI.filtroDia = null; // o filtro do dia não passa para outro mês
+  // 2.4: Caixinha, Forma e "todos os meses" ficam em Filtros (recolhidos), com o número dos que estão valendo
+  const nF = [$('fCx').value, $('fForma').value, todos].filter(Boolean).length;
+  $('fFiltros').textContent = nF ? 'Filtros (' + nF + ')' : 'Filtros';
+  $('fFiltros').setAttribute('aria-expanded', String(!!UI.filtrosAbertos)); $('fMais').hidden = !UI.filtrosAbertos;
   const dia = UI.filtroDia, filtrando = filtroAtivo(), q = normTxt($('fBusca').value.trim());
   $('fDia').hidden = !dia;
   $('fDia').innerHTML = dia ? `Só o dia ${esc(dayLabel(dia, todos))}<button type="button" data-act="filtro-dia-tirar" aria-label="Tirar o filtro do dia">×</button>` : '';
@@ -2788,7 +2827,6 @@ function renderLista(k){
 /* ---------- Render: Gráficos (tela própria, sempre do mês escolhido em UI.mes) ---------- */
 function renderGraf(k){
   const cur = thisMonth(), R = resumoMes(k), semGasto = !lancamentosDoMes(k).length;
-  $('gMesLabel').textContent = monthLabel(k);
   // mês sem lançamento: um convite a lançar no lugar das leituras que dependem de gastos
   $('gConvite').hidden = !semGasto;
   $('gConvite').innerHTML = semGasto ? `<p>${k > cur ? `${esc(monthLabel(k))} ainda não começou. Os gastos com data neste mês aparecem aqui.` : `Nenhum gasto em ${esc(monthLabel(k))}. Lance o primeiro e os gráficos se desenham.`}</p><button class="primary" type="button" data-act="gasto-novo">Lançar gasto</button>` : '';
@@ -4396,6 +4434,8 @@ document.addEventListener('click', e => {
       baixarArquivo('caixinhas-lista-' + today() + '.csv', gerarCSV(gs.map(linhaLanc)), 'text/csv;charset=utf-8', 'csvBoxLista'); break;
     }
     case 'lista-toda': UI.listaToda = !UI.listaToda; renderLista(UI.mes); break;
+    case 'mes-aba': irMesAba(b.dataset.aba); break;
+    case 'filtros-abrir': UI.filtrosAbertos = !UI.filtrosAbertos; renderLista(UI.mes); break;
     case 'filtro-limpar': $('fBusca').value = ''; $('fCx').value = ''; $('fForma').value = ''; $('fTodos').checked = false; UI.filtroDia = null; renderLista(UI.mes); break;
     case 'qm': {
       const host = b.closest('.vhead, .total, .n-arco, .folha-topo') || b.parentElement, nx = host.nextElementSibling;
@@ -4457,7 +4497,7 @@ document.addEventListener('click', e => {
     case 'onb-tema': usarTema(id); renderInicio(); break;
     case 'mes-prev': case 'mes-next': case 'mes-hoje':
       irMes(act === 'mes-hoje' ? thisMonth() : addMonths(UI.mes, act === 'mes-prev' ? -1 : 1)); renderMes();
-      if (!$('v-graficos').hidden) animarGraficos($('v-graficos')); // nos Gráficos, o mês novo se desenha
+      if (grafAVista()) animarGraficos($('mesPGraf')); // nos Gráficos, o mês novo se desenha
       break;
     case 'ini-prev': case 'ini-next': case 'ini-hoje': {
       irMes(act === 'ini-hoje' ? thisMonth() : addMonths(UI.mes, act === 'ini-prev' ? -1 : 1)); fecharAjudasInicio(); renderMes(); renderInicio();
@@ -5007,7 +5047,7 @@ $('mesBoxes').addEventListener('click', e => {
   if (e.target.closest('button, a, .help')) return;
   const bx = e.target.closest('.box[data-cx]'); if (bx) abrirCaixinha(bx.dataset.cx, UI.mes, bx.querySelector('[data-act="cx-abrir"]'));
 });
-function abaAtual(){ return TABS.find(x => !$('v-' + x).hidden) || 'inicio'; }
+function abaAtual(){ return VIEWS.find(x => !$('v-' + x).hidden) || 'inicio'; }
 /* opt.credito: abre já em Crédito (opt.caixinha, opt.valor e opt.desc preenchem; opt.assinatura marca "Assinatura"); opt.compraId: abre a compra no cartão para editar */
 function abrirFolha(opt){
   opt = opt || {};
@@ -5131,7 +5171,7 @@ function renderApagar(){
 }
 /* depois de salvar ou apagar pela folha, a linha foi refeita: o foco volta para ela (ou para a lista, se ela sumiu) */
 function focoNaLista(id){
-  if (abaAtual() !== 'mes' || folhaAberta() || (document.activeElement && document.activeElement !== document.body)) return;
+  if (abaAtual() !== 'mes' || UI.mesAba !== 'lanc' || folhaAberta() || (document.activeElement && document.activeElement !== document.body)) return;
   const b = [...document.querySelectorAll('#mesLista .n-lanc')].find(x => x.dataset.id === id);
   (b || $('mesLista')).focus({ preventScroll: true });
 }
@@ -5515,6 +5555,8 @@ $('temaBox').addEventListener('change', e => {
 
 /* ---------- Abas ---------- */
 const TABS = ['inicio','guia','mes','graficos','cartao','metas','calc','apoie','ajustes'];
+// 2.4: 'graficos' ficou só como rota (links antigos, o atalho 3, o "Gráficos" do Início): abre o Mês na posição Gráficos
+const VIEWS = TABS.filter(t => t !== 'graficos');
 /* A navegação não depende do endereço da página: dentro de uma página embutida (iframe isolado) o hash não muda.
    Guardamos a aba em TAB e tentamos, sem obrigação, refletir no endereço. */
 let TAB = null;
@@ -5524,8 +5566,10 @@ const PARTES = ['caixinhas','pagamento','aparencia','pin','dados','lembretes','s
 function go(alvo){
   let [t, parte] = String(alvo).split('/');
   if (!TABS.includes(t) || !abaPermitida(t)) t = 'inicio';
+  if (t === 'graficos') { t = 'mes'; parte = 'graf'; }
+  if (t === 'mes') UI.mesAba = MES_ABAS.includes(parte) ? parte : 'resumo'; // abrir o Mês (pela barra, por um atalho) volta ao Resumo
   TAB = t; UI.ajParte = t === 'ajustes' && PARTES.includes(parte) ? parte : null;
-  const h = '#' + t + (UI.ajParte ? '/' + UI.ajParte : '');
+  const h = t === 'mes' && UI.mesAba === 'graf' ? '#graficos' : '#' + t + (UI.ajParte ? '/' + UI.ajParte : '');
   try { if (location.hash !== h) history.pushState(null, '', h); } catch (e) {}
   route();
 }
@@ -5540,16 +5584,20 @@ function mostrarAjustes(){
 function route(){
   const [h, hp] = (location.hash || '').slice(1).split('/');
   if (!TAB) UI.ajParte = h === 'ajustes' && PARTES.includes(hp) ? hp : null; // veio do endereço (recarregar, voltar do aparelho)
-  const t0 = TAB && TABS.includes(TAB) ? TAB : (TABS.includes(h) ? h : 'inicio'), t = abaPermitida(t0) ? t0 : 'inicio';
-  TABS.forEach(x => { $('v-' + x).hidden = x !== t; });
-  // no celular, Guia, Calculadoras e Gráficos abrem pelo Início; Ajustes (e Apoie, que sai dele) acendem a engrenagem do topo
-  const marca = { guia: 'inicio', calc: 'inicio', graficos: 'inicio' }[t] || t;
+  // 2.4: pelo endereço (recarregar, link antigo, voltar do aparelho), #graficos é o Mês na posição Gráficos; #mes vindo dos
+  // Gráficos mostra o Resumo, e as outras posições ficam como estavam (a chave não é um passo do voltar)
+  if (!TAB) { if (h === 'graficos') UI.mesAba = 'graf'; else if (h === 'mes' && UI.mesAba === 'graf') UI.mesAba = 'resumo'; }
+  let t0 = TAB && TABS.includes(TAB) ? TAB : (TABS.includes(h) ? h : 'inicio');
+  if (t0 === 'graficos') { t0 = 'mes'; UI.mesAba = 'graf'; }
+  const t = abaPermitida(t0) ? t0 : 'inicio';
+  VIEWS.forEach(x => { $('v-' + x).hidden = x !== t; });
+  // no celular, Guia e Calculadoras abrem pelo Início; Ajustes (e Apoie, que sai dele) acendem a engrenagem do topo
+  const marca = { guia: 'inicio', calc: 'inicio' }[t] || t;
   document.querySelectorAll('.tabs a').forEach(a => { if (a.dataset.tab === marca) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-  // na barra lateral do PC, Gráficos e Calculadoras têm entrada própria; o Como usar acende o Início e o Apoie, os Ajustes
-  const marcaLado = { guia: 'inicio', apoie: 'ajustes' }[t] || t;
-  document.querySelectorAll('#lado a[data-tab]').forEach(a => { if (a.dataset.tab === marcaLado) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  marcarLado(t);
   if (t === 'ajustes' || t === 'apoie') $('btnAjustes').setAttribute('aria-current', 'page'); else $('btnAjustes').removeAttribute('aria-current');
   const trocou = UI.abaVista !== t; UI.abaVista = t;
+  if (t !== 'mes') UI.mesAbaVista = null; // voltar ao Mês desenha a posição de novo (a entrada dos gráficos)
   if (trocou) soltarMov('conta'); // a contagem da tela que ficou para trás termina no valor real (e não segura a abertura curta do Início)
   if (trocou && UI.listaToda) { UI.listaToda = false; renderLista(UI.mes); }
   if (trocou && UI.conferindo) { UI.conferindo = ''; renderCartao(); } // 2.4: sair do Cartão termina a conferência
@@ -5558,16 +5606,22 @@ function route(){
     if (trocou && Vis.abriu && !Mov.fila.size && Date.now() - Vis.ultima > 2000) { const a = JSON.parse(Vis.alvo || '{}'), d = Vis.dia; abertura(false, a, d); }
   }
   Graf.semDica();
-  if (t === 'graficos') { if (trocou) renderGraf(UI.mes); } // à vista, ele se refaz pelo renderMes; refazer aqui cortaria a entrada (o endereço novo chama route duas vezes)
-  else if (t !== 'inicio') Graf.refazer($('v-' + t)); // gráfico desenhado com a aba escondida ganha a largura de verdade
+  // 2.4: no Mês, a posição da chave; os Gráficos se desenham (com a entrada) quando a posição aparece, e só uma vez por entrada:
+  // à vista, eles se refazem pelo renderMes; refazer aqui cortaria a entrada
+  if (t === 'mes') mostrarMesAba();
+  if (t !== 'inicio') Graf.refazer($('v-' + t)); // gráfico desenhado com a aba escondida ganha a largura de verdade
   if (t === 'calc') renderCalc();
-  if (t === 'mes') entrarAvisoContas(); // o aviso das contas desenhado com o Mês escondido entra agora
-  if (trocou) animarGraficos(t === 'cartao' ? $('cartProj') : t === 'calc' && UI.calc === 'sim' ? $('simChart') : t === 'graficos' ? $('v-graficos') : null);
+  if (trocou) animarGraficos(t === 'cartao' ? $('cartProj') : t === 'calc' && UI.calc === 'sim' ? $('simChart') : null);
   if (t === 'guia' && !S.guiaVisto) { S.guiaVisto = true; persist({ estado: true }); }
   if (t === 'ajustes') { if (trocou) UI.cxDraft = null; renderAjustes(); renderTema(); mostrarAjustes(); } // dentro dos Ajustes, a edição das caixinhas não se perde
   if (trocou) entrarNaTela(t);
-  const lista = t === 'mes' && UI.rolarDia ? document.querySelector('#v-mes .filtros') : null;
-  if (lista) lista.scrollIntoView({ block: 'start', behavior: 'instant' }); else { UI.rolarDia = false; window.scrollTo(0, 0); }
+  window.scrollTo(0, 0);
+}
+/* a barra lateral do PC: Gráficos e Calculadoras têm entrada própria (Gráficos acende com o Mês na posição Gráficos);
+   o Como usar acende o Início e o Apoie, os Ajustes */
+function marcarLado(t){
+  const marcaLado = t === 'mes' && UI.mesAba === 'graf' ? 'graficos' : { guia: 'inicio', apoie: 'ajustes' }[t] || t;
+  document.querySelectorAll('#lado a[data-tab]').forEach(a => { if (a.dataset.tab === marcaLado) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
 }
 /* Movimento ao entrar numa tela (nada disso com "reduzir movimento"; anima() e tween() já respeitam):
    a passagem curta da tela inteira (≤ 180 ms), os números grandes contando até o valor real, as barras e a fita enchendo.
@@ -5656,7 +5710,7 @@ function atalho(e){
   if (UI.abaVista === 'inicio' && $('inOnb').childElementCount) return;
   const k = e.key;
   if (k === 'n' || k === 'N') { e.preventDefault(); abrirFolha(); }
-  else if (k === '/') { e.preventDefault(); go('mes'); $('fBusca').focus(); }
+  else if (k === '/') { e.preventDefault(); irMesAba('lanc'); $('fBusca').focus(); } // 2.4: a busca mora em Lançamentos
   else if (/^[1-5]$/.test(k)) { e.preventDefault(); go(ATALHO_ABAS[Number(k) - 1]); }
 }
 document.addEventListener('keydown', atalho);
@@ -5976,7 +6030,7 @@ function renderContas(k){
 function entrarAvisoContas(){
   const aviso = $('mesContas').querySelector('.n-avisoc');
   if (!aviso || !UI.avisoPede) { UI.avisoChave = ''; return; }
-  if ($('v-mes').hidden || UI.avisoChave === UI.avisoPede) return;
+  if ($('v-mes').hidden || $('mesPResumo').hidden || UI.avisoChave === UI.avisoPede) return;
   UI.avisoChave = UI.avisoPede;
   anima(aviso, [{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
 }
