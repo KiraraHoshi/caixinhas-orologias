@@ -1,5 +1,23 @@
 # Histórico de versões
 
+## 2.5.0 "Acertos"
+
+Pedidos que ficaram da conferência das faturas e acertos pequenos. Nenhum dado e nenhuma conta mudaram.
+
+### Cartão
+- **Parcela atual:** para lançar um parcelado que já está andando, diga a parcela que o banco mostra ("3 de 10") e a fatura de agora. O app calcula quando a compra começou e quando acaba.
+- **Dia da cobrança da assinatura:** anote o dia em que ela é cobrada (opcional). Aparece na lista de assinaturas e no detalhe, para conferir com o banco.
+- **"Terceiros" e nomes parecidos:** ao escolher um nome que junta várias pessoas em "De quem é", o app sugere usar o nome de quem é, para o "Quem te deve" mostrar quanto cada uma deve. Em Pessoas, esses nomes sugerem renomear.
+
+### Limites
+- **Limite só deste mês à vista:** quando o mês tem limite próprio (ou renda e fatias próprias), o Mês avisa logo abaixo das caixinhas e oferece "Voltar ao padrão".
+- **Ajustes › Caixinhas** explica que o limite padrão vale para todos os meses e mostra o caminho para mudar só um.
+- **Trocar "Só este mês" e "Padrão"** na tela da renda dividida não apaga mais o que você digitou e ainda não salvou.
+- **Fatia digitada errado** ("abc") agora avisa qual caixinha conferir e não salva; antes virava 0% sem aviso. Renda acima do limite do app tem aviso próprio.
+
+### Celulares mais antigos
+- Em Android com o navegador do sistema desatualizado, os cartões e botões ficavam sem fundo. Agora eles têm cor.
+
 ## 2.4.0 "Mais claro"
 
 Cada aba ficou mais limpa: a tela mostra o que importa e o resto fica a um toque. Nenhuma função saiu do app e nenhuma conta mudou.

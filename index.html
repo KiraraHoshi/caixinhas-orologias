@@ -57,6 +57,7 @@ function fabFim(t, tinta){
   var fundo = mix(t.destaque, t.texto, .28);
   return contraste(tinta, fundo) >= 3 ? fundo : t.destaque;
 }
+function temColorMix(){ try { return !!(window.CSS && CSS.supports && CSS.supports('color', 'color-mix(in srgb, red 50%, transparent)')); } catch (e) { return false; } }
 function tokens(t){
   var e = escuro(t), tinta = contraste('#FFFFFF', t.destaque) >= contraste('#110E18', t.destaque) ? '#FFFFFF' : '#110E18', v = {
     '--bg':t.fundo, '--surface':t.card, '--fg':t.texto, '--muted':t.suave, '--accent':t.destaque, '--gold':t.secundaria,
@@ -71,6 +72,8 @@ function tokens(t){
     '--glass-line':'color-mix(in srgb, var(--fg) ' + (e ? 12 : 14) + '%, transparent)'
   };
   v['--fab-fim'] = fabFim(t, tinta);
+  // 2.5: WebView antiga (sem color-mix, abaixo da 111) ignorava o vidro e os cartões ficavam sem fundo: cores prontas no lugar
+  if (!temColorMix()) { v['--glass'] = mix(mix(t.card, t.fundo, e ? .4 : .25), t.texto, .05); v['--glass-line'] = mix(t.card, t.texto, e ? .16 : .15); }
   /* Por último, os ajustes finos dos temas de fábrica (extra: hoje só Noite e Dia). Vêm depois de tudo de propósito, para um tema de
      fábrica poder acertar qualquer variável, inclusive as do visual 2.0. Tema importado nunca tem extra (validar não o copia);
      a cor do clarão de um tema vem sempre do campo "brilho". */
@@ -1048,6 +1051,25 @@ span.metabox,span.metabox>.bar{display:block}
 :root[data-leve] .tabs,:root[data-leve] .folha-caixa{background:var(--surface)}
 :root[data-leve] .toast{background:var(--surface2)}
 :root[data-leve] .tabs,:root[data-leve] .fab,:root[data-leve] .n-lado-lancar,:root[data-leve] .primary,:root[data-leve] .sponsor,:root[data-leve] .n-vidro,:root[data-leve] .panel,:root[data-leve] details,:root[data-leve] .toast,:root[data-leve] .n-dica,:root[data-leve] .folha-caixa{box-shadow:none}
+/* 2.5: reserva para WebView sem color-mix (abaixo da 111): a declaração com var() vale ao ler e cai ao calcular, então a regra de antes não serve de reserva. Aqui, cores prontas do tema. */
+@supports not (background: color-mix(in srgb, red 50%, transparent)) {
+  body{background:var(--bg)}
+  .box,.onb,.trava,.n-resumo,.guia-card,.folha-caixa{background:var(--surface)}
+  .box .bar,.meta-card .bar,.n-fita{background:var(--track)}
+  #arco .arco-trilha{stroke:var(--track)}
+  .n-conta,.n-lanc:active,.meta-card .facts>span,.qmtxt,.bkp,.tema-card,details details,.box .help,.n-avisoc,.banner,.n-conf,.n-rmais,.toast,.pill,kbd,.n-chip{background:var(--surface2)}
+  .chips label,.ghost,.ghost:hover,.ghost.danger,.calc-tabs button,.n-filtro-dia button,.aj-menu button:hover,.n-lanc:hover{background:var(--surface2)}
+  .cxi,.n-bloco{background:var(--surface2);border-color:var(--c)}
+  .chips input:checked + label,.n-ico,.aj-menu svg,.icos button[aria-pressed="true"],.n-cartsel button[aria-pressed="true"],.n-pagar,.teclado button:active{background:var(--tint)}
+  input,select,textarea{background:var(--deep)}
+  .primary,.sponsor,.calc-tabs button[aria-selected="true"]{background:var(--accent)}
+  .n-avisoc,.banner,.n-arrumar,.n-eng[aria-current="page"]{border-color:var(--gold)}
+  .n-marca,input:hover,select:hover,textarea:hover,.icon:hover{border-color:var(--line)}
+  .n-conta.atrasada,.ghost.danger{border-color:var(--over)}
+  .n-conf,.n-pagar,.tema-card.sel{border-color:var(--accent)}
+  .n-pagar.ok{border-color:var(--ok);background:var(--surface2)}
+  .n-chip.ok{color:var(--ok)} .n-chip.over{color:var(--over)}
+}
 </style>
 
 <div class="trava" id="trava" role="dialog" aria-modal="true" aria-labelledby="travaT">
@@ -1320,6 +1342,7 @@ span.metabox,span.metabox>.bar{display:block}
     <div id="mesResumo"></div>
     <div class="n-vidro" id="mesContas" tabindex="-1" hidden></div><!-- 2.2: contas do mês (a fatura de cada cartão e os fixos à vista); no Mês desde a 2.3 -->
     <div class="boxes" id="mesBoxes"></div>
+    <p class="n-avisoc" id="mesAjuste" hidden></p><!-- 2.5: o mês tem limite (ou renda/fatias) só dele, com o caminho de volta ao padrão -->
     <p class="hint" style="margin:-6px 0 0"><button class="link" type="button" data-go="ajustes/caixinhas" data-focus="cxn-0">Editar caixinhas: criar, remover, reordenar</button></p>
     </div>
     <div class="n-coluna">
@@ -1740,6 +1763,7 @@ span.metabox,span.metabox>.bar{display:block}
     <div class="aj-parte flat" data-parte="caixinhas" hidden>
     <div class="panel">
       <div class="vhead qh"><h3>Caixinhas</h3><button class="qm" type="button" data-act="qm" data-id="caixinhas" aria-expanded="false" aria-label="Ajuda sobre esta seção">?</button></div>
+      <p class="hint">O limite padrão vale para todos os meses. Para mudar só um mês, toque na caixinha no Início ou no Mês, ou use <button class="link" type="button" data-go="mes" data-open="dLim">Mês › Ajustar limites › Só este mês</button>.</p><!-- 2.5 -->
       <div id="cxList"></div>
       <div class="btns">
         <button class="ghost" type="button" data-act="cx-add">Nova caixinha</button>
@@ -1853,11 +1877,14 @@ span.metabox,span.metabox>.bar{display:block}
       </div>
       <div class="row tight">
         <label>Parcelas<input id="gParc" inputmode="numeric" value="1"></label>
+        <label id="gAtualL">Parcela atual<input id="gAtual" inputmode="numeric" value="1" aria-describedby="gPrev"></label><!-- 2.5: compra que já está andando ("parcela 3 de 10" no banco) -->
         <label>O valor é<select id="gTipo"><option value="total">Total</option><option value="parcela">Parcela</option></select></label>
       </div>
       <label class="check"><input type="checkbox" id="gAss"> Assinatura (cobra todo mês até eu remover)</label>
+      <label id="gDiaL" hidden>Dia da cobrança (opcional)<input id="gDia" inputmode="numeric" maxlength="2" placeholder="Ex.: 15"></label><!-- 2.5: só anotação, para conferir com o banco -->
       <label>De quem é<select id="gDono"></select></label>
       <label id="gDonoNovoL" hidden>Nome da pessoa<input id="gDonoNovo" maxlength="30" placeholder="Ex.: Ana"></label>
+      <p class="hint warn" id="gDonoGen" hidden>Melhor usar o nome de quem é: com um nome só para várias pessoas, o “Quem te deve” junta tudo e não dá para saber quanto cada uma deve.</p>
       <div id="gPartes" class="n-partes" hidden></div>
     </div>
     <p class="hint" id="gDica" hidden>Cadastre um cartão para ir à fatura. Sem cartão, o gasto no crédito entra direto na caixinha.</p>
@@ -1918,7 +1945,7 @@ span.metabox,span.metabox>.bar{display:block}
 <script>
 (function(){
 'use strict';
-const VERSION = '2.4.0';
+const VERSION = '2.5.0';
 // Pacote da Google Play: o scripts/preparar-www.mjs troca para true quando monta com CX_LOJA=1 (workflow android-loja.yml).
 // No site e no APK de teste fica false. Hoje nenhum texto do app depende disso (não há aviso de "versão nova" apontando para
 // o GitHub, como no Orolon Player); a marca existe para o que precisar ser diferente na versão da loja.
@@ -1932,7 +1959,7 @@ const AJUDAS = {
   sobra: 'Sobra do mês é a soma dos limites das caixinhas menos o que já pesou nelas: os gastos à vista, os gastos fixos (reservados desde o dia 1) e a sua parte da fatura do cartão que vence no mês. O valor “por dia” divide a sobra pelos dias que faltam no mês: é quanto dá para gastar por dia sem estourar. No arco do Início, cada pedaço colorido é uma caixinha: o tamanho é o quanto ela já gastou do limite total do mês, e o que passou do limite da caixinha fica em vermelho. O marcador dourado mostra em que ponto do mês estamos. Em Mês › Gráficos, o ritmo do mês compara o que você gastou até hoje com o ritmo ideal (limite dividido pelos dias do mês). No Início, este valor aparece como Saldo do mês.',
   // 2.3: a mesma ajuda quando o mês visto está no modo da renda (o botão "?" escolhe esta)
   sobraRenda: 'Com a renda dividida, sobra do mês é a sua renda menos o que já pesou nas caixinhas: os gastos à vista, os gastos fixos (reservados desde o dia 1) e a sua parte da fatura do cartão que vence no mês. O dinheiro que ficou “sem caixinha” conta como sobra. O valor “por dia” divide a sobra pelos dias que faltam no mês: é quanto dá para gastar por dia sem estourar. No resumo do Mês, a linha embaixo da sobra mostra a renda, as contas fixas, a fatia de cada caixinha e o que ficou sem caixinha. No Início (o Saldo do mês), cada pedaço colorido do arco é o quanto uma caixinha já gastou, e o que passou do limite dela (contas fixas mais a fatia) fica em vermelho. Uma caixinha só de contas, com tudo lançado, fica tranquila. Se entrar mais que a renda (13º, hora extra), o Mês avisa e “Dividir também” usa o que entrou como a renda daquele mês.',
-  gasto: 'Digite o valor, escolha a caixinha e diga o que foi: o app mostra na hora se cabe. Em Crédito, com um cartão cadastrado, o app lança uma compra na fatura (parcelas, assinatura e de quem é) e a sua parte pesa na caixinha no mês da fatura. Se uma caixinha estourar, dá para remanejar limite de outra, em “Remanejar entre caixinhas”.',
+  gasto: 'Digite o valor, escolha a caixinha e diga o que foi: o app mostra na hora se cabe. Em Crédito, com um cartão cadastrado, o app lança uma compra na fatura (parcelas, assinatura e de quem é) e a sua parte pesa na caixinha no mês da fatura. Parcelado que já está andando: ponha em “Parcela atual” a que o banco mostra (a 3 de 10, por exemplo), com a fatura de agora. Na assinatura, o dia da cobrança é só uma anotação para conferir com o banco. Se uma caixinha estourar, dá para remanejar limite de outra, em “Remanejar entre caixinhas”.',
   atencao: 'Caixinhas que já usaram 80% ou mais do limite, ou que já estouraram.',
   limites: 'Sem a renda dividida, cada caixinha tem um limite em reais. Com “Dividir a minha renda”, você diz quanto ganha por mês e o app faz a conta: primeiro saem as contas fixas do mês, pelo valor exato; o que sobra é dividido em fatias, uma porcentagem para cada caixinha. O limite de cada caixinha é a fatia dela mais as contas fixas dela. O que as fatias não somam até 100% fica em “Sem caixinha”: dinheiro livre, que conta como sobra do mês. “Só este mês” muda a renda ou as fatias só no mês que você está vendo (hora extra, 13º, mês fraco); “Padrão” vale do mês atual em diante, sem mexer nos meses que já passaram. Desligar volta aos limites de antes, em reais.',
   contas: 'As faturas dos cartões e os gastos fixos à vista do mês. Toque numa conta a pagar para marcar que pagou hoje. Conta que venceu sem marca vale como paga (“considerada paga”): toque nela para confirmar ou dizer que ainda não pagou. Pagar não muda o plano: o valor já pesava nas caixinhas. Só muda o “na conta”. Fatura paga com valor menor mostra quanto faltou: esse resto não entra no “depois das contas”. Se já pagou junto, ou quando pagar, corrija o valor pago tocando na conta.',
@@ -2167,6 +2194,7 @@ function normalize(o){
     if ('fim' in c && !MES_RE.test(c.fim)) delete c.fim;
     if ('caixinha' in c && typeof c.caixinha !== 'string') delete c.caixinha; // 2.2: a caixinha da compra (a de uma caixinha apagada fica, como nos gastos: a compra continua pesando)
     if ('data' in c && !DATA_RE.test(c.data)) delete c.data; // 2.2: o dia da compra
+    if ('diaCobranca' in c && !(Number.isInteger(c.diaCobranca) && c.diaCobranca >= 1 && c.diaCobranca <= 31)) delete c.diaCobranca; // 2.5: dia da cobrança da assinatura (só anotação)
     if ('partes' in c) { // 2.1: compra dividida ([{ p: pessoa ('' = você), v: valor por parcela }])
       const ps = (Array.isArray(c.partes) ? c.partes : []).filter(ehObj).map(x => { x = semProto(x); textos(x, ['p']); if (typeof x.p !== 'string') x.p = ''; x.v = numero(x.v, 0); return x; });
       if (ps.length) c.partes = ps; else delete c.partes;
@@ -2500,6 +2528,7 @@ const UI = { mes: thisMonth(), cart: thisMonth(), armed: null, armedT: null, edi
 function setSync(state, txt){ $('sync').dataset.s = state; $('syncTxt').textContent = txt; $('sync').title = txt; }
 // persist(opts) e persistAll(oldKeys) gravam o estado inteiro de uma vez; os argumentos ficam por compatibilidade com quem chama
 function persist(opts){
+  UI.limRasc = null; UI.limSujo = false; // 2.5: o que foi gravado por outro caminho vale mais que o rascunho da tela de limites
   naContaLimpa(); lsSet(LS_KEY, S); bkpAgendar(); lembAgendar(); mandarWidget();
   setSync('ok', 'Salvo no aparelho');
 }
@@ -2726,6 +2755,7 @@ function renderMes(){
   $('remDica').textContent = modoRenda(k) ? 'Passa parte da fatia de uma caixinha para outra só neste mês: o valor vira porcentagem do que sobra da renda depois das contas fixas. A renda do mês não muda.'
     : 'Passa limite de uma caixinha para outra só neste mês. O total do mês não muda.';
   renderLim();
+  renderAjusteMes(k);
   const m = S.meses[k];
   if (!$('fSaldo').contains(document.activeElement)) $('sInicial').value = m && Number.isFinite(m.saldoInicial) ? numStr(m.saldoInicial) : '';
   renderEntradas(k); renderFixos();
@@ -2761,17 +2791,36 @@ function renderLim(forcar){
           + `<span class="n-lr-pct"><input data-pct="${esc(c.id)}" inputmode="decimal" placeholder="0" value="${numStr(temChave(fat, c.id) ? numOr(fat[c.id], 0) : 0)}" aria-label="Fatia de ${esc(c.nome)} (%)">%</span>`
           + `<b class="num" data-rs="${esc(c.id)}"></b></label>`).join('')}
         <div class="n-lr-linha" id="limLivre"></div>
-        <p class="hint bad" id="limPassou" role="alert" hidden></p>`;
+        <p class="hint bad" id="limPassou" role="alert" hidden></p>
+        <p class="hint bad" id="limRuim" role="alert" hidden></p>`;
     }
   }
   limContas();
 }
+/* 2.5: o aviso do Mês quando o mês tem ajuste próprio (antes só se via abrindo Ajustar limites) */
+function ajusteDoMes(k){
+  const m = S.meses[k]; if (!m) return '';
+  if (modoRenda(k)) {
+    const pad = S.fatias || {}, r = typeof m.renda === 'number' && r2(m.renda) !== r2(numOr(S.renda, 0)),
+      f = !!m.fatias && S.caixinhas.some(c => r2(numOr(temChave(m.fatias, c.id) ? m.fatias[c.id] : 0, 0)) !== r2(numOr(temChave(pad, c.id) ? pad[c.id] : 0, 0)));
+    return r || f ? `${monthLabel(k)} tem ${r && f ? 'renda e fatias' : r ? 'renda' : 'fatias'} só deste mês.` : '';
+  }
+  if (!m.limites) return '';
+  const nomes = S.caixinhas.filter(c => temChave(m.limites, c.id) && r2(numOr(m.limites[c.id], 0)) !== r2(numOr(S.limitesPadrao[c.id], 0))).map(c => c.nome);
+  return nomes.length ? `${monthLabel(k)} tem limite só deste mês em ${nomes.length > 1 ? nomes.slice(0, -1).join(', ') + ' e ' + nomes[nomes.length - 1] : nomes[0]}.` : '';
+}
+function renderAjusteMes(k){
+  const t = ajusteDoMes(k), el = $('mesAjuste');
+  el.hidden = !t;
+  const armado = UI.armed === 'lr:' + k; // 2.5: dois toques, como apagar: um toque sem querer no meio do Mês não desfaz o ajuste
+  el.innerHTML = t ? `<span>${esc(t)}</span><button class="link${armado ? ' armed' : ''}" type="button" data-act="lim-reset" data-de="mes">${armado ? 'Toque de novo para voltar' : 'Voltar ao padrão'}</button>` : '';
+}
 function limEscopo(){ return (document.querySelector('input[name="limScope"]:checked') || {}).value; } // 'mes' ou 'padrao'
-// a renda e as fatias como estão digitadas na tela (campo vazio ou inválido = 0%)
+// a renda e as fatias como estão digitadas na tela (campo vazio = 0%; o que não é número também conta 0%, mas vai em ruins e o Salvar fica desligado, 2.5)
 function lerLimTela(){
-  const fatias = {};
-  $('limInputs').querySelectorAll('input[data-pct]').forEach(i => { const n = parseNum(i.value); fatias[i.dataset.pct] = Number.isFinite(n) ? Math.max(0, n) : 0; });
-  return { renda: parseNum($('limRendaV').value), fatias };
+  const fatias = {}, ruins = [];
+  $('limInputs').querySelectorAll('input[data-pct]').forEach(i => { const n = parseNum(i.value), ok = !i.value.trim() || (Number.isFinite(n) && n >= 0); fatias[i.dataset.pct] = Number.isFinite(n) ? Math.max(0, n) : 0; i.setAttribute('aria-invalid', String(!ok)); if (!ok) ruins.push(i.dataset.pct); });
+  return { renda: parseNum($('limRendaV').value), fatias, ruins };
 }
 /* refaz as contas da tela ao digitar: valor de cada fatia, contas fixas, "Sem caixinha" (ou o que falta) e o "passou de 100%" */
 function limContas(){
@@ -2786,12 +2835,15 @@ function limContas(){
   $('limLivre').innerHTML = P.falta > 0 ? `<span>Faltam <b class="num">${fmt(P.falta)}</b> para as contas fixas</span>` : `<span>Sem caixinha</span><b class="num">${fmt(P.livre)}</b>`;
   const soma = somaFatias(T.fatias), passou = soma > 100.001;
   $('limPassou').hidden = !passou; $('limPassou').textContent = passou ? 'Passou ' + pct(r2(soma - 100)) + ' de 100%' : '';
-  btn.disabled = passou;
+  const nomes = T.ruins.map(id => (S.caixinhas.find(c => c.id === id) || { nome: id }).nome);
+  $('limRuim').hidden = !nomes.length;
+  $('limRuim').textContent = nomes.length ? `Confira a fatia de ${nomes.join(', ')}: use só números, como 25 ou 12,5.` : '';
+  btn.disabled = passou || nomes.length > 0;
 }
 function normTxt(t){ return String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
 function filtroAtivo(){ return !!($('fBusca').value.trim() || $('fCx').value || $('fForma').value || $('fTodos').checked || UI.filtroDia); }
 /* troca o mês do Mês e dos Gráficos; o filtro de um dia nunca passa para outro mês (nem com "todos os meses" marcado) */
-function irMes(k){ if (k !== UI.mes) UI.filtroDia = null; UI.mes = k; }
+function irMes(k){ if (k !== UI.mes) { UI.filtroDia = null; UI.limRasc = null; UI.limSujo = false; } UI.mes = k; }
 /* Tocar num dia do calendário dos Gráficos: a lista do Mês mostra só os gastos daquele dia (com o total), sem os outros filtros */
 function abrirDia(k, dia){
   UI.mes = k; UI.filtroDia = k + '-' + pad(dia); UI.listaToda = false;
@@ -2984,18 +3036,26 @@ function minhaParcela(parc, n, ass){
   }
   return d === '' ? parc : 0;
 }
-/* "Cabe em Lazer de janeiro: sobram R$ 371": a sua parte da primeira parcela contra a caixinha no mês da fatura */
+/* 2.5: a parcela que está na fatura escolhida ("parcela 3 de 10" no app do banco); vazio ou inválido = 1, a primeira */
+function parcAtual(){ const a = Math.round(numOr($('gAtual').value, 1)); return a >= 1 ? a : 1; }
+/* "Cabe em Lazer de janeiro: sobram R$ 371": a sua parte da parcela da fatura escolhida contra a caixinha no mês da fatura */
 function previewCred(){
   const v = parseNum($('gValor').value), ass = $('gAss').checked, el = $('gPrev'), id = (document.querySelector('input[name="gCx"]:checked') || {}).value;
   const n = ass ? 0 : Math.max(1, Math.round(numOr($('gParc').value, 1)));
   $('gParc').disabled = ass; $('gTipo').disabled = ass;
+  $('gAtualL').hidden = ass || !!UI.editC; $('gDiaL').hidden = !ass; // 2.5: parcela atual só em parcelado; dia da cobrança só em assinatura
+  const a = ass || UI.editC ? 1 : parcAtual();
   const ct = S.cartoes.find(c => c.id === $('gCartao').value);
-  if (!$('gFatura').dataset.manual) $('gFatura').value = faturaDefault($('gData').value, ct);
+  // 2.5: com a parcela atual, a fatura sugerida é a de hoje (a da parcela que o banco mostra agora), mesmo com a data antiga da compra
+  if (!$('gFatura').dataset.manual) $('gFatura').value = faturaDefault(a > 1 ? today() : $('gData').value, ct);
   if (id && !S.caixinhas.some(c => c.id === id)) { el.className = 'hint warn'; el.textContent = 'A caixinha desta compra foi apagada. Salvar deixa a compra nela; para mudar, escolha outra.'; return; }
   if (!id) { el.className = 'hint warn'; el.textContent = 'Esta compra ainda não tem caixinha: escolha uma para ela pesar no plano.'; return; }
   if (!Number.isFinite(v) || v <= 0) { el.className = 'hint'; el.textContent = 'Digite o valor para ver se cabe.'; return; }
+  if (!ass && a > n) { el.className = 'hint warn'; el.textContent = `A parcela atual passa do total: são ${n} parcela${n > 1 ? 's' : ''}.`; return; }
   const parc = ass ? v : ($('gTipo').value === 'total' ? v / n : v), k = $('gFatura').value || faturaDefault($('gData').value, ct), mes = monthLabel(k).toLowerCase();
-  const resto = ass ? ' Cobra todo mês, até você encerrar.' : n > 1 ? ` ${n}× de ${fmt(parc)}, até ${monthLabel(addMonths(k, n - 1)).toLowerCase()}.` : '';
+  const resto = ass ? ' Cobra todo mês, até você encerrar.'
+    : a > 1 ? ` Parcela ${a} de ${n} nesta fatura (${fmt(parc)}): começou em ${monthLabel(addMonths(k, 1 - a)).toLowerCase()} e acaba em ${monthLabel(addMonths(k, n - a)).toLowerCase()}.`
+    : n > 1 ? ` ${n}× de ${fmt(parc)}, até ${monthLabel(addMonths(k, n - 1)).toLowerCase()}.` : '';
   const eu = minhaParcela(parc, n, ass);
   if (k < S.cartaoNoPlanoDesde) { el.className = 'hint'; el.textContent = `Fatura de ${mes}: antes do plano com o cartão, não pesa na caixinha.${resto}`; return; }
   if (!(eu > 0)) { el.className = 'hint'; el.textContent = `Esta compra não pesa nas suas caixinhas (a parte é de outra pessoa).${resto}`; return; }
@@ -3338,10 +3398,14 @@ function donoMudou(){
   $('gDonoNovoL').hidden = d !== '__nova';
   const div = d === '__div', box = $('gPartes');
   if (div && box.hidden) { box.hidden = false; renderPartes({}); } else if (!div) { box.hidden = true; box.innerHTML = ''; delete box.dataset.quem; }
+  avisoGenerico();
 }
+/* 2.5: "Terceiros", "Outros"... juntam pessoas diferentes num nome só e o "Quem te deve" deixa de dizer quanto cada uma deve */
+function nomeGenerico(n){ return /^(terceir[oa]s?|outr[oa]s?|outras? pessoas?|alguem|amig[oa]s?|familia|pessoas?|varios|varias|galera|geral)$/.test(normTxt(n).trim()); }
+function avisoGenerico(){ const d = $('gDono').value; $('gDonoGen').hidden = !nomeGenerico(d === '__nova' ? $('gDonoNovo').value : nomeDoVal(d)); }
 /* campos do cartão da folha de volta ao começo (a folha fecha, ou a compra editada sai) */
 function resetCred(){
-  $('gParc').value = '1'; $('gAss').checked = false; $('gTipo').value = 'total'; $('gDono').value = ''; $('gDonoNovo').value = '';
+  $('gParc').value = '1'; $('gAtual').value = '1'; $('gDia').value = ''; $('gAss').checked = false; $('gTipo').value = 'total'; $('gDono').value = ''; $('gDonoNovo').value = '';
   delete $('gFatura').dataset.manual; donoMudou();
 }
 function renderPessoas(){
@@ -3360,7 +3424,7 @@ function renderPessoas(){
       <span class="dot" style="background:${esc(corPessoa(n))}"></span>
       <span class="desc">${esc(n)}</span>
       <span class="val num">${a.total > 0 ? fmt(a.total) : ''}</span>
-      <span class="sub">${a.total > 0 ? [a.fat ? 'faturas ' + fmt(a.fat) : '', a.av ? 'fora do cartão ' + fmt(a.av) : ''].filter(Boolean).join(' · ') : 'nada em aberto'}</span>
+      <span class="sub">${a.total > 0 ? [a.fat ? 'faturas ' + fmt(a.fat) : '', a.av ? 'fora do cartão ' + fmt(a.av) : ''].filter(Boolean).join(' · ') : 'nada em aberto'}${nomeGenerico(n) ? ' · nome que junta várias pessoas: renomeie com o nome de quem é' : ''}</span>
       <span class="act">${a.total > 0 ? `<button class="link ${UI.armed === 'pt:' + n ? 'armed' : ''}" type="button" data-act="p-tudo" data-p="${esc(n)}">${UI.armed === 'pt:' + n ? 'Toque de novo' : 'Recebi tudo'}</button>` : ''}<button class="link" type="button" data-act="p-edit" data-p="${esc(n)}">Editar</button></span>
     </div>`;
   }).join('') : '<p class="empty">Nenhuma pessoa ainda. Cadastre aqui ou escolha “+ Nova pessoa” ao lançar uma compra.</p>';
@@ -3686,7 +3750,7 @@ function renderComprasCartao(){
   const enc = ass.filter(c => c.fim && c.fim < cur).sort((a, b) => b.fim.localeCompare(a.fim));
   const total = r2(vivas.filter(c => c.inicio <= cur).reduce((a, c) => a + suaParte(c), 0));
   $('sumAssin').textContent = vivas.length ? `${vivas.length} · ${fmt(total)} por mês` : 'nenhuma ativa';
-  $('cartAssin').innerHTML = lista(vivas, c => linha(c, `por mês · ${caixa(c)} · desde ${esc(monthLabel(c.inicio, true))}/${c.inicio.slice(2, 4)}${c.fim ? ' · até ' + rotuloFim(c.fim) : ''}`), 'Nenhuma assinatura no cartão.')
+  $('cartAssin').innerHTML = lista(vivas, c => linha(c, `por mês${c.diaCobranca ? ' · dia ' + Number(c.diaCobranca) : ''} · ${caixa(c)} · desde ${esc(monthLabel(c.inicio, true))}/${c.inicio.slice(2, 4)}${c.fim ? ' · até ' + rotuloFim(c.fim) : ''}`), 'Nenhuma assinatura no cartão.')
     + (enc.length ? `<details class="plain n-quit"${abertoEnc ? ' open' : ''}><summary>ver encerradas (${enc.length})</summary><div class="inner"><div class="list">${enc.map(c => linha(c, `encerrada em ${rotuloFim(c.fim)} · ${caixa(c)}`)).join('')}</div></div></details>` : '');
 }
 /* o cartão e "De quem é" da folha, refeitos a cada redesenho do Cartão (cartão ou pessoa nova, pessoa renomeada) */
@@ -4638,6 +4702,7 @@ document.addEventListener('click', e => {
       const sel = b.closest('.n-arr-linha').querySelector('select[data-cartao-de]'), ct = S.cartoes.find(x => x.id === (sel ? sel.value : (S.cartoes[0] || {}).id)); if (!ct) break;
       const c = { id: uid(), cartao: ct.id, desc: f.desc, valorParcela: f.valor, parcelas: 0, inicio: addMonths(thisMonth(), 1), dono: '', criado: Date.now() };
       if (S.caixinhas.some(x => x.id === f.caixinha)) c.caixinha = f.caixinha;
+      if (Number.isInteger(f.dia) && f.dia >= 1 && f.dia <= 31) c.diaCobranca = f.dia; // 2.5: o dia do fixo vira o dia da cobrança
       S.compras.push(c); S.fixos = S.fixos.filter(x => x.id !== id); // os gastos que o fixo já lançou ficam como estão
       persist({ estado: true }); renderAll(); if (box) focoArrumar(box.id);
       toast(`${f.desc || 'Fixo'} virou assinatura do cartão a partir de ${soMes(c.inicio)}`);
@@ -4703,6 +4768,8 @@ document.addEventListener('click', e => {
       renderMes(); focoNaLista(id); break;
     }
     case 'lim-reset': {
+      if (b.dataset.de === 'mes' && UI.armed !== 'lr:' + UI.mes) { arm('lr:' + UI.mes); renderAjusteMes(UI.mes); break; }
+      disarm();
       const m = S.meses[UI.mes], modo = modoRenda(UI.mes);
       // 2.3: no modo, só a renda e as fatias do mês saem; o limite digitado do mês fica guardado (volta ao desligar)
       if (m) { if (modo) { delete m.renda; delete m.fatias; } else delete m.limites; persist({ meses: [UI.mes] }); }
@@ -5054,6 +5121,7 @@ function pintarCompra(){
     ['Caixinha', cxN ? esc(cxN.nome) : '<span class="n-sem">sem caixinha</span>'],
     ['Cartão', ct ? esc(ct.nome) : '—'],
     ['De quem é', quem],
+    !parc && c.diaCobranca ? ['Cobrança', 'dia ' + Number(c.diaCobranca)] : null,
     parc ? ['Parcelas', `${Number(c.parcelas)} de ${fmt(c.valorParcela)} · total ${fmt(r2(c.parcelas * c.valorParcela))}`] : null,
     [parc ? 'Primeira fatura' : 'Desde', esc(mes(c.inicio))],
     [parc ? 'Última fatura' : 'Até', parc ? esc(mes(fimDaCompra(c))) : c.fim ? esc(mes(c.fim)) : 'sem fim']
@@ -5214,6 +5282,7 @@ function preencherCompra(c){
   renderOpcoesCred(); $('gCartao').value = c.cartao;
   $('gValor').value = numStr(c.valorParcela); $('gDesc').value = c.desc; $('gData').value = c.data || '';
   $('gAss').checked = !c.parcelas; $('gParc').value = String(c.parcelas || 1); $('gTipo').value = 'parcela';
+  $('gAtual').value = '1'; $('gDia').value = c.diaCobranca ? String(c.diaCobranca) : ''; // editando, a fatura é a do começo (parcela 1)
   $('gFatura').value = c.inicio; $('gFatura').dataset.manual = '1';
   const div = !!(c.partes && c.partes.length);
   $('gDono').value = div ? '__div' : c.dono ? valPessoa(c.dono) : ''; $('gDonoNovo').value = ''; $('gPartes').hidden = true; donoMudou();
@@ -5232,6 +5301,10 @@ function salvarCompra(v, desc, caixinha){
   if (!caixinha) { toast('Escolha a caixinha'); return; }
   const ct = $('gCartao').value; if (!ct) { toast('Escolha o cartão'); return; }
   const ass = $('gAss').checked, n = ass ? 0 : Math.max(1, Math.round(numOr($('gParc').value, 1)));
+  const a = ass || UI.editC ? 1 : parcAtual();
+  if (!ass && a > n) { toast(`A parcela atual passa do total: são ${n} parcela${n > 1 ? 's' : ''}`); $('gAtual').focus(); return; }
+  const diaTxt = ass ? $('gDia').value.trim() : '', dia = diaTxt ? Number(diaTxt) : null;
+  if (diaTxt && !(Number.isInteger(dia) && dia >= 1 && dia <= 31)) { toast('Dia da cobrança: de 1 a 31, ou deixe vazio'); $('gDia').focus(); return; }
   const parc = r2(ass ? v : ($('gTipo').value === 'total' ? v / n : v));
   const d = $('gDono').value; let dono = '', partes = null;
   if (d === '__div') { const r = lerPartes(v, parc, ass || $('gTipo').value === 'parcela' ? 1 : 1 / n); if (r.erro) { toast(r.erro); return; } partes = r.partes; }
@@ -5239,18 +5312,24 @@ function salvarCompra(v, desc, caixinha){
   else dono = nomeDoVal(d);
   const ed = UI.editC && S.compras.find(c => c.id === UI.editC);
   const data = $('gData').value || (ed ? '' : today());
-  const inicio = $('gFatura').value || faturaDefault(data, S.cartoes.find(c => c.id === ct));
+  // 2.5: com a parcela atual, a fatura escolhida é a dessa parcela; a compra começa (a − 1) faturas antes (o app guarda só o começo, como sempre)
+  const fat = $('gFatura').value || faturaDefault(a > 1 ? today() : data, S.cartoes.find(c => c.id === ct)), inicio = addMonths(fat, 1 - a);
   const o = { cartao: ct, desc, valorParcela: parc, parcelas: n, inicio, caixinha };
   if (data) o.data = data;
+  if (dia) o.diaCobranca = dia;
   o.dono = dono;
   let c = ed;
-  if (ed) guardandoConsideradas(() => { Object.assign(ed, o); delete ed.ex; if (n) delete ed.fim; if (!data) delete ed.data; if (partes) ed.partes = partes; else delete ed.partes; }); // fatura vencida que muda guarda o valor de antes
-  else { c = Object.assign({ id: uid() }, o); if (partes) c.partes = partes; c.criado = Date.now(); S.compras.push(c); }
+  if (ed) guardandoConsideradas(() => { Object.assign(ed, o); delete ed.ex; if (n) delete ed.fim; if (!data) delete ed.data; if (!dia) delete ed.diaCobranca; if (partes) ed.partes = partes; else delete ed.partes; }); // fatura vencida que muda guarda o valor de antes
+  else {
+    c = Object.assign({ id: uid() }, o); if (partes) c.partes = partes; c.criado = Date.now();
+    // 2.5: parcelado que já está andando: as parcelas de antes já saíram da conta nas faturas vencidas; o "na conta" não muda
+    if (a > 1) guardandoConsideradas(() => { S.compras.push(c); }); else S.compras.push(c);
+  }
   persist({ estado: true });
   $('gValor').value = ''; $('gDesc').value = '';
   fecharFolha(); renderCartao(); renderMes(); renderInicio();
-  const mes = monthLabel(inicio).toLowerCase(), p = inicio >= S.cartaoNoPlanoDesde ? resumoMes(inicio).por[caixinha] : null;
-  toast(ed ? 'Compra salva' : `Compra lançada na fatura de ${mes}${p ? `. ${cx(caixinha).nome}: sobra ${fmt(p.sobra)}` : ''}`);
+  const mes = monthLabel(fat).toLowerCase(), p = fat >= S.cartaoNoPlanoDesde ? resumoMes(fat).por[caixinha] : null;
+  toast(ed ? 'Compra salva' : `${a > 1 ? `Parcela ${a} de ${n} lançada` : 'Compra lançada'} na fatura de ${mes}${p ? `. ${cx(caixinha).nome}: sobra ${fmt(p.sobra)}` : ''}`);
 }
 function sairEdicaoGasto(){
   if (UI.editG && UI.armed === 'g:' + UI.editG) disarm(); // a confirmação de apagar não sobra para depois
@@ -5319,7 +5398,8 @@ $('fLim').addEventListener('submit', e => {
   e.preventDefault();
   if ($('limRendaV')) { // 2.3: tela da renda (ligando ou no modo): grava renda/fatias, nunca limites em reais
     const T = lerLimTela(), renda = rendaLimpa(T.renda), m = S.meses[UI.mes];
-    if (renda === undefined) { toast('Digite a renda do mês'); $('limRendaV').focus(); return; }
+    if (renda === undefined) { toast(T.renda > 1e9 ? 'A renda passa do limite do app (R$ 1 bilhão)' : 'Digite a renda do mês'); $('limRendaV').focus(); return; }
+    if (T.ruins.length) { toast('Confira as fatias: use só números'); return; } // o botão já fica desligado; isto vale para o Enter
     if (passouDe100(T.fatias)) { toast('As fatias passam de 100%'); return; } // o botão já fica desabilitado; isto vale para o Enter
     const scope = limEscopo();
     if (!rendaLigada()) { if (!ligarRenda({ renda, fatias: T.fatias })) { toast('Confira a renda e as fatias'); return; } UI.limLigar = false; toast('Renda dividida ligada de ' + soMes(thisMonth()) + ' em diante'); }
@@ -5335,6 +5415,7 @@ $('fLim').addEventListener('submit', e => {
       if (!salvarRendaMes(k, o)) { toast('Confira a renda e as fatias'); return; }
       toast(o.renda !== undefined && o.fatias ? 'Renda e fatias deste mês salvas' : o.fatias ? 'Fatias deste mês salvas' : 'Renda deste mês salva');
     }
+    UI.limRasc = null; UI.limSujo = false; // salvou: os rascunhos dos dois escopos saem
     document.activeElement.blur(); renderAll(); return;
   }
   const vals = {}; document.querySelectorAll('#limInputs input').forEach(i => { vals[i.dataset.cx] = r2(numOr(i.value, 0)); });
@@ -5343,9 +5424,21 @@ $('fLim').addEventListener('submit', e => {
   else { ensureMes(UI.mes).limites = vals; persist({ meses: [UI.mes] }); toast('Limites deste mês salvos'); }
   document.activeElement.blur(); renderAll();
 });
-$('limInputs').addEventListener('input', limContas);
-// 2.3: no modo, trocar "Só este mês" / "Padrão" recarrega a renda e as fatias de cada um (como o painel da caixinha)
-$('limEsc').addEventListener('change', () => { if ($('limRendaV') && modoRenda(UI.mes)) renderLim(true); });
+$('limInputs').addEventListener('input', () => { UI.limSujo = true; limContas(); });
+// 2.3: no modo, trocar "Só este mês" / "Padrão" recarrega a renda e as fatias de cada um (como o painel da caixinha).
+// 2.5: o que foi digitado e não salvo fica guardado para cada um (UI.limRasc, por mês e escopo) e volta ao trocar de novo; salvar limpa.
+$('limEsc').addEventListener('change', () => {
+  if (!($('limRendaV') && modoRenda(UI.mes))) return;
+  if (!UI.limRasc) UI.limRasc = Object.create(null);
+  const novo = limEscopo(), antigo = novo === 'padrao' ? 'mes' : 'padrao';
+  if (UI.limSujo) UI.limRasc[UI.mes + '|' + antigo] = { renda: $('limRendaV').value, pct: [...$('limInputs').querySelectorAll('input[data-pct]')].map(i => [i.dataset.pct, i.value]) };
+  renderLim(true); UI.limSujo = false;
+  const r = UI.limRasc[UI.mes + '|' + novo];
+  if (!r) return;
+  $('limRendaV').value = r.renda;
+  r.pct.forEach(([id, v]) => { const i = [...$('limInputs').querySelectorAll('input[data-pct]')].find(x => x.dataset.pct === id); if (i) i.value = v; });
+  UI.limSujo = true; limContas();
+});
 /* 2.3: "Dividir a minha renda". Ligar só mostra a sugestão (grava no "Salvar"); desligar pede um segundo toque. */
 $('limRenda').addEventListener('change', e => {
   if (!rendaLigada()) { UI.limLigar = e.target.checked; renderLim(true); return; }
@@ -5364,12 +5457,13 @@ $('fSaldo').addEventListener('input', e => {
 });
 $('fSaldo').addEventListener('submit', e => e.preventDefault());
 
-['gParc','gTipo','gAss','gCartao'].forEach(id => $(id).addEventListener('input', previewGasto));
+['gParc','gAtual','gTipo','gAss','gCartao'].forEach(id => $(id).addEventListener('input', previewGasto));
 $('gForma').addEventListener('change', previewGasto);
 $('gData').addEventListener('input', () => { if (UI.editC) delete $('gFatura').dataset.manual; previewGasto(); }); // mudar o dia de uma compra editada refaz a fatura
 // valor novo da compra reparte de novo em partes iguais; trocar o tipo ou a assinatura mantém o que foi digitado
 ['gValor','gTipo','gAss'].forEach(id => $(id).addEventListener('input', () => { if (!$('gPartes').hidden) partesIguais(id === 'gValor'); previewGasto(); }));
 $('gDono').addEventListener('change', () => { donoMudou(); previewGasto(); });
+$('gDonoNovo').addEventListener('input', avisoGenerico);
 $('gPartes').addEventListener('change', e => { if (e.target.matches('input[data-parte]')) { partesIguais(); previewGasto(); } });
 $('gPartes').addEventListener('input', e => { if (e.target.matches('input[data-parte-v]')) { e.target.dataset.manual = '1'; somaPartes(); previewGasto(); } });
 // 2: Enter em "Outra pessoa" inclui a pessoa na divisão em vez de salvar a compra

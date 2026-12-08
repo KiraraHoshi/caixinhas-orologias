@@ -5604,7 +5604,7 @@ Object.assign(TESTES, {
     igual(s2.meses["2027-02"].renda + "|" + s2.renda + "|" + s2.meses["2027-01"].renda + "|" + ("2027-03" in s2.meses && "renda" in s2.meses["2027-03"]), "2800|3000|4000|false", "só fevereiro mudou");
     igual("fatias" in s2.meses["2027-02"], false, "só a renda mudou: as fatias do mês não são gravadas");
     // voltar este mês ao padrão apaga a renda e as fatias do mês
-    await p.clicar('[data-act="lim-reset"]');
+    await p.clicar('#fLim [data-act="lim-reset"]');
     const s3 = await guardado(p);
     igual("renda" in s3.meses["2027-02"] || "fatias" in s3.meses["2027-02"], false, "fevereiro voltou ao padrão");
   },
@@ -5699,7 +5699,7 @@ Object.assign(TESTES, {
     await abrirLimites(p); await p.clicar("#limRenda"); await enviar(p, "#fLim");
     await p.digitar("#limRendaV", "1800"); await p.clicar("#limS1 + label"); await enviar(p, "#fLim");
     igual((await guardado(p)).meses["2027-03"].renda, 1800, "renda só deste mês gravada");
-    await p.clicar('[data-act="lim-reset"]');
+    await p.clicar('#fLim [data-act="lim-reset"]');
     const s = await guardado(p);
     igual("renda" in s.meses["2027-03"] || "fatias" in s.meses["2027-03"], false, "a renda e as fatias do mês saem");
     igual(canon(s.meses["2027-03"].limites), canon({ b: 250 }), "o limite digitado do mês fica");
@@ -5822,7 +5822,7 @@ Object.assign(TESTES, {
     await p.aba("inicio");
     igual(await planoMes(p), "Renda R$ 3.800,00 · contas fixas R$ 1.500,00 · sem caixinha R$ 690,00", "o Início divide a renda nova");
     // voltar o mês ao padrão: o aviso volta e o Início também
-    await p.aba("mes"); await p.clicar('[data-act="lim-reset"]');
+    await p.aba("mes"); await p.clicar('#fLim [data-act="lim-reset"]');
     certo(await rendaMais(p), "o aviso volta depois de voltar ao padrão");
     await p.aba("inicio");
     igual(await planoMes(p), "Renda R$ 3.000,00 · contas fixas R$ 1.500,00 · sem caixinha R$ 450,00", "o Início volta à renda padrão");
@@ -6810,7 +6810,7 @@ Object.assign(TESTES, {
         conferencia: { "k1|2027-03": { itens: ["c1"], banco: 160, em: "2027-03-09" } } };
       const mes = { renda: 3500, fatias: { lazer: 25 }, contas: { "c:k1": { pago: "2027-03-10", valor: 100 } } };
       await p.avaliar((e) => { localStorage.clear(); localStorage.setItem("caixinhas-orologia-v1", JSON.stringify(e)); }, Object.assign({ onboarded: true, guiaVisto: true, ...LAZER,
-        cartoes: [{ id: "k1", nome: "Nubank", fecha: 1, vence: 10 }], compras: [COMPRA22({ data: "2027-03-02" })], pessoas: [{ nome: "Ana" }],
+        cartoes: [{ id: "k1", nome: "Nubank", fecha: 1, vence: 10 }], compras: [COMPRA22({ data: "2027-03-02" }), { id: "s9", cartao: "k1", desc: "Streaming", valorParcela: 39.9, parcelas: 0, inicio: "2027-02", caixinha: "lazer", diaCobranca: 15 }], pessoas: [{ nome: "Ana" }],
         meses: { "2027-03": Object.assign({ gastos: [{ id: "g1", valor: 40, descricao: "Cinema", caixinha: "lazer", forma: "Pix", data: "2027-03-02", criado: 1 }] }, mes) } }, novos));
       await p.recarregar();
       const b24 = await exportado(p);
@@ -6839,6 +6839,230 @@ Object.assign(TESTES, {
       certo(v.meses["2027-03"].gastos.some((g) => g.descricao === "Pão"), "o gasto lançado na 2.1 chega à 2.4");
       igual(p.erros.length, 0, "sem erro na página: " + p.erros.join(" | "));
     } finally { await rm(ARQ21, { force: true }); }
+  },
+});
+// 2.5: parcela atual, dia da cobrança, nome genérico, limites do mês à vista, tela de limites que não perde o digitado, reserva de color-mix
+Object.assign(TESTES, {
+  "2.5: parcela atual N de M lança a compra que já está andando": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-01" }, LAZER));
+    await p.clicar("#fab");
+    await p.digitar("#gValor", "100"); await p.digitar("#gDesc", "TV");
+    await escolher(p, "#gForma", "Crédito");
+    certo(await p.visivel("#gAtual"), "o campo da parcela atual aparece em Crédito");
+    await escolher(p, "#gTipo", "parcela"); await p.digitar("#gParc", "10"); await p.digitar("#gAtual", "3");
+    igual(await p.avaliar(() => document.querySelector("#gFatura").value), "2027-04", "a fatura é a de agora");
+    const prev = await p.texto("#gPrev");
+    certo(/parcela 3 de 10/i.test(prev) && /fevereiro de 2027/i.test(prev) && /novembro de 2027/i.test(prev), "o aviso diz a parcela, quando começou e quando acaba: " + prev);
+    await enviar(p, "#fGasto");
+    certo((await p.texto("#toast")).includes("Parcela 3 de 10 lançada na fatura de abril"), "o aviso fala da fatura escolhida: " + await p.texto("#toast"));
+    const c = (await guardado(p)).compras[0];
+    igual([c.inicio, c.parcelas, c.valorParcela].join("|"), "2027-02|10|100", "a compra começa duas faturas antes");
+    igual("atual" in c, false, "a parcela atual não vira campo novo");
+    igual((await gastoDe(p, "2027-04"))[0], 100, "a 3ª parcela pesa em abril");
+    igual((await gastoDe(p, "2027-11"))[0], 100, "a 10ª em novembro");
+    igual((await gastoDe(p, "2027-12"))[0], 0, "e acaba aí");
+    // a folha volta com a parcela atual 1
+    await p.clicar("#fab"); await escolher(p, "#gForma", "Crédito");
+    igual(await p.avaliar(() => document.querySelector("#gAtual").value), "1", "a parcela atual volta a 1");
+  },
+  "2.5: parcela atual maior que o total não salva": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-01" }, LAZER));
+    await p.clicar("#fab");
+    await p.digitar("#gValor", "100"); await p.digitar("#gDesc", "TV"); await escolher(p, "#gForma", "Crédito");
+    await p.digitar("#gParc", "4"); await p.digitar("#gAtual", "6");
+    certo(/passa do total/i.test(await p.texto("#gPrev")), "o aviso explica: " + await p.texto("#gPrev"));
+    await enviar(p, "#fGasto");
+    igual(((await guardado(p)).compras || []).length, 0, "nada gravado");
+    certo(/passa do total/i.test(await p.texto("#toast")), "o toque em Lançar avisa: " + await p.texto("#toast"));
+    // assinatura não tem parcela atual
+    await marcar(p, "#gAss");
+    igual(await p.visivel("#gAtual"), false, "assinatura esconde a parcela atual");
+  },
+  "2.5: assinatura guarda o dia da cobrança": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-01" }, LAZER));
+    await p.clicar("#fab");
+    await p.digitar("#gValor", "39,90"); await p.digitar("#gDesc", "Streaming"); await escolher(p, "#gForma", "Crédito");
+    igual(await p.visivel("#gDiaL"), false, "o dia só aparece em assinatura");
+    await marcar(p, "#gAss");
+    certo(await p.visivel("#gDiaL"), "assinatura mostra o dia da cobrança");
+    await p.digitar("#gDia", "15");
+    await enviar(p, "#fGasto");
+    certo(((await guardado(p)).compras || []).length === 1, "a assinatura foi gravada: " + await p.texto("#toast") + " / " + await p.texto("#gPrev"));
+    const c = (await guardado(p)).compras[0];
+    igual(c.diaCobranca, 15, "o dia gravado");
+    await p.aba("cartao");
+    certo((await p.texto("#cartAssin")).includes("dia 15"), "a lista de assinaturas mostra o dia: " + await p.texto("#cartAssin"));
+    await verCompraT(p, c.id);
+    certo((await p.texto("#folhaCompra")).includes("dia 15"), "o detalhe mostra o dia: " + await p.texto("#folhaCompra"));
+    await p.clicar('#folhaCompra [data-act="compra-edit"]');
+    igual(await p.avaliar(() => document.querySelector("#gDia").value), "15", "editar traz o dia");
+    await p.digitar("#gDia", ""); await enviar(p, "#fGasto");
+    igual("diaCobranca" in (await guardado(p)).compras[0], false, "apagar o dia tira o campo");
+  },
+  "2.5: dia da cobrança inválido no backup sai ao ler": async (p) => {
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-01", compras: [
+      { id: "s1", cartao: "k1", desc: "A", valorParcela: 10, parcelas: 0, inicio: "2027-01", caixinha: "lazer", diaCobranca: 40 },
+      { id: "s2", cartao: "k1", desc: "B", valorParcela: 10, parcelas: 0, inicio: "2027-01", caixinha: "lazer", diaCobranca: "abc" },
+      { id: "s3", cartao: "k1", desc: "C", valorParcela: 10, parcelas: 0, inicio: "2027-01", caixinha: "lazer", diaCobranca: 7 }] }, LAZER));
+    await p.avaliar(() => window.__cx.avisoContasOk());
+    const cs = (await guardado(p)).compras;
+    igual(cs.map((c) => ("diaCobranca" in c ? c.diaCobranca : "-")).join(","), "-,-,7", "só o dia válido fica");
+  },
+  "2.5: nome genérico em De quem é pede o nome de quem é": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-01", pessoas: [{ nome: "Terceiros" }, { nome: "Ana" }] }, LAZER));
+    await p.clicar("#fab"); await escolher(p, "#gForma", "Crédito");
+    igual(await p.visivel("#gDonoGen"), false, "sem aviso para Minha");
+    await escolher(p, "#gDono", await p.avaliar(() => [...document.querySelectorAll("#gDono option")].find((o) => o.textContent === "Terceiros").value));
+    certo(await p.visivel("#gDonoGen"), "Terceiros mostra o aviso");
+    certo(/nome de quem/i.test(await p.texto("#gDonoGen")), "o aviso pede o nome: " + await p.texto("#gDonoGen"));
+    await escolher(p, "#gDono", await p.avaliar(() => [...document.querySelectorAll("#gDono option")].find((o) => o.textContent === "Ana").value));
+    igual(await p.visivel("#gDonoGen"), false, "um nome de verdade não tem aviso");
+    await escolher(p, "#gDono", "__nova"); await p.digitar("#gDonoNovo", "outros");
+    certo(await p.visivel("#gDonoGen"), "nome novo genérico também avisa");
+    await fecharFolhaT(p);
+    await p.aba("cartao"); await p.avaliar(() => { document.querySelector("#dPessoas").open = true; });
+    certo(/renomeie|renomear/i.test(await linhaPessoa(p, "Terceiros")), "a pessoa Terceiros sugere renomear: " + await linhaPessoa(p, "Terceiros"));
+    igual(/renomeie|renomear/i.test(await linhaPessoa(p, "Ana")), false, "Ana não");
+  },
+  "2.5: o Mês avisa quando tem limites só dele": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, Object.assign({ meses: { "2027-03": { gastos: [], limites: { lazer: 700 } } } }, LAZER));
+    await p.aba("mes");
+    certo(await p.visivel("#mesAjuste"), "março tem limite próprio: aviso à vista");
+    const t = await p.texto("#mesAjuste");
+    certo(/só deste mês|só neste mês/i.test(t) && t.includes("Lazer"), "o aviso diz qual caixinha: " + t);
+    await p.clicar('#mesAjuste [data-act="lim-reset"]');
+    certo(await p.visivel("#mesAjuste") && /toque de novo/i.test(await p.texto("#mesAjuste")), "o primeiro toque só arma");
+    igual((await guardado(p)).meses["2027-03"].limites.lazer, 700, "e não apaga nada");
+    await p.clicar('#mesAjuste [data-act="lim-reset"]');
+    igual(await p.visivel("#mesAjuste"), false, "voltar ao padrão tira o aviso");
+    igual("limites" in (await guardado(p)).meses["2027-03"], false, "e tira o limite do mês");
+    await p.clicar('#v-mes [data-act="mes-next"]');
+    igual(await p.visivel("#mesAjuste"), false, "abril sem ajuste, sem aviso");
+  },
+  "2.5: o Mês avisa a renda ajustada só neste mês": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, RENDAT23({ meses: { "2027-03": { gastos: [], renda: 4000 } } }));
+    await p.aba("mes");
+    certo(await p.visivel("#mesAjuste"), "renda própria do mês: aviso à vista");
+    certo(/renda/i.test(await p.texto("#mesAjuste")), "o aviso fala da renda: " + await p.texto("#mesAjuste"));
+  },
+  "2.5: limite igual ao padrão não conta como ajuste": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, Object.assign({ meses: { "2027-03": { gastos: [], limites: { lazer: 500 } } } }, LAZER));
+    await p.aba("mes");
+    igual(await p.visivel("#mesAjuste"), false, "o mesmo valor do padrão não avisa");
+  },
+  "2.5: Ajustes › Caixinhas explica o padrão e o do mês": async (p) => {
+    await comPessoas(p, LAZER);
+    await p.aba("ajustes/caixinhas");
+    const t = await p.texto('.aj-parte[data-parte="caixinhas"]');
+    certo(/vale para todos os meses/i.test(t) && /só um mês|só este mês/i.test(t), "a explicação aparece: " + t.slice(0, 300));
+  },
+  "2.5: trocar Só este mês e Padrão não perde o que foi digitado": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, RENDAT23()); await abrirLimites(p);
+    await p.digitar("#limRendaV", "4200"); await p.digitar('#limInputs [data-pct="a"]', "45");
+    await p.clicar("#limS2 + label");
+    igual(await p.avaliar(() => document.querySelector("#limRendaV").value), "3000", "Padrão mostra a renda padrão");
+    await p.digitar("#limRendaV", "3100");
+    await p.clicar("#limS1 + label");
+    igual(await p.avaliar(() => document.querySelector("#limRendaV").value + "|" + document.querySelector('#limInputs [data-pct="a"]').value), "4200|45", "Só este mês volta com o que foi digitado");
+    await p.clicar("#limS2 + label");
+    igual(await p.avaliar(() => document.querySelector("#limRendaV").value), "3100", "e o Padrão também");
+    await p.clicar("#limS1 + label"); await enviar(p, "#fLim");
+    igual((await guardado(p)).meses["2027-03"].renda, 4200, "salva o do mês");
+    await p.clicar("#limS2 + label");
+    igual(await p.avaliar(() => document.querySelector("#limRendaV").value), "3000", "depois de salvar, o rascunho do Padrão some");
+  },
+  "2.5: fatia que não é número avisa e não salva": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, RENDAT23()); await abrirLimites(p);
+    await p.digitar('#limInputs [data-pct="b"]', "abc");
+    certo(await p.visivel("#limRuim"), "aviso da fatia ruim");
+    certo((await p.texto("#limRuim")).includes("Lazer"), "diz qual caixinha: " + await p.texto("#limRuim"));
+    igual(await p.avaliar(() => document.querySelector('#fLim button[type="submit"]').disabled), true, "Salvar fica desligado");
+    await enviar(p, "#fLim");
+    igual("2027-03" in (await guardado(p)).meses, false, "nada gravado");
+    await p.digitar('#limInputs [data-pct="b"]', "");
+    igual(await p.visivel("#limRuim"), false, "vazio vale 0% sem aviso");
+  },
+  "2.5: renda acima do teto tem aviso próprio": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, RENDAT23()); await abrirLimites(p);
+    await p.digitar("#limRendaV", "2000000000"); await enviar(p, "#fLim");
+    certo(/acima|bilhão/i.test(await p.texto("#toast")), "avisa que passou do teto: " + await p.texto("#toast"));
+  },
+  "2.5: folha com parcela atual e aviso do Mês em celular e PC (prints)": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-01", pessoas: [{ nome: "Terceiros" }], meses: { "2027-03": { gastos: [], limites: { lazer: 700 } } } }, LAZER));
+    for (const [w, h] of [[360, 780], [320, 640], [1280, 800]]) {
+      await p.tamanho(w, h); await p.espera(150);
+      await p.aba("mes"); await p.avaliar(() => document.querySelector("#mesAjuste").scrollIntoView({ block: "center" }));
+      const sobra = await p.avaliar(() => document.querySelector("#mesAjuste").scrollWidth - document.querySelector("#mesAjuste").clientWidth);
+      certo(sobra <= 0, `o aviso do Mês estoura ${sobra}px em ${w}`);
+      await p.print(`25-mes-ajuste-${w}`);
+      await p.clicar("#fab"); await p.digitar("#gValor", "100"); await escolher(p, "#gForma", "Crédito"); await p.digitar("#gParc", "10"); await p.digitar("#gAtual", "3");
+      await escolher(p, "#gDono", "p:Terceiros");
+      const larg = await p.avaliar(() => { const f = document.querySelector("#fGasto"); return f.scrollWidth - f.clientWidth; });
+      certo(larg <= 0, `a folha estoura ${larg}px em ${w}`);
+      await p.avaliar(() => document.querySelector("#gAtual").scrollIntoView({ block: "center" }));
+      await p.print(`25-folha-parcela-atual-${w}`);
+      await fecharFolhaT(p);
+    }
+  },
+  "2.5: parcela atual com a data antiga da compra usa a fatura de hoje": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-01" }, LAZER));
+    await p.clicar("#fab"); await p.digitar("#gValor", "100"); await p.digitar("#gDesc", "TV"); await escolher(p, "#gForma", "Crédito");
+    await escolher(p, "#gData", "2026-12-20"); await escolher(p, "#gTipo", "parcela"); await p.digitar("#gParc", "10"); await p.digitar("#gAtual", "3");
+    igual(await p.avaliar(() => document.querySelector("#gFatura").value), "2027-04", "a fatura é a de hoje, não a da data da compra");
+    await enviar(p, "#fGasto");
+    igual((await guardado(p)).compras[0].inicio, "2027-02", "o começo conta a partir da fatura de hoje");
+  },
+  "2.5: parcela atual não muda o que já saiu da conta": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-01", compras: [{ id: "c0", cartao: "k1", desc: "Fone", valorParcela: 50, parcelas: 5, inicio: "2027-01", caixinha: "lazer", dono: "" }] }, LAZER));
+    const antes = await p.avaliar(() => window.__cx.contasDoMes("2027-02").find((c) => c.id === "c:k1"));
+    igual(antes.estado + "|" + antes.valor, "considerada|50", "a fatura de fevereiro já venceu e conta como paga");
+    await p.clicar("#fab"); await p.digitar("#gValor", "100"); await p.digitar("#gDesc", "TV"); await escolher(p, "#gForma", "Crédito");
+    await escolher(p, "#gTipo", "parcela"); await p.digitar("#gParc", "10"); await p.digitar("#gAtual", "3"); await enviar(p, "#fGasto");
+    const s = await guardado(p);
+    igual(s.meses["2027-02"].contas["c:k1"].valor, 50, "fevereiro guarda o que saiu da conta (50), não a fatura nova (150)");
+    igual((await gastoDe(p, "2027-02"))[0], 150, "mas a caixinha de fevereiro mostra a parcela da compra");
+  },
+  "2.5: editar compra não mostra a parcela atual": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, Object.assign({ cartaoNoPlanoDesde: "2027-01", compras: [COMPRA22({ partes: undefined })] }, LAZER));
+    await p.aba("cartao"); await verCompraT(p, "c1"); await p.clicar('#folhaCompra [data-act="compra-edit"]');
+    igual(await p.visivel("#gAtual"), false, "na edição a fatura é a do começo: sem parcela atual");
+  },
+  "2.5: renda e fatias iguais às padrão não contam como ajuste": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, RENDAT23({ meses: { "2027-03": { gastos: [], renda: 3000, fatias: { a: 50, b: 30, c: 20, sumiu: 10 } } } }));
+    await p.aba("mes");
+    igual(await p.visivel("#mesAjuste"), false, "os mesmos números do padrão não avisam");
+  },
+  "2.5: rascunho da tela de limites some quando outro caminho grava": async (p) => {
+    await fixarHoje(p, "2027-03-10");
+    await comPessoas(p, RENDAT23()); await abrirLimites(p);
+    await p.digitar("#limRendaV", "4200"); await p.clicar("#limS2 + label");
+    await p.avaliar(() => window.__cx.salvarRendaMes("2027-03", { renda: 3600 }));
+    await p.clicar("#limS1 + label");
+    igual(await p.avaliar(() => document.querySelector("#limRendaV").value), "3600", "vale o que foi gravado, não o rascunho");
+  },
+  "2.5: sem color-mix o vidro ganha cor de verdade": async (p) => {
+    await p.injetar(`(() => { const s = CSS.supports.bind(CSS); CSS.supports = (...a) => /color-mix/.test(a.join(" ")) ? false : s(...a); })();`);
+    await comPessoas(p, LAZER);
+    const v = await p.avaliar(() => getComputedStyle(document.documentElement).getPropertyValue("--glass") + "|" + getComputedStyle(document.documentElement).getPropertyValue("--glass-line"));
+    igual(/color-mix/.test(v), false, "o vidro não usa color-mix: " + v);
+    certo(/#[0-9a-f]{6}/i.test(v), "e é uma cor de verdade: " + v);
+    const css = await p.avaliar(() => [...document.styleSheets].flatMap((s) => [...s.cssRules]).filter((r) => r instanceof CSSSupportsRule && /not/.test(r.conditionText) && /color-mix/.test(r.conditionText)).map((r) => r.cssText).join("\n"));
+    for (const sel of [".box", ".n-conta", ".chips input:checked + label", ".ghost", "body"]) certo(css.includes(sel), "a reserva cobre " + sel);
   },
 });
 const srv = await servir();

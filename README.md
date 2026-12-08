@@ -18,6 +18,13 @@ App de finanças pessoais em que o dinheiro do mês fica dividido em **caixinhas
 
 [Histórico de versões](CHANGELOG.md) · [Planos](ROADMAP.md) · [App Android](ANDROID.md)
 
+## Novidades da 2.5 "Acertos"
+
+- **Parcela atual:** lance um parcelado que já está andando dizendo a parcela que o banco mostra ("3 de 10").
+- **Dia da cobrança** das assinaturas, para conferir com o banco.
+- **Limite só deste mês à vista no Mês**, com "Voltar ao padrão"; a tela da renda dividida não perde o que foi digitado e avisa fatia digitada errado.
+- Cartões com cor também em celulares com o navegador do sistema antigo.
+
 ## Novidades da 2.4 "Mais claro"
 
 - **Cartão em camadas:** o total e a fatura em linhas no topo; tocar numa compra abre o detalhe com Editar, Encerrar assinatura e Apagar. Parcelas, assinaturas, quem te deve, próximas faturas, pessoas e cartões ficam em "Mais do cartão", recolhidos. Com mais de um cartão, dá para ver a fatura de um só.

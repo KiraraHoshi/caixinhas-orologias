@@ -82,7 +82,19 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew bundleRelease --no-daemon
+          # se falhar, o motivo vira um aviso na página do envio e vai para o resumo (dá para ler sem abrir o registro inteiro)
+          set +e
+          ./gradlew bundleRelease --no-daemon 2>&1 | tee ../gradle.txt
+          codigo=${PIPESTATUS[0]}
+          set -e
+          if [ $codigo -ne 0 ]; then
+            motivo=$(grep -A12 "What went wrong" ../gradle.txt | head -20 || true)
+            [ -n "$motivo" ] || motivo=$(grep -v '^\s*$' ../gradle.txt | tail -20 || true)
+            { echo "## O .aab falhou"; echo; echo '```'; echo "$motivo"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error title=Gradle::$(echo "$motivo" | sed 's/%/%25/g' | tr -d '\r' | sed ':a;N;$!ba;s/\n/%0A/g')"
+            rm -f caixinhas-envio.jks
+            exit $codigo
+          fi
           cp app/build/outputs/bundle/release/app-release.aab "../Caixinhas-${VERSAO}${SUFIXO}.aab"
           rm -f caixinhas-envio.jks
 
